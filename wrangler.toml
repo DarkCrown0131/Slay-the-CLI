@@ -1,0 +1,7 @@
+name = "slay-the-cli"
+compatibility_date = "2025-01-01"
+
+# The page build is committed under docs/web, so there is nothing to compile
+# here: this Worker only serves those static files.
+[assets]
+directory = "./docs/web"
