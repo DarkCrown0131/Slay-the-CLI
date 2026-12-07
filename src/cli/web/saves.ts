@@ -78,6 +78,9 @@ export function makeWebSaveIo(): SaveIo {
       if (p.ascension !== undefined) out.ascension = clampAscension(p.ascension);
       if (typeof p.color === "boolean") out.color = p.color;
       if (typeof p.vimKeys === "boolean") out.vimKeys = p.vimKeys;
+      // the page theme is a preference too: without it the browser build
+      // forgot the player's pick on every reload
+      if (p.theme === "light" || p.theme === "dark") out.theme = p.theme;
       return out;
     },
     writePrefs(p: Prefs): void {

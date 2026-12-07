@@ -63790,6 +63790,8 @@ function makeWebSaveIo() {
         out.color = p.color;
       if (typeof p.vimKeys === "boolean")
         out.vimKeys = p.vimKeys;
+      if (p.theme === "light" || p.theme === "dark")
+        out.theme = p.theme;
       return out;
     },
     writePrefs(p) {
@@ -63874,5 +63876,5 @@ app.then(() => {
   say("已退出。刷新页面可以重新开始。");
 });
 
-//# debugId=FD38AEBE1CB2CD1B64756E2164756E21
-//# sourceMappingURL=chunk-jkyfzd90.js.map
+//# debugId=77D17E6DC61BC60C64756E2164756E21
+//# sourceMappingURL=chunk-ryefb5df.js.map
