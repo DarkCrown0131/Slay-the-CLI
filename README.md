@@ -3,7 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/anthonykrivonos/slay-the-cli/actions/workflows/ci.yml"><img alt="ci" src="https://github.com/anthonykrivonos/slay-the-cli/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="runs on Bun" src="https://img.shields.io/badge/runs%20on-Bun-fbf0df?style=flat-square&logo=bun&logoColor=fbf0df&labelColor=12121b">
   <img alt="or Node 18+" src="https://img.shields.io/badge/or-Node%2018%2B-6fce87?style=flat-square&logo=nodedotjs&logoColor=6fce87&labelColor=12121b">
   <img alt="TypeScript, strict" src="https://img.shields.io/badge/TypeScript-strict-9fb8e8?style=flat-square&logo=typescript&logoColor=9fb8e8&labelColor=12121b">
@@ -26,10 +25,15 @@ characters, Ascension 0 to 20, Acts 1 through 4 and the Corrupt Heart. Every
 number and behavior comes from audited data rather than memory. Pure TypeScript,
 deterministic, no runtime dependencies, drawn in plain ASCII with ANSI color.
 
+> **这是一个中文改造版。** 在原项目基础上做了三件事：把界面、卡牌、遗物、
+> 药水、能力和事件全部换成官方简体中文译名；加了一套适合浏览器阅读的浅色
+> 主题（设置里可切回深色）；加了一个不需要终端的静态网页构建。下面的英文
+> 正文仍然描述原版，改造内容见 [浏览器版](#浏览器版中文界面)。
+
 ## Play
 
 ```sh
-git clone https://github.com/anthonykrivonos/slay-the-cli.git ~/.slay-the-cli/app
+git clone https://github.com/DarkCrown0511/Slay-the-CLI.git ~/.slay-the-cli/app
 cd ~/.slay-the-cli/app
 bun install          # or npm / pnpm / yarn install
 bun src/cli/main.ts  # or npm start
@@ -42,6 +46,32 @@ on the menu; `slay --update` applies one.
 **[Full installation guide](docs/INSTALL.md)** for putting `slay` on your `PATH`
 on Linux, macOS and Windows, choosing a package manager, how updating works, and
 troubleshooting.
+
+## 浏览器版（中文界面）
+
+同一个游戏，打包成静态网页，浏览器打开就能玩，不需要终端。网页版和终端版
+共用同一套引擎、渲染和输入代码，只是把终端端口换成 xterm.js。
+
+```sh
+bun run web                    # 打包到 dist-web/
+bun run web:serve              # 本地预览 http://127.0.0.1:3030
+PORT=3040 bun run web:serve    # 换端口
+```
+
+`bun run web` 需要 [Bun](https://bun.sh)（取 HTML 入口打包）；终端版不需要。
+
+部署：`docs/web/` 就是打包好的产物，GitHub Pages 从 `main` 根目录发布时，
+访问 `/` 会跳到 `docs/web/`（根目录的 `.nojekyll` 让 Pages 按静态文件原样
+输出，不经过 Jekyll）。改了代码要重新构建：`bun run web` 之后把
+`dist-web/` 下除 `.map` 以外的文件复制进 `docs/web/`。同一份产物拖进
+Cloudflare Pages 或 Vercel 也能直接用。
+
+存档放在浏览器的 localStorage，按域名隔离；工具栏的「导出存档 / 导入存档」
+可以把进度搬到别的浏览器或设备。细节见 [docs/WEB.md](docs/WEB.md)。
+
+中文译名不是逐条手改的渲染字符串，而是集中在一张对照表里，显示时统一经过
+`src/cli/text/zhtext.ts` 处理颜色标记与标点。改译名只需要动
+`src/cli/text/zh-data.ts` 和 `zh-names.ts`，不用碰渲染器。
 
 ## Screenshots
 
