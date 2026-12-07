@@ -1,0 +1,24 @@
+ HP 51/80 | G 64 | F9 A1 | ASC0 | K:--- | POT --- | DECK 9 | REL 3 | Ironclad | 
+-- SMALL CHEST -----------------------------------------------------------------
+                                                                                
+  Inside: Pantograph                                                            
+                                                                                
+  [1] Open the chest                                                            
+  [2] Take the Sapphire Key                                                     
+        Forfeits Pantograph                                                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+[1-9] choose  [d/r/p] deck/relics/potions  [m] map  [q] quit                    

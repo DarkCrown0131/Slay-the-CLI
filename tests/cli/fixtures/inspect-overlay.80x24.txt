@@ -1,0 +1,24 @@
+ HP 80/80 | G 99 | F1 A1 | ASC0 | K:--- | POT FEB | DECK 10 | REL 1 | Ironclad |
+-- COMBAT - turn 1 -------------------------------------------------------------
+                                                                                
+                 current                               upgraded                 
+  +(1)--------------------------------+  +(1)--------------------------------+  
+  | Strike                            |  | Strike+                           |  
+  | Attack - basic                  > |  | Attack - basic                  > |  
+  | Deal 6 damage.                    |  | Deal 9 damage.                    |  
+  |                                   |  |                                   |  
+  +-----------------------------------+  +-----------------------------------+  
+                                                                                
+                    card 3/5 - [j/k] next/prev  [Esc] close                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+[Enter] play  [j/k] next/prev  [Esc] close                                      
