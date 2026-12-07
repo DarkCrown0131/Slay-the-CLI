@@ -152,7 +152,10 @@ export const THEME_LIGHT: Theme = {
   bold: (s) => `${sgr(1)}${s}${LIGHT_RESET}`,
   // faint (2) washes text toward the page on white; use a grey instead
   dim: (s) => `${fg256(243)}${s}${LIGHT_RESET}`,
-  inverse: (s) => `${sgr(7)}${s}${LIGHT_RESET}`,
+  // reverse video (SGR 7) swaps the page colors, which paints a whole row
+  // near-black on a white page; a warm highlight is the light-page way to say
+  // emphasis without swallowing the text contrast
+  inverse: (s) => `${sgr(48, 5, 230)}${sgr(38, 5, 94)}${s}${LIGHT_RESET}`,
   frame: LIGHT_RESET,
   background: "#ffffff",
 };

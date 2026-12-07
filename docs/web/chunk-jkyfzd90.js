@@ -22797,7 +22797,7 @@ var THEME_LIGHT = {
   fg: (hex, s) => `${lightCode(hex)}${s}${LIGHT_RESET}`,
   bold: (s) => `${sgr(1)}${s}${LIGHT_RESET}`,
   dim: (s) => `${fg256(243)}${s}${LIGHT_RESET}`,
-  inverse: (s) => `${sgr(7)}${s}${LIGHT_RESET}`,
+  inverse: (s) => `${sgr(48, 5, 230)}${sgr(38, 5, 94)}${s}${LIGHT_RESET}`,
   frame: LIGHT_RESET,
   background: "#ffffff"
 };
@@ -63874,5 +63874,5 @@ app.then(() => {
   say("已退出。刷新页面可以重新开始。");
 });
 
-//# debugId=EF54314EA9095FF164756E2164756E21
-//# sourceMappingURL=chunk-bcmrhtc9.js.map
+//# debugId=FD38AEBE1CB2CD1B64756E2164756E21
+//# sourceMappingURL=chunk-jkyfzd90.js.map
