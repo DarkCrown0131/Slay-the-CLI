@@ -10,9 +10,9 @@
 // reason as relicText.
 
 import potionsCorpus from "../../../data/corpus/potions.json";
-import { toAscii } from "./ascii";
-import { resolveMarkup, pickUpgrade } from "./markup";
+import { pickUpgrade } from "./markup";
 import { glossary, type Keyword } from "./keywords";
+import { zhResolveMarkup } from "./zhtext";
 
 const textById = new Map<string, string>();
 for (const p of potionsCorpus) {
@@ -23,7 +23,7 @@ for (const p of potionsCorpus) {
 export function potionLines(defId: string, doubled = false): string[] {
   const raw = textById.get(defId);
   if (raw === undefined) return [];
-  return toAscii(resolveMarkup(raw, doubled))
+  return zhResolveMarkup(raw, doubled)
     .split("\n")
     .filter((l) => l.length > 0);
 }

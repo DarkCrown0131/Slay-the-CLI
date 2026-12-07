@@ -80,7 +80,7 @@ const theCleric: EventDef = simpleEvent({
       (ctx) => ctx.run.gold >= 35,
     ),
     option(
-      `Purify: pay ${clericPurifyCost(b)} gold, remove a card`,
+      `净化：支付 ${clericPurifyCost(b)} 金币，移除一张卡牌`,
       (ctx) => {
         loseGold(ctx, clericPurifyCost(ctx));
         requestDeckChoice(ctx, { tag: "purify", indices: removableIndices(ctx), min: 1, max: 1, reason: "event:cleric" });
@@ -378,7 +378,7 @@ const scrapOoze: EventDef = {
     summary: "Reaching into a scrap-filled ooze costs HP per attempt with a rising chance to pull out a relic.",
     options: [
       option(
-        `Reach inside: take ${a15(ctx) ? 5 : 3} damage; relic chance starts at 25% and rises 10% per attempt`,
+        `伸手进去：受到 ${a15(ctx) ? 5 : 3} 点伤害；遗物几率初始为 25%，每尝试一次提高 10%`,
         (c) => {
           damagePlayer(c, a15(c) ? 5 : 3);
           if (c.run.hp <= 0) return;

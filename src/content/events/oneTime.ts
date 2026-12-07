@@ -166,14 +166,14 @@ const designerInSpire: EventDef = {
           (c) => c.run.gold >= costs.clean && removableIndices(c).length > 0,
         ),
         option(
-          `Full service: pay ${costs.full} gold; remove a chosen card, then upgrade a random card`,
+          `全套服务：支付 ${costs.full} 金币；移除一张选定的卡牌，然后升级一张随机卡牌`,
           (c) => {
             loseGold(c, costs.full);
             requestDeckChoice(c, { tag: "fullService", indices: removableIndices(c), min: 1, max: 1, reason: "event:designer" });
           },
           (c) => c.run.gold >= costs.full && removableIndices(c).length > 0,
         ),
-        option(`Punch: lose ${costs.punch} HP`, (c) => {
+        option(`出拳：失去 ${costs.punch} 点生命`, (c) => {
           loseHp(c, designerCosts(c).punch);
           if (c.run.hp <= 0) return;
           endEvent(c);
@@ -301,20 +301,20 @@ const knowingSkull: EventDef = {
     return {
       summary: "A flaming skull sells gold, a colorless card, or a potion for HP; each purchase raises that item's price.",
       options: [
-        option(`Riches: lose ${cost("riches")} HP, gain 90 gold (repeatable)`, (c) => {
+        option(`财富：失去 ${cost("riches")} 点生命，获得 90 金币（可重复）`, (c) => {
           if (!pay(c, "riches")) return;
           gainGold(c, 90);
         }),
-        option(`Success: lose ${cost("success")} HP, obtain a random uncommon colorless card (repeatable)`, (c) => {
+        option(`成功：失去 ${cost("success")} 点生命，获得一张随机罕见无色卡牌（可重复）`, (c) => {
           if (!pay(c, "success")) return;
           const id = colorlessViaShuffle(c, "uncommon");
           if (id) obtainCard(c, id);
         }),
-        option(`A pick me up: lose ${cost("potion")} HP, obtain a random potion (repeatable; lost if slots are full)`, (c) => {
+        option(`提提神：失去 ${cost("potion")} 生命，获得一瓶随机药水（可重复；槽位已满则失去）`, (c) => {
           if (!pay(c, "potion")) return;
           grantPotionDirect(c);
         }),
-        option(`How do I leave: lose ${skullBase(ctx)} HP, event ends`, (c) => {
+        option(`我该怎么离开：失去 ${skullBase(ctx)} 点生命，事件结束`, (c) => {
           loseHp(c, skullBase(c));
           if (c.run.hp <= 0) return;
           endEvent(c);
@@ -364,7 +364,7 @@ const nloth: EventDef = {
       typeof id === "string" ? (ctx.bundle.relics.get(id)?.name ?? id) : "(none)";
     const offer = (key: "offerA" | "offerB") =>
       option(
-        `Offer ${relicName(d[key])}: lose that relic, obtain N'loth's Gift`,
+        `献上 ${relicName(d[key])}：失去该遗物，获得恩洛斯的礼物`,
         (c) => {
           const id = peekData(c)[key];
           if (typeof id === "string") removeRelic(c, id);
@@ -510,7 +510,7 @@ const weMeetAgain: EventDef = {
           },
         ),
         option(
-          `Give gold: lose ${(d.goldAmount as number | undefined) ?? "50-150"} gold, obtain a random relic`,
+          `交出金币：失去 ${(d.goldAmount as number | undefined) ?? "50-150"} 金币，获得一件随机遗物`,
           (c) => {
             loseGold(c, peekData(c).goldAmount as number);
             obtainRelic(c, screenlessRandomRelic(c));
@@ -519,7 +519,7 @@ const weMeetAgain: EventDef = {
           (c) => peekData(c).goldAmount !== undefined && c.run.gold >= (peekData(c).goldAmount as number),
         ),
         option(
-          `Give card: lose ${mc ? cardName(ctx, mc) : "a random card"}, obtain a random relic`,
+          `交出卡牌：失去 ${mc ? cardName(ctx, mc) : "一张随机卡牌"}，获得一件随机遗物`,
           (c) => {
             const idx = peekData(c).cardIdx as number;
             removeDeckCards(c, [idx]);
@@ -545,7 +545,7 @@ const womanInBlue: EventDef = simpleEvent({
   options: () => {
     const buy = (count: number, cost: number) =>
       option(
-        `Buy ${count} potion${count > 1 ? "s" : ""}: pay ${cost} gold`,
+        `购买 ${count} 瓶药水：支付 ${cost} 金币`,
         (ctx) => {
           loseGold(ctx, cost);
           const entries: RewardEntry[] = [];

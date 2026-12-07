@@ -7,6 +7,7 @@ import type { View } from "../state/view";
 import type { Theme } from "./theme";
 import { C } from "./theme";
 import { padClip, center, rule } from "./widgets";
+import { visibleWidth } from "../term/ansi";
 import { tipHeight } from "./layout";
 import { renderTooltip } from "./tooltip";
 import { renderMenu } from "./menu";
@@ -33,8 +34,8 @@ function tooSmall(size: FrameSize): string[] {
   const { cols, rows } = size;
   const lines: string[] = new Array<string>(rows).fill("");
   const mid = Math.floor(rows / 2);
-  const msg1 = "Terminal too small";
-  const msg2 = `need at least ${MIN_COLS}x${MIN_ROWS} (now ${cols}x${rows})`;
+  const msg1 = "终端太小";
+  const msg2 = `需要至少 ${MIN_COLS}x${MIN_ROWS}（当前 ${cols}x${rows}）`;
   if (mid - 1 >= 0) lines[mid - 1] = center(msg1, cols);
   if (mid + 1 < rows) lines[mid + 1] = center(msg2, cols);
   return lines.map((l) => padClip(l, cols));
@@ -52,29 +53,45 @@ function headerLine(view: View, cols: number, theme: Theme): string {
   if (!h) return ""; // the menu body carries its own banner
   const keys = `${h.keys.emerald ? "E" : "-"}${h.keys.ruby ? "R" : "-"}${h.keys.sapphire ? "S" : "-"}`;
   const parts = [
-    theme.fg(C.hp, `HP ${h.hp}/${h.maxHp}`),
-    theme.fg(C.gold, `G ${h.gold}`),
-    `F${h.floor} A${h.act}`,
-    `ASC${h.ascension}`,
-    `K:${keys}`,
-    `POT ${potionCell(h, theme)}`,
-    `DECK ${h.deckCount}`,
-    `REL ${h.relicCount}`,
+    theme.fg(C.hp, `生命 ${h.hp}/${h.maxHp}`),
+    theme.fg(C.gold, `金币 ${h.gold}`),
+    `层${h.floor} 幕${h.act}`,
+    `进阶${h.ascension}`,
+    `钥:${keys}`,
+    `药水 ${potionCell(h, theme)}`,
+    `牌组 ${h.deckCount}`,
+    `遗物 ${h.relicCount}`,
     theme.fg(h.accent, h.name),
     theme.dim(h.seed),
   ];
-  return ` ${parts.join(" | ")}`;
+  // The header is one line and a Chinese hero name makes it outgrow 80
+  // columns. Shed the least useful cells in order - seed, keys, ascension -
+  // and keep the hero name, which is the one cell a player looks for.
+  const name = theme.fg(h.accent, h.name);
+  const seed = theme.dim(h.seed);
+  const full = [parts[0]!, parts[1]!, parts[2]!, parts[3]!, parts[4]!, parts[5]!, parts[6]!, parts[7]!, name, seed];
+  const tries = [
+    full,
+    [parts[0]!, parts[1]!, parts[2]!, parts[3]!, parts[4]!, parts[5]!, parts[6]!, parts[7]!, name],
+    [parts[0]!, parts[1]!, parts[2]!, parts[3]!, parts[5]!, parts[6]!, parts[7]!, name],
+    [parts[0]!, parts[1]!, parts[2]!, parts[5]!, parts[6]!, parts[7]!, name],
+  ];
+  for (const t of tries) {
+    const line = ` ${t.join(" | ")}`;
+    if (visibleWidth(line) <= cols) return line;
+  }
+  return ` ${tries[tries.length - 1]!.join(" | ")}`;
 }
 
 function screenLabel(view: View): string {
   const s = view.screen;
   switch (s.kind) {
     case "menu":
-      return "MENU";
+      return "主菜单";
     case "map":
-      return `MAP - act ${s.act}`;
+      return `地图 - 第${s.act}幕`;
     case "combat":
-      return `COMBAT - turn ${s.turn}`;
+      return `战斗 - 第${s.turn}回合`;
     default:
       return s.title;
   }

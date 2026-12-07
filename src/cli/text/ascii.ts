@@ -33,8 +33,32 @@ const MAP: Record<string, string> = {
   "▶": ">",
 };
 
-/** Replace typographic characters with ASCII stand-ins; any other char at or
- *  above 0x7f becomes "?". Control chars (including tabs) become spaces —
+/** East Asian Wide/Fullwidth ranges: the CLI renders Chinese, so these code
+ *  points pass through instead of being folded to "?". Kept in sync with
+ *  term/ansi.ts isWide (both are pure and dependency-free on purpose). */
+function isWide(cp: number): boolean {
+  return (
+    (cp >= 0x1100 && cp <= 0x115f) ||
+    (cp >= 0x2e80 && cp <= 0x303e) ||
+    (cp >= 0x3041 && cp <= 0x33ff) ||
+    (cp >= 0x3400 && cp <= 0x4dbf) ||
+    (cp >= 0x4e00 && cp <= 0x9fff) ||
+    (cp >= 0xa000 && cp <= 0xa4cf) ||
+    (cp >= 0xa960 && cp <= 0xa97f) ||
+    (cp >= 0xac00 && cp <= 0xd7a3) ||
+    (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0xfe10 && cp <= 0xfe19) ||
+    (cp >= 0xfe30 && cp <= 0xfe6f) ||
+    (cp >= 0xff00 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) ||
+    (cp >= 0x20000 && cp <= 0x2fffd) ||
+    (cp >= 0x30000 && cp <= 0x3fffd)
+  );
+}
+
+/** Replace typographic characters with ASCII or Chinese stand-ins; other
+ *  non-ASCII chars become "?" unless they are CJK, which the renderer now
+ *  measures in columns. Control chars (including tabs) become spaces -
  *  except \n, which callers split on before rendering. */
 export function toAscii(s: string): string {
   let out = "";
@@ -46,8 +70,12 @@ export function toAscii(s: string): string {
       out += " ";
     } else if (code < 0x7f) {
       out += ch;
+    } else if (MAP[ch] !== undefined) {
+      out += MAP[ch];
+    } else if (isWide(code)) {
+      out += ch;
     } else {
-      out += MAP[ch] ?? "?";
+      out += "?";
     }
   }
   return out;

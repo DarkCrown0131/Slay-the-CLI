@@ -30,7 +30,7 @@ import {
 } from "./panels";
 import { monsterPortrait, monsterTint, sharedMonsterTier, pickPortrait } from "./art";
 import { CARD_TYPE_ACCENTS, CHARACTER_COLORS } from "../text/runlogic";
-import { visibleWidth } from "../term/ansi";
+import { visibleWidth, strWidth } from "../term/ansi";
 
 const TYPE_LETTER: Record<string, string> = {
   attack: "A",
@@ -41,11 +41,11 @@ const TYPE_LETTER: Record<string, string> = {
 };
 
 const TYPE_WORD: Record<string, string> = {
-  attack: "Attack",
-  skill: "Skill",
-  power: "Power",
-  status: "Status",
-  curse: "Curse",
+  attack: "攻击",
+  skill: "技能",
+  power: "能力",
+  status: "状态",
+  curse: "诅咒",
 };
 
 // --- data mapping -----------------------------------------------------------------
@@ -129,8 +129,8 @@ function enemyLine(e: CombatView["enemies"][number], width: number, theme: Theme
   }
   const compact = width < 100;
   const key = theme.bold(`[${e.key ?? "?"}]`);
-  const name = e.name.slice(0, compact ? 14 : 16).padEnd(compact ? 14 : 16);
-  const hp = `HP ${String(e.hp).padStart(3)}/${String(e.maxHp).padEnd(3)}`;
+  const name = padClip(e.name, compact ? 14 : 16);
+  const hp = `生命 ${String(e.hp).padStart(3)}/${String(e.maxHp).padEnd(3)}`;
   const hpBar = theme.fg(C.hp, bar(e.hp, e.maxHp, compact ? 6 : 10));
   const blk = e.block > 0 ? theme.fg(C.block, `B${e.block}`.padEnd(4)) : "    ";
   const glyph = e.intent?.glyph ?? "??";
@@ -153,8 +153,8 @@ function enemyLine(e: CombatView["enemies"][number], width: number, theme: Theme
 function youLines(v: CombatView, width: number, theme: Theme): string[] {
   const compact = width < 100;
   const you = v.you;
-  const name = `YOU ${you.name}`.slice(0, 21).padEnd(21);
-  const hp = `HP ${String(you.hp).padStart(3)}/${String(you.maxHp).padEnd(3)}`;
+  const name = padClip(you.name, 21);
+  const hp = `生命 ${String(you.hp).padStart(3)}/${String(you.maxHp).padEnd(3)}`;
   const hpBar = theme.fg(C.hp, bar(you.hp, you.maxHp, compact ? 6 : 10));
   const blk = you.block > 0 ? theme.fg(C.block, `B${you.block}`.padEnd(4)) : "    ";
   const en = theme.fg(C.energy, `E ${you.energy}/${you.energyMax}`);
@@ -162,10 +162,10 @@ function youLines(v: CombatView, width: number, theme: Theme): string[] {
     you.stance !== null
       ? ` ${theme.bold(theme.fg(you.stanceColor ?? C.purple, `[${you.stance}]`))}`
       : "";
-  const mantra = you.mantra !== null ? ` ${theme.fg(C.gold, `Mantra ${you.mantra}/10`)}` : "";
+  const mantra = you.mantra !== null ? ` ${theme.fg(C.gold, `祷念 ${you.mantra}/10`)}` : "";
   const lines = [`${theme.bold(name)} ${hp} ${hpBar}  ${blk} ${en}${stance}${mantra}`];
   if (you.orbs !== null) {
-    lines.push(`    ORBS ${you.orbs.map((o) => (o.empty ? "( - )" : `(${o.letter}:${o.value === null ? "?" : o.value})`)).join(" ")}`);
+    lines.push(`    充能球 ${you.orbs.map((o) => (o.empty ? "( - )" : `(${o.letter}:${o.value === null ? "?" : o.value})`)).join(" ")}`);
   }
   if (you.powers.length > 0) {
     lines.push(theme.dim(`    ${you.powers.map((p) => `${p.name} ${p.amount}`).join(", ")}`));
@@ -176,7 +176,7 @@ function youLines(v: CombatView, width: number, theme: Theme): string[] {
 function handLine(h: CombatView["hand"][number], focused: boolean, theme: Theme, accent: string): string {
   const cursor = focused ? ">" : " ";
   const key = `[${h.key ?? " "}]`;
-  const name = h.name.slice(0, 18).padEnd(18);
+  const name = padClip(h.name, 18);
   const cost = `(${h.cost})`.padEnd(4);
   const t = `${TYPE_LETTER[h.type] ?? "?"}${h.targeted ? ">" : " "}`;
   const num = (h.preview?.text ?? "").padEnd(12); // fixed column so rows line up
@@ -206,64 +206,64 @@ function threatLine(v: CombatView, width: number, theme: Theme): string {
   // Block still shows - that is yours to know - and there is no net to compute.
   if (incoming === null) {
     const hidden = [
-      `${theme.dim("INCOMING")} ${theme.bold(theme.dim("??"))}`,
-      `${theme.dim("BLOCK")} ${theme.bold(theme.fg(block > 0 ? C.block : C.dim, String(block)))}`,
+      `${theme.dim("受击")} ${theme.bold(theme.dim("??"))}`,
+      `${theme.dim("格挡")} ${theme.bold(theme.fg(block > 0 ? C.block : C.dim, String(block)))}`,
     ];
-    const plainHidden = `INCOMING ??    BLOCK ${block}`;
-    const padHidden = Math.max(0, Math.floor((width - plainHidden.length) / 2));
+    const plainHidden = `受击 ??    格挡 ${block}`;
+    const padHidden = Math.max(0, Math.floor((width - visibleWidth(plainHidden)) / 2));
     return padClip(" ".repeat(padHidden) + hidden.join("    "), width);
   }
   const net = block - incoming;
   const parts = [
-    `${theme.dim("INCOMING")} ${theme.bold(theme.fg(incoming > 0 ? C.bad : C.dim, String(incoming)))}`,
-    `${theme.dim("BLOCK")} ${theme.bold(theme.fg(block > 0 ? C.block : C.dim, String(block)))}`,
-    `${theme.dim("NET")} ${theme.bold(theme.fg(net < 0 ? C.bad : C.good, net > 0 ? `+${net}` : String(net)))}`,
+    `${theme.dim("受击")} ${theme.bold(theme.fg(incoming > 0 ? C.bad : C.dim, String(incoming)))}`,
+    `${theme.dim("格挡")} ${theme.bold(theme.fg(block > 0 ? C.block : C.dim, String(block)))}`,
+    `${theme.dim("净")} ${theme.bold(theme.fg(net < 0 ? C.bad : C.good, net > 0 ? `+${net}` : String(net)))}`,
   ];
-  const plain = `INCOMING ${incoming}    BLOCK ${block}    NET ${net > 0 ? `+${net}` : net}`;
-  const pad = Math.max(0, Math.floor((width - plain.length) / 2));
+  const plain = `受击 ${incoming}    格挡 ${block}    净 ${net > 0 ? `+${net}` : net}`;
+  const pad = Math.max(0, Math.floor((width - visibleWidth(plain)) / 2));
   return padClip(" ".repeat(pad) + parts.join("    "), width);
 }
 
 // --- strip + bottom bar ---------------------------------------------------------------
 
 function stripLine(v: CombatView, width: number, theme: Theme): string {
-  const parts: string[] = [theme.dim("RELICS")];
-  let used = 7;
-  const right = "  [l] log";
-  const budget = width - 1 - right.length - 12; // reserve room for POTIONS
+  const parts: string[] = [theme.dim("遗物")];
+  let used = 5;
+  const right = "  [l] 日志";
+  const budget = width - 1 - visibleWidth(right) - 12; // reserve room for POTIONS
   let shown = 0;
   for (const r of v.relics) {
     const tag = r.counter > 0 ? `${r.abbrev}${r.counter}` : r.abbrev;
-    if (used + tag.length + 1 > budget) break;
+    if (used + strWidth(tag) + 1 > budget) break;
     parts.push(theme.fg(C.gold, tag));
-    used += tag.length + 1;
+    used += strWidth(tag) + 1;
     shown += 1;
   }
   if (shown < v.relics.length) {
     parts.push(theme.dim(`+${v.relics.length - shown}`));
     used += String(v.relics.length - shown).length + 2;
   }
-  parts.push(theme.dim(" POTIONS"));
-  used += 9;
+  parts.push(theme.dim(" 药水"));
+  used += 5;
   for (const p of v.potions) {
     parts.push(p === null ? theme.dim("[.]") : theme.fg(C.good, `[${p.letter}]`));
     used += 3;
   }
   const line = ` ${parts.join(" ")}`;
-  const pad = Math.max(0, width - visibleWidth(line) - right.length);
+  const pad = Math.max(0, width - visibleWidth(line) - visibleWidth(right));
   return `${line}${" ".repeat(pad)}${theme.dim(right)}`;
 }
 
 function bottomBar(v: CombatView, width: number, theme: Theme): string {
-  const left = ` DRAW ${v.piles.draw}`;
-  const mid = "[e] END TURN";
-  const right = `DISCARD ${v.piles.discard}  EXHAUST ${v.piles.exhaust} `;
-  const midStart = Math.max(left.length + 2, Math.floor((width - mid.length) / 2));
-  const rightStart = Math.max(midStart + mid.length + 2, width - right.length);
+  const left = ` 抽牌堆 ${v.piles.draw}`;
+  const mid = "[e] 结束回合";
+  const right = `弃牌堆 ${v.piles.discard}  消耗堆 ${v.piles.exhaust} `;
+  const midStart = Math.max(visibleWidth(left) + 2, Math.floor((width - visibleWidth(mid)) / 2));
+  const rightStart = Math.max(midStart + visibleWidth(mid) + 2, width - visibleWidth(right));
   let line = left;
-  line += " ".repeat(Math.max(0, midStart - left.length));
+  line += " ".repeat(Math.max(0, midStart - visibleWidth(left)));
   line += mid;
-  line += " ".repeat(Math.max(0, rightStart - midStart - mid.length));
+  line += " ".repeat(Math.max(0, rightStart - midStart - visibleWidth(mid)));
   line += right;
   // style after composing so the column math stays honest
   return padClip(line, width)
@@ -401,19 +401,19 @@ export function renderCombat(
     const forms: (() => string)[] = [
       () => `${t.prompt}: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}] ${x.name}${dmg(x.damage)}`), "  ")}`,
       () => `${t.prompt}: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}] ${x.name}${dmg(x.damage)}`), " ")}`,
-      () => `Target: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}] ${x.name}${dmg(x.damage)}`), " ")}`,
-      () => `Target: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}]${dmg(x.damage)}`), " ")}`,
-      () => `Target: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}]`), "")}`,
+      () => `目标: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}] ${x.name}${dmg(x.damage)}`), " ")}`,
+      () => `目标: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}]${dmg(x.damage)}`), " ")}`,
+      () => `目标: ${join(t.targets.map((x, k) => `${cur(k)}[${x.key}]`), "")}`,
     ];
     const budget = Math.max(0, width - 2); // one pad column each side
-    const line = forms.map((f) => f()).find((s) => s.length <= budget) ?? forms[forms.length - 1]!();
+    const line = forms.map((f) => f()).find((s) => visibleWidth(s) <= budget) ?? forms[forms.length - 1]!();
     out.push(theme.inverse(padClip(` ${line} `, width)));
   }
 
   // 8. HAND rule + cards
-  out.push(theme.dim(rule(`HAND ${n}`, width)));
+  out.push(theme.dim(rule(`手牌 ${n}`, width)));
   if (n === 0) {
-    out.push(theme.dim("    (no cards in hand)"));
+    out.push(theme.dim("    (手中没有牌)"));
   } else if (boxesOk) {
     const perRow = twoRows ? Math.ceil(n / 2) : n;
     const w = cardBoxWidth(width, perRow);

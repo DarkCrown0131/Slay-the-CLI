@@ -9,7 +9,7 @@ import type { TerminalPort } from "./term/terminal";
 import { parseKeys } from "./term/keys";
 import { SYNC_START, SYNC_END, CURSOR_HOME, CLEAR_TO_EOL } from "./term/ansi";
 import { renderFrame } from "./render/frame";
-import { THEME_256, THEME_PLAIN, type Theme } from "./render/theme";
+import { THEME_PLAIN, themeFor, type Theme } from "./render/theme";
 import { buildView } from "./state/view";
 import { initialUiState, resetRunUi, pushLog, pushLogLines, applyUiAction, type UiState } from "./state/uiState";
 import { mapKey } from "./input/keymap";
@@ -17,6 +17,7 @@ import { isAppAction, type AppUiAction } from "./input/actions";
 import {
   bumpSeed,
   cardName,
+  characterName,
   chestLootSummary,
   clampAscension,
   isCharacterId,
@@ -54,7 +55,8 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
   const options = deps.options ?? {};
   const bundle = deps.bundle ?? buildBaseContentBundle();
   const prefs = saves.readPrefs();
-  const theme: Theme = options.noColor === true || prefs.color === false ? THEME_PLAIN : THEME_256;
+  const noColor = options.noColor === true || prefs.color === false;
+  let theme: Theme = themeFor(prefs.theme ?? "light", noColor);
   let game: GameState | null = null;
   let ui: UiState = initialUiState({
     seed: options.seed ?? prefs.seed,
@@ -62,6 +64,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
     ascension: options.ascension ?? prefs.ascension,
     update: deps.update ?? null,
     vimKeys: prefs.vimKeys ?? false,
+    theme: prefs.theme ?? "light",
   });
 
   /** prefs.json is the menu's memory: whatever the next launch should come
@@ -73,6 +76,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
       ascension: ui.ascension,
       color: theme !== THEME_PLAIN,
       vimKeys: ui.vimKeys,
+      theme: ui.theme,
     });
   };
 
@@ -82,11 +86,11 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
       ui = { ...ui, menuSave: null };
       return;
     }
-    const name = bundle.characters.get(saved.run.character)?.name ?? saved.run.character;
+    const name = characterName(bundle, saved.run.character);
     const desc =
       saved.run.room?.kind === "gameOver"
-        ? "run over"
-        : `${name} A${saved.run.ascension} - Floor ${saved.run.floor} - Act ${saved.run.act}`;
+        ? "本局已结束"
+        : `${name} 进阶${saved.run.ascension} - 第${saved.run.floor}层 - 第${saved.run.act}幕`;
     ui = { ...ui, menuSave: { desc } };
   };
   refreshMenuSave();
@@ -108,7 +112,16 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
       const p = (ev.payload ?? {}) as { defId?: string; upgrades?: number };
       gained.push(cardName(bundle, p.defId ?? "?", p.upgrades ?? 0));
     }
-    if (gained.length > 0) ui = { ...ui, toast: `Obtained ${gained.join(", ")}` };
+    if (gained.length > 0) ui = { ...ui, toast: `获得 ${gained.join("、")}` };
+  };
+
+  /** The browser shell paints the page behind the terminal; the terminal
+   *  cannot (its cells are already filled). Only tell it when it changed. */
+  let look: string | null | undefined = undefined;
+  const applyLook = (): void => {
+    if (theme.background === look) return;
+    look = theme.background;
+    term.setLook?.(theme.background);
   };
 
   const paint = (): void => {
@@ -116,7 +129,9 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
     const rows = term.rows() || 24;
     const view = buildView(game, ui, bundle);
     const lines = renderFrame(view, { cols, rows }, theme);
-    const frame = SYNC_START + CURSOR_HOME + lines.map((l) => l + CLEAR_TO_EOL).join("\r\n") + SYNC_END;
+    applyLook();
+    const frame =
+      SYNC_START + CURSOR_HOME + theme.frame + lines.map((l) => l + CLEAR_TO_EOL).join("\r\n") + SYNC_END;
     term.write(frame);
   };
 
@@ -146,7 +161,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
       }
     } catch (e) {
       const msg = errMsg(e);
-      ui = { ...ui, toast: /invariant/i.test(msg) ? "That can't be used right now" : msg };
+      ui = { ...ui, toast: /invariant/i.test(msg) ? "当前不能这样做" : msg };
     }
   };
 
@@ -168,7 +183,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
   const continueRun = (): void => {
     const restored = saves.readSave();
     if (!restored) {
-      ui = { ...ui, toast: "No valid saved run found" };
+      ui = { ...ui, toast: "没有可用的存档" };
       return;
     }
     const prevGame = game;
@@ -181,7 +196,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
       character: isCharacterId(restored.run.character) ? restored.run.character : ui.character,
       ascension: clampAscension(restored.run.ascension),
     });
-    ui = pushLogLines(ui, ["(restored saved run)"]);
+    ui = pushLogLines(ui, ["(已恢复存档)"]);
     try {
       // stale/incompatible saves from an older engine build blow up on first
       // render - probe once, discard and recover to the menu if so
@@ -189,7 +204,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
     } catch {
       saves.deleteSave();
       game = prevGame;
-      ui = { ...prevUi, screen: "menu", menuSave: null, toast: "Saved run was from an older version - it was discarded" };
+      ui = { ...prevUi, screen: "menu", menuSave: null, toast: "存档来自旧版本，已丢弃" };
     }
   };
 
@@ -265,9 +280,13 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
           handleAppAction(action.act);
         } else {
           ui = applyUiAction(ui, action.act);
-          // the reducer stays pure, so the one setting-flipping action gets
-          // its write here rather than inside it
+          // the reducer stays pure, so the setting-flipping actions get their
+          // side effects here rather than inside it
           if (action.act.type === "toggleVimKeys") savePrefs();
+          if (action.act.type === "toggleTheme") {
+            theme = themeFor(ui.theme, noColor);
+            savePrefs();
+          }
         }
       }
       if (!done) paint();

@@ -56,14 +56,14 @@ describe("pure helpers", () => {
     expect(costText(-2)).toBe("-");
     expect(costText(2)).toBe("2");
     expect(titleCase("JAW_WORM")).toBe("Jaw Worm");
-    expect(chestTitle("small")).toBe("Small Chest");
-    expect(neowBonusText("HUNDRED_GOLD")).toBe("Gain 100 gold");
-    expect(neowDrawbackText("NO_GOLD")).toBe("Lose all of your gold");
+    expect(chestTitle("small")).toBe("小宝箱");
+    expect(neowBonusText("HUNDRED_GOLD")).toBe("获得 100 金币");
+    expect(neowDrawbackText("NO_GOLD")).toBe("失去所有金币");
     expect(neowDrawbackText("NONE")).toBe("");
-    expect(describeChoiceReason("neow:remove")).toBe("Choose cards to remove");
-    expect(describeChoiceReason("relic:bottle:attack")).toBe("Choose an Attack card");
-    expect(describeChoiceReason("relic:bottle:skill")).toBe("Choose a Skill card");
-    expect(describeChoiceReason("relic:bottle:power")).toBe("Choose a Power card");
+    expect(describeChoiceReason("neow:remove")).toBe("选择要移除的卡牌");
+    expect(describeChoiceReason("relic:bottle:attack")).toBe("选择一张攻击牌");
+    expect(describeChoiceReason("relic:bottle:skill")).toBe("选择一张技能牌");
+    expect(describeChoiceReason("relic:bottle:power")).toBe("选择一张能力牌");
     expect(describeChoiceReason("Warcry")).toBe("Warcry"); // combat reasons pass through
   });
 
@@ -116,11 +116,11 @@ describe("pure helpers", () => {
     const after = structuredClone(before);
     after.run.gold += 25;
     after.run.relics.push({ defId: "ANCHOR", counter: 0 });
-    expect(chestLootSummary(before, after, bundle)).toBe("Found: 25 gold, Anchor");
+    expect(chestLootSummary(before, after, bundle)).toBe("获得：25 金币、锚");
     const keyed = structuredClone(before);
     keyed.run.keys.sapphire = true;
-    expect(chestLootSummary(before, keyed, bundle)).toBe("Found: the Sapphire Key");
-    expect(chestLootSummary(before, structuredClone(before), bundle)).toBe("The chest was empty.");
+    expect(chestLootSummary(before, keyed, bundle)).toBe("获得：蓝宝石钥匙");
+    expect(chestLootSummary(before, structuredClone(before), bundle)).toBe("宝箱是空的。");
   });
 });
 
@@ -223,7 +223,7 @@ describe("scripted run: neow -> map -> combat -> rewards -> map", () => {
     const req = s.pending!.request;
     if (req.kind !== "cards") throw new Error("expected cards request");
     expect(req.pile).toBe("custom"); // deck indices, not combat iids
-    expect(describeChoiceReason(req.reason)).toBe("Choose cards to remove");
+    expect(describeChoiceReason(req.reason)).toBe("选择要移除的卡牌");
     s = advance(s, { cmd: "choose", indices: [0] }, bundle);
     expect(s.pending).toBeNull();
     expect(s.run.deck.length).toBe(before - 1);

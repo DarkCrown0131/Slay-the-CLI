@@ -9,9 +9,9 @@
 // Contexts that want the break use relicLines.
 
 import relicsCorpus from "../../../data/corpus/relics.json";
-import { toAscii } from "./ascii";
-import { resolveMarkup, pickUpgrade } from "./markup";
+import { pickUpgrade } from "./markup";
 import { glossary, type Keyword } from "./keywords";
+import { zhResolveMarkup } from "./zhtext";
 
 const textById = new Map<string, string>();
 for (const r of relicsCorpus) {
@@ -22,7 +22,7 @@ for (const r of relicsCorpus) {
 export function relicLines(defId: string): string[] {
   const raw = textById.get(defId);
   if (raw === undefined) return [];
-  return toAscii(resolveMarkup(raw, false))
+  return zhResolveMarkup(raw, false)
     .split("\n")
     .filter((l) => l.length > 0);
 }

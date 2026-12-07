@@ -4,8 +4,7 @@
 // The corpus uses a bare "X" for the stack amount; substitute when asked.
 
 import powersCorpus from "../../../data/corpus/powers.json";
-import { toAscii } from "./ascii";
-import { resolveMarkup } from "./markup";
+import { zhResolveMarkup } from "./zhtext";
 
 const textById = new Map<string, string>();
 for (const p of powersCorpus) {
@@ -19,7 +18,7 @@ for (const p of powersCorpus) {
 export function powerText(defId: string, amount?: number): string {
   const raw = textById.get(defId);
   if (raw === undefined) return "";
-  let s = toAscii(resolveMarkup(raw, false));
+  let s = zhResolveMarkup(raw, false);
   if (amount !== undefined) s = s.replace(/\bX\b/g, String(amount));
   return s;
 }

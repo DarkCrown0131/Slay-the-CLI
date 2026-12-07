@@ -9,9 +9,9 @@
                                                                                
                                                                                
                                                                                
-                              Terminal too small                               
+                                   终端太小                                    
                                                                                
-                        need at least 80x24 (now 79x24)                        
+                         需要至少 80x24（当前 79x24）                          
                                                                                
                                                                                
                                                                                

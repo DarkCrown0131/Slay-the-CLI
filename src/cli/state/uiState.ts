@@ -69,6 +69,8 @@ export interface UiState {
   /** hjkl move the cursor instead of typing (persisted in prefs.json). Off by
    *  default; the settings overlay flips it. */
   vimKeys: boolean;
+  /** page palette (persisted in prefs.json). White page by default. */
+  theme: "light" | "dark";
   // run-screen UI
   overlays: Overlay[];
   targeting: Targeting | null;
@@ -98,6 +100,7 @@ export function initialUiState(opts: {
   ascension?: number;
   update?: { behind: number } | null;
   vimKeys?: boolean;
+  theme?: "light" | "dark";
 } = {}): UiState {
   return {
     screen: "menu",
@@ -108,6 +111,7 @@ export function initialUiState(opts: {
     menuSave: null,
     update: opts.update ?? null,
     vimKeys: opts.vimKeys ?? false,
+    theme: opts.theme ?? "light",
     overlays: [],
     targeting: null,
     focus: null,
@@ -249,6 +253,8 @@ export function applyUiAction(ui: UiState, act: PureUiAction): UiState {
       return { ...ui, ascension: Math.max(0, Math.min(MAX_ASCENSION, ui.ascension + act.delta)) };
     case "toggleVimKeys":
       return { ...ui, vimKeys: !ui.vimKeys };
+    case "toggleTheme":
+      return { ...ui, theme: ui.theme === "light" ? "dark" : "light" };
     case "seedEditStart":
       return { ...ui, seedEdit: { value: ui.seed } };
     case "seedEditChar": {

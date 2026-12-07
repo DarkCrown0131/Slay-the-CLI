@@ -88,7 +88,7 @@ export function renderNeow(
       "",
       ...sideNeow.rows.map((r) => tintNeow(r, theme)),
       "",
-      center(theme.dim("Neow"), sideNeow.w),
+      center(theme.dim("涅奥"), sideNeow.w),
     ];
     out.push(...joinBlocks([artBlock, stack], [sideNeow.w, bW], 3, 2));
   } else {

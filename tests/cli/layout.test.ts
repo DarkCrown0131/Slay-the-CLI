@@ -38,10 +38,10 @@ import {
   type PlayerPanelData,
 } from "../../src/cli/render/panels";
 import { THEME_PLAIN, THEME_256, hexToAnsi256 } from "../../src/cli/render/theme";
-import { stripAnsi } from "../../src/cli/term/ansi";
+import { stripAnsi, visibleWidth } from "../../src/cli/term/ansi";
 
 function widths(lines: string[]): number[] {
-  return lines.map((l) => stripAnsi(l).length);
+  return lines.map((l) => visibleWidth(l));
 }
 
 describe("layout math", () => {
@@ -395,8 +395,8 @@ describe("player panel", () => {
     const plain = playerPanel(player, 40, THEME_PLAIN);
     expect(stripAnsi(plain[0]!)).toBe(`+==( E 3/3 )${"=".repeat(27)}+`);
     expect(stripAnsi(plain[1]!)).toContain("[WRATH]");
-    expect(stripAnsi(plain[2]!)).toContain("HP 61/72");
-    expect(stripAnsi(plain[3]!)).toContain("Mantra 6/10");
+    expect(stripAnsi(plain[2]!)).toContain("生命 61/72");
+    expect(stripAnsi(plain[3]!)).toContain("祷念 6/10");
     expect(stripAnsi(plain[3]!)).toContain("(L:3)( - )");
     expect(stripAnsi(plain[4]!)).toContain("^ Vigor 8");
   });

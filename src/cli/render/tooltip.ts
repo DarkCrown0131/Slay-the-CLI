@@ -15,7 +15,7 @@ export function renderTooltip(
   toast: string | null = null,
 ): string[] {
   if (height <= 0) return [];
-  const out: string[] = [theme.dim(rule("INFO", width))];
+  const out: string[] = [theme.dim(rule("信息", width))];
   if (toast !== null) {
     // a toast belongs here, not on the key-hint row: losing the hints is how
     // you lose the only clue for leaving a screen
@@ -24,7 +24,7 @@ export function renderTooltip(
     return out.slice(0, height);
   }
   if (!tip) {
-    out.push(theme.dim(" Tab/arrows browse - Enter selects - Esc clears - hotkeys act directly"));
+    out.push(theme.dim(" Tab/方向键 浏览 - Enter 选中 - Esc 清除 - 快捷键直接生效"));
   } else {
     const chip = theme.bold(theme.fg(tip.color, tip.chip));
     out.push(` ${chip}  ${theme.bold(tip.name)}${tip.meta.length > 0 ? `  ${theme.dim(tip.meta)}` : ""}`);

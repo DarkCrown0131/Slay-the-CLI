@@ -201,7 +201,7 @@ describe("list screens", () => {
     const g = structuredClone(f.game!);
     if (g.run.room?.kind === "rewards") g.run.room.entries[0]!.taken = true;
     const v2 = buildView(g, f.ui, bundle);
-    expect(mapKey(ch("1"), v2)).toEqual({ kind: "ui", act: { type: "toast", text: "taken" } });
+    expect(mapKey(ch("1"), v2)).toEqual({ kind: "ui", act: { type: "toast", text: "已拾取" } });
   });
   test("shop: pagination windows shift what digits map to", () => {
     const f = fxShop();
@@ -278,7 +278,7 @@ describe("overlay mode", () => {
     if (vOpen.overlay?.kind !== "inspect") throw new Error("expected inspect overlay");
     expect(vOpen.overlay.count).toBe(offers.length);
     expect(vOpen.overlay.enter).toEqual({ kind: "cmd", cmd: { cmd: "takeReward", i: offers[0]!.i } });
-    expect(vOpen.hint).toContain("[Enter] take");
+    expect(vOpen.hint).toContain("[Enter] 拿取");
     expect(mapKey(ENTER, vOpen)).toEqual({ kind: "cmd", cmd: { cmd: "takeReward", i: offers[0]!.i } });
     // and the box in the panel had to cut that text short
     expect(offers[0]!.rules.join(" ").length).toBeGreaterThan(0);
@@ -289,12 +289,12 @@ describe("overlay mode", () => {
     const inHand = applyUiAction(f.ui, { type: "openOverlay", overlay: { kind: "inspect", source: { of: "hand" }, index: 0 } });
     const vHand = buildView(f.game, inHand, bundle);
     expect(mapKey(ENTER, vHand)).toEqual({ kind: "cmd", cmd: { cmd: "playCard", handIdx: 0 } });
-    expect(vHand.hint).toContain("[Enter] play");
+    expect(vHand.hint).toContain("[Enter] 打出");
 
     const inDeck = applyUiAction(f.ui, { type: "openOverlay", overlay: { kind: "inspect", source: { of: "deck" }, index: 0 } });
     const vDeck = buildView(f.game, inDeck, bundle);
     expect(mapKey(ENTER, vDeck)).toBeNull();
-    expect(vDeck.hint).not.toContain("[Enter] play");
+    expect(vDeck.hint).not.toContain("[Enter] 打出");
   });
   test("confirm-quit: y/Enter/q quit, n/Esc keep playing", () => {
     const f = fxMapAct1();
@@ -388,10 +388,10 @@ describe("vim keys", () => {
   });
 
   test("the hint bar prints the keys that are actually live", () => {
-    expect(viewOf(fxCombat()).hint).toContain("[l] log");
-    expect(viewOf(vim(fxCombat())).hint).toContain("[L] log");
-    expect(viewOf(fxMapAct1()).hint).toContain("[up/dn] scroll");
-    expect(viewOf(vim(fxMapAct1())).hint).toContain("[j/k] scroll");
+    expect(viewOf(fxCombat()).hint).toContain("[l] 日志");
+    expect(viewOf(vim(fxCombat())).hint).toContain("[L] 日志");
+    expect(viewOf(fxMapAct1()).hint).toContain("[上/下] 滚动");
+    expect(viewOf(vim(fxMapAct1())).hint).toContain("[j/k] 滚动");
   });
 });
 
@@ -433,7 +433,7 @@ describe("settings", () => {
     const v = viewOf(open);
     expect(v.mode).toBe("overlay");
     expect(v.overlay?.kind).toBe("list");
-    expect(v.focusCount).toBe(1);
+    expect(v.focusCount).toBe(2);
   });
 
   test("Enter and [1] both toggle, and Esc closes", () => {
@@ -450,12 +450,17 @@ describe("settings", () => {
     const f = fxMenu();
     const open: UiState = { ...f.ui, overlays: [{ kind: "settings" }] };
     expect(viewOf({ game: null, ui: open }).overlay).toMatchObject({
-      list: { items: [{ label: "Vim keys  [ ]" }] },
+      list: { items: [{ label: "vim 键位  [ ]" }, { label: "主题  浅色" }] },
     });
     const flipped = applyUiAction(open, { type: "toggleVimKeys" });
     expect(flipped.vimKeys).toBe(true);
     expect(viewOf({ game: null, ui: flipped }).overlay).toMatchObject({
-      list: { items: [{ label: "Vim keys  [x]" }] },
+      list: { items: [{ label: "vim 键位  [x]" }, { label: "主题  浅色" }] },
+    });
+    const dark = applyUiAction(open, { type: "toggleTheme" });
+    expect(dark.theme).toBe("dark");
+    expect(viewOf({ game: null, ui: dark }).overlay).toMatchObject({
+      list: { items: [{ label: "vim 键位  [ ]" }, { label: "主题  深色" }] },
     });
   });
 });
@@ -516,7 +521,7 @@ describe("focus / selection cursor", () => {
     const g = structuredClone(f.game!);
     if (g.run.room?.kind === "rewards") g.run.room.entries[0]!.taken = true;
     const v = buildView(g, { ...f.ui, focus: { scope: "rewards", idx: 0 } }, bundle);
-    expect(mapKey(ENTER, v)).toEqual({ kind: "ui", act: { type: "toast", text: "taken" } });
+    expect(mapKey(ENTER, v)).toEqual({ kind: "ui", act: { type: "toast", text: "已拾取" } });
   });
 
   test("menu: arrows move the cursor, Enter confirms into a run", () => {
@@ -537,9 +542,9 @@ describe("focus / selection cursor", () => {
   test("combat: Enter plays the highlighted card, like its digit would", () => {
     const f = fxCombat();
     const v = viewOf(withFocus(f, "combat", 2));
-    expect(v.tooltip?.chip).toBe("CARD");
-    expect(v.tooltip?.name).toContain("Strike");
-    expect(v.tooltip?.lines.join(" ")).toContain("Deal 6 damage.");
+    expect(v.tooltip?.chip).toBe("卡牌");
+    expect(v.tooltip?.name).toContain("打击");
+    expect(v.tooltip?.lines.join(" ")).toContain("造成 6 点伤害。");
     // hand index 2 is a Strike: targeted, and this fight has two enemies, so
     // both the digit and Enter open targeting
     const viaDigit = mapKey({ kind: "char", ch: "3" }, v);
@@ -553,7 +558,7 @@ describe("focus / selection cursor", () => {
   test("combat: Enter on an untargeted card plays it outright", () => {
     const f = fxCombat();
     const v = viewOf(withFocus(f, "combat", 0)); // Defend
-    expect(v.tooltip?.name).toContain("Defend");
+    expect(v.tooltip?.name).toContain("防御");
     expect(mapKey(ENTER, v)).toEqual({ kind: "cmd", cmd: { cmd: "playCard", handIdx: 0 } });
   });
 
@@ -561,7 +566,7 @@ describe("focus / selection cursor", () => {
     const f = fxCombat();
     const hand = viewOf(f).screen.kind === "combat" ? (viewOf(f).screen as { hand: unknown[] }).hand.length : 0;
     const vEnemy = viewOf(withFocus(f, "combat", hand));
-    expect(vEnemy.tooltip?.chip).toBe("ENEMY");
+    expect(vEnemy.tooltip?.chip).toBe("敌人");
     expect(vEnemy.tooltip?.lines.length).toBeGreaterThan(0);
     expect(mapKey(ENTER, vEnemy)).toEqual({ kind: "ui", act: { type: "toast", text: "Pick a card to aim at it" } });
   });
@@ -574,7 +579,7 @@ describe("focus / selection cursor", () => {
     const potionSlot = v0.screen.potions.findIndex((p) => p !== null);
     const idx = v0.screen.hand.length + v0.screen.enemies.filter((e) => e.gone === null).length + relics;
     const v = viewOf(withFocus(f, "combat", idx));
-    expect(v.tooltip?.chip).toBe("POTION");
+    expect(v.tooltip?.chip).toBe("药水");
     expect(mapKey(ENTER, v)).toEqual({
       kind: "ui",
       act: { type: "openOverlay", overlay: { kind: "potionMenu", slot: potionSlot } },
@@ -586,7 +591,7 @@ describe("focus / selection cursor", () => {
     const v = viewOf(f);
     expect(v.mode).toBe("targeting");
     expect(v.focusIdx).toBe(0);
-    expect(v.tooltip?.chip).toBe("ENEMY");
+    expect(v.tooltip?.chip).toBe("敌人");
     expect(mapKey(ENTER, v)).toEqual({ kind: "cmd", cmd: { cmd: "playCard", handIdx: 2, target: 0 } });
     expect(mapKey(DOWN, v)).toEqual({ kind: "ui", act: { type: "focusSet", scope: "targeting", idx: 1 } });
     const v2 = viewOf(withFocus(f, "targeting", 1));
@@ -604,7 +609,7 @@ describe("focus / selection cursor", () => {
     expect(mapKey(TAB, v0)).toEqual({ kind: "ui", act: { type: "focusSet", scope: "map", idx: 0 } });
 
     const v1 = viewOf(withFocus(f, "map", 0));
-    expect(v1.tooltip?.chip).toBe("NODE");
+    expect(v1.tooltip?.chip).toBe("节点");
     expect(mapKey(RIGHT, v1)).toEqual({ kind: "ui", act: { type: "focusSet", scope: "map", idx: 1 } });
     expect(mapKey(DOWN, v1)).toEqual({ kind: "ui", act: { type: "mapScroll", delta: 1 } });
     const a = mapKey(ENTER, v1);
@@ -628,7 +633,7 @@ describe("focus / selection cursor", () => {
   test("shop: focused relic shows corpus text in the tooltip", () => {
     const f = fxShop();
     const v = viewOf(withFocus(f, "shop", 7));
-    expect(v.tooltip?.chip).toBe("RELIC");
+    expect(v.tooltip?.chip).toBe("遗物");
     expect((v.tooltip?.lines.length ?? 0)).toBeGreaterThan(0);
   });
 
@@ -636,7 +641,7 @@ describe("focus / selection cursor", () => {
     const f = fxChoice();
     const v = viewOf(withFocus(f, "choice", 3));
     expect(v.mode).toBe("choice");
-    expect(v.tooltip?.chip).toBe("CARD");
+    expect(v.tooltip?.chip).toBe("卡牌");
     expect(mapKey(ENTER, v)).toEqual({ kind: "cmd", cmd: { cmd: "choose", indices: [3] } });
   });
 
@@ -646,7 +651,7 @@ describe("focus / selection cursor", () => {
     const v0 = buildView(f.game, ui1, bundle);
     expect(mapKey(TAB, v0)).toEqual({ kind: "ui", act: { type: "focusSet", scope: "overlay", idx: 0 } });
     const v1 = buildView(f.game, { ...ui1, focus: { scope: "overlay", idx: 0 } }, bundle);
-    expect(v1.tooltip?.chip).toBe("CARD");
+    expect(v1.tooltip?.chip).toBe("卡牌");
     expect(v1.tooltip?.lines.length).toBeGreaterThan(0);
   });
 
@@ -726,11 +731,11 @@ describe("[i] inspects whatever the cursor is on", () => {
 
   test("the shop hint advertises it, and the inspector buys", () => {
     const f = fxShop();
-    expect(viewOf(f).hint).toContain("[i] inspect");
+    expect(viewOf(f).hint).toContain("[i] 查看");
     const v = withOverlay(f, { kind: "inspect", source: { of: "shop" }, index: 0 });
     if (v.overlay?.kind !== "inspect") throw new Error("expected inspect");
-    expect(v.overlay.chip).toBe("CARD");
-    expect(v.hint).toContain("[Enter] buy");
+    expect(v.overlay.chip).toBe("卡牌");
+    expect(v.hint).toContain("[Enter] 买下");
     expect(mapKey(ENTER, v)).toEqual({ kind: "cmd", cmd: { cmd: "shopBuy", kind: "card", idx: 0 } });
   });
 
@@ -742,7 +747,7 @@ describe("[i] inspects whatever the cursor is on", () => {
     const sold: Fixture = { game: g, ui: f.ui };
     const v = withOverlay(sold, { kind: "inspect", source: { of: "shop" }, index: 0 });
     if (v.overlay?.kind !== "inspect") throw new Error("expected inspect");
-    expect(mapKey(ENTER, v)).toEqual({ kind: "ui", act: { type: "toast", text: "sold" } });
+    expect(mapKey(ENTER, v)).toEqual({ kind: "ui", act: { type: "toast", text: "已售出" } });
     // ...but you can still read what it was
     expect(v.overlay.rules.join(" ").length).toBeGreaterThan(0);
   });
@@ -756,15 +761,15 @@ describe("[i] inspects whatever the cursor is on", () => {
 
     const vr = withOverlay(f, { kind: "inspect", source: { of: "relics" }, index: 0 });
     if (vr.overlay?.kind !== "inspect") throw new Error("expected inspect");
-    expect(vr.overlay.chip).toBe("RELIC");
+    expect(vr.overlay.chip).toBe("遗物");
     expect(vr.overlay.cost).toBeNull();
-    expect(vr.overlay.type).toStartWith("Relic - ");
+    expect(vr.overlay.type).toStartWith("遗物 - ");
     expect(vr.overlay.rules.join(" ").length).toBeGreaterThan(0);
 
     const vp = withOverlay(f, { kind: "inspect", source: { of: "potions" }, index: 0 });
     if (vp.overlay?.kind !== "inspect") throw new Error("expected inspect");
-    expect(vp.overlay.chip).toBe("POTION");
-    expect(vp.hint).toContain("[Enter] use");
+    expect(vp.overlay.chip).toBe("药水");
+    expect(vp.hint).toContain("[Enter] 使用");
     expect(mapKey(ENTER, vp)).toEqual({
       kind: "ui",
       act: { type: "openOverlay", overlay: { kind: "potionMenu", slot: 0 } },
@@ -787,7 +792,7 @@ describe("[i] inspects whatever the cursor is on", () => {
     const f = fxChoice(); // Neow's REMOVE_CARD picker over the starting deck
     expect(mapKey(I, viewOf(f))).toEqual(opens({ of: "choice" }, 0));
     expect(mapKey(I, withCursor(f, "choice", 3))).toEqual(opens({ of: "choice" }, 3));
-    expect(viewOf(f).hint).toContain("[i] inspect");
+    expect(viewOf(f).hint).toContain("[i] 查看");
   });
 
   test("rewards: the cursor and [i] agree after a card has been taken", () => {
@@ -807,8 +812,8 @@ describe("[i] inspects whatever the cursor is on", () => {
     // whole group went with the pick, nothing at all)
     expect(opened.overlay.name).toBe(focused.name);
     // and Enter refuses exactly the way the row does, rather than firing
-    expect(opened.overlay.enter).toEqual({ kind: "ui", act: { type: "toast", text: "taken" } });
-    expect(mapKey(ENTER, opened)).toEqual({ kind: "ui", act: { type: "toast", text: "taken" } });
+    expect(opened.overlay.enter).toEqual({ kind: "ui", act: { type: "toast", text: "已拾取" } });
+    expect(mapKey(ENTER, opened)).toEqual({ kind: "ui", act: { type: "toast", text: "已拾取" } });
   });
 
   test("Esc pops the inspector off the list it was opened from", () => {

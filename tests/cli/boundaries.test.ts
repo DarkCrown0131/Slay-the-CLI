@@ -10,6 +10,10 @@ import { join } from "node:path";
 
 const CLI_ROOT = join(import.meta.dir, "../../src/cli");
 
+// Repository-relative paths for assertions: join() yields backslashes on
+// Windows, and the expected values are written with forward slashes.
+const toPosix = (p: string): string => p.split("\\").join("/");
+
 function walk(dir: string): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
@@ -56,14 +60,14 @@ describe("cli purity", () => {
   for (const [label, re] of banned) {
     test(`pure cli layers contain no ${label}`, () => {
       const offenders = PURE_FILES.filter((f) => re.test(stripComments(readFileSync(f, "utf8"))));
-      expect(offenders.map((f) => f.replace(CLI_ROOT, "src/cli"))).toEqual([]);
+      expect(offenders.map((f) => toPosix(f).replace(toPosix(CLI_ROOT), "src/cli"))).toEqual([]);
     });
   }
 
   test("pure layers never import the impure ones (terminal/io/app/main)", () => {
     const re = /from\s+["'][^"']*(terminal|\/io\/|\.\.\/app|\.\.\/main)[^"']*["']/;
     const offenders = PURE_FILES.filter((f) => re.test(readFileSync(f, "utf8")));
-    expect(offenders.map((f) => f.replace(CLI_ROOT, "src/cli"))).toEqual([]);
+    expect(offenders.map((f) => toPosix(f).replace(toPosix(CLI_ROOT), "src/cli"))).toEqual([]);
   });
 
   test("only the view layer (and text/) consult the content bundle", () => {
@@ -72,7 +76,7 @@ describe("cli purity", () => {
     const files = [...walk(join(CLI_ROOT, "render")), ...walk(join(CLI_ROOT, "input"))];
     const re = /^import\s+(?!type\b)[^;]*from\s+["'][^"']*\/(content|engine)\//m;
     const offenders = files.filter((f) => re.test(readFileSync(f, "utf8")));
-    expect(offenders.map((f) => f.replace(CLI_ROOT, "src/cli"))).toEqual([]);
+    expect(offenders.map((f) => toPosix(f).replace(toPosix(CLI_ROOT), "src/cli"))).toEqual([]);
   });
 
   test("version.ts is the only file in src/ that reads package.json", () => {
@@ -81,13 +85,13 @@ describe("cli purity", () => {
     const all = walk(join(CLI_ROOT, ".."));
     const re = /from\s+["'][^"']*package\.json["']/;
     const offenders = all.filter((f) => re.test(readFileSync(f, "utf8")));
-    expect(offenders.map((f) => f.replace(join(CLI_ROOT, ".."), "src"))).toEqual(["src/cli/version.ts"]);
+    expect(offenders.map((f) => toPosix(f).replace(toPosix(join(CLI_ROOT, "..")), "src"))).toEqual(["src/cli/version.ts"]);
   });
 
   test("cli never imports the legacy web UI", () => {
     const all = walk(CLI_ROOT);
     const re = /from\s+["'][^"']*\/ui\//;
     const offenders = all.filter((f) => re.test(readFileSync(f, "utf8")));
-    expect(offenders.map((f) => f.replace(CLI_ROOT, "src/cli"))).toEqual([]);
+    expect(offenders.map((f) => toPosix(f).replace(toPosix(CLI_ROOT), "src/cli"))).toEqual([]);
   });
 });

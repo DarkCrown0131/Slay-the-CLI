@@ -52,3 +52,6 @@ dist/
 /prefs.json
 /*.json.tmp
 /.ascend-nudge
+
+# web build output (regenerate with tools/build-web.ts)
+dist-web

@@ -7,7 +7,7 @@ import { renderFrame } from "../../src/cli/render/frame";
 import { tintNeow } from "../../src/cli/render/neow";
 import { NEOW_TIERS } from "../../src/cli/render/art";
 import { THEME_256, THEME_PLAIN, hexToAnsi256, C } from "../../src/cli/render/theme";
-import { stripAnsi } from "../../src/cli/term/ansi";
+import { stripAnsi, visibleWidth } from "../../src/cli/term/ansi";
 import { fxNeow, bundle } from "./fixtures";
 
 function frame(cols: number, rows: number, theme = THEME_PLAIN): string[] {
@@ -43,18 +43,18 @@ describe("neow art ladder", () => {
     const lines = frame(80, 24);
     expect(lines.some((l) => l.includes("( @ )"))).toBe(false);
     expect(lines.some((l) => l.includes("+-[1]"))).toBe(true);
-    expect(lines.join("\n")).toContain("Obtain a random rare card");
+    expect(lines.join("\n")).toContain("获得一张随机稀有卡牌");
   });
 
   test("his name is Neow", () => {
-    expect(frame(132, 45).join("\n")).toContain("Neow");
+    expect(frame(132, 45).join("\n")).toContain("涅奥");
     expect(frame(132, 45).join("\n")).not.toContain("the Whale");
   });
 
   test("frames stay exactly cols wide at every size", () => {
     for (const [cols, rows] of [[132, 45], [120, 36], [108, 30], [100, 30], [80, 24]] as [number, number][]) {
       for (const line of frame(cols, rows, THEME_256)) {
-        expect(stripAnsi(line).length).toBe(cols);
+        expect(visibleWidth(line)).toBe(cols);
       }
     }
   });

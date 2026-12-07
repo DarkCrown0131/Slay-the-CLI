@@ -1,18 +1,18 @@
- HP 65/80 | G 99 | F3 A1 | ASC0 | K:--- | POT SSL | DECK 10 | REL 1 | Ironclad | SPIRE              
--- THE MERCHANT - you have 99G ---------------------------------------------------------------------
-             =============[ BOSS: THE GUARDIAN ]=============                                       
-                  |                    \  |  \  |           :  LEGEND                               
-                  R                       M     R           :  M enemy      E elite                 
-                  |                       |  \     \        :  $ merchant   R rest                  
-                  $                       R     ?     M     :  T treasure   ? unknown               
-                     \                       \  |  /  |     :  E* burning elite (+key)              
-                        T                       T     T     :  @ you        B boss                  
+ 生命 65/80 | 金币 99 | 层3 幕1 | 进阶0 | 钥:--- | 药水 力力液 | 牌组 10 | 遗物 1 | 铁甲战士 | SPIRE
+-- 商人 - 你有 99 金 -------------------------------------------------------------------------------
+             ================[ 首领: 守护者 ]================                                       
+                  |                    \  |  \  |           :  图例                                 
+                  R                       M     R           :  M 敌人      E 精英                   
+                  |                       |  \     \        :  $ 商人      R 休整                   
+                  $                       R     ?     M     :  T 宝箱      ? 未知                   
+                     \                       \  |  /  |     :  E* 燃烧精英（带钥匙）                
+                        T                       T     T     :  @ 你        B 首领                   
                      /     \                 /  |     |     #                                       
-                  M           M           R     ?     M     #  BOSS  The Guardian                   
-                  |              \     /     /  |  /        #  FLOOR 3  [##......] 3/16             
-                  R                 M     ?     M           #  KEYS  ---                            
-                  |                 |  \  |     |  \        #  DECK  10   RELICS 1                  
-                  E                 E*    R     E     E     #  seed SPIRE                           
+                  M           M           R     ?     M     #  首领  守护者                         
+                  |              \     /     /  |  /        #  楼层 3  [##......] 3/16              
+                  R                 M     ?     M           #  钥匙  ---                            
+                  |                 |  \  |     |  \        #  牌组  10   遗物 1                    
+                  E                 E*    R     E     E     #  种子 SPIRE                           
                   |                    \  |  \  |     |     #                                       
                   $                       ?     M     ?     #                                       
                   |                    /  |        \  |     #                                       
@@ -23,8 +23,8 @@
                               M           M     M     ?     #                                       
                            /           /        |  /        #                                       
                         M           M           M           #                                       
-             Next: 1:M   [up/down] scroll                                                           
--- INFO --------------------------------------------------------------------------------------------
- Tab/arrows browse - Enter selects - Esc clears - hotkeys act directly                              
+             可选: 1:M   [上/下] 滚动                                                               
+-- 信息 --------------------------------------------------------------------------------------------
+ Tab/方向键 浏览 - Enter 选中 - Esc 清除 - 快捷键直接生效                                           
                                                                                                     
-[up/dn] scroll  [Esc/m] close                                                                       
+[上/下] 滚动  [Esc/m] 关闭                                                                          

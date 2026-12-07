@@ -21,6 +21,18 @@ import { MAP_HEIGHT } from "../../engine/run/mapGen";
 import { buildEventScreen } from "../../engine/run/eventRuntime";
 import { RngRegistry } from "../../engine/core/rngRegistry";
 import { ActionQueue } from "../../engine/core/queue";
+import {
+  CARD_ZH,
+  RELIC_ZH,
+  POTION_ZH,
+  POWER_ZH,
+  MONSTER_ZH,
+  EVENT_ZH,
+  CHARACTER_ZH,
+  ORB_ZH,
+  STANCE_ZH,
+  MOVE_ZH,
+} from "./zh-names";
 
 // --- seeds -------------------------------------------------------------------
 
@@ -110,8 +122,8 @@ export interface CharacterSummary {
 
 export function characterSummary(bundle: ContentBundle, id: UICharacterId): CharacterSummary {
   const def = bundle.characters.get(id);
-  if (!def) return { id, name: titleCase(id), maxHp: 0, relic: "?" };
-  return { id, name: def.name, maxHp: def.maxHp, relic: relicName(bundle, def.startingRelic) };
+  if (!def) return { id, name: CHARACTER_ZH[id] ?? titleCase(id), maxHp: 0, relic: "?" };
+  return { id, name: CHARACTER_ZH[id] ?? def.name, maxHp: def.maxHp, relic: relicName(bundle, def.startingRelic) };
 }
 
 export const MAX_ASCENSION = 20;
@@ -125,27 +137,27 @@ export function clampAscension(v: unknown): number {
 
 /** One-line description per ascension level (cumulative with all below it). */
 export const ASCENSION_LABELS: readonly string[] = [
-  "The standard climb",
-  "Elites spawn more often",
-  "Normal enemies deal more damage",
-  "Elites deal more damage",
-  "Bosses deal more damage",
-  "Heal less after boss fights",
-  "Start each run damaged",
-  "Normal enemies have more HP",
-  "Elites have more HP",
-  "Bosses have more HP",
-  "Start with Ascender's Bane",
-  "Start with one less potion slot",
-  "Upgraded cards appear less often",
-  "Bosses drop less gold",
-  "Lower max HP",
-  "Unfavorable event odds",
-  "Shop prices are higher",
-  "Normal enemies have deadlier moves",
-  "Elites have deadlier moves",
-  "Bosses have deadlier moves",
-  "Face two bosses at the end of Act 3",
+  "标准攀登",
+  "精英敌人出现得更频繁",
+  "普通敌人造成更多伤害",
+  "精英敌人造成更多伤害",
+  "首领造成更多伤害",
+  "首领战后恢复更少",
+  "开局时处于受伤状态",
+  "普通敌人拥有更多生命",
+  "精英敌人拥有更多生命",
+  "首领拥有更多生命",
+  "开局时获得进阶之灾",
+  "开局时少一个药水栏位",
+  "升级后的卡牌出现得更少",
+  "首领掉落更少金币",
+  "最大生命值降低",
+  "不利的事件概率",
+  "商店价格更高",
+  "普通敌人的招式更致命",
+  "精英敌人的招式更致命",
+  "首领的招式更致命",
+  "在第三幕末尾面对两个首领",
 ];
 
 export function ascensionLabel(level: number): string {
@@ -163,20 +175,37 @@ export function titleCase(id: string): string {
 }
 
 export function cardName(bundle: ContentBundle, id: string, upgrades = 0): string {
-  return (bundle.cards.get(id)?.name ?? titleCase(id)) + (upgrades > 0 ? "+" : "");
+  return (CARD_ZH[id] ?? bundle.cards.get(id)?.name ?? titleCase(id)) + (upgrades > 0 ? "+" : "");
+}
+
+/** Enemy move name: the id tail ("JAW_WORM_CHOMP" -> "CHOMP"), translated. */
+export function moveName(tail: string): string {
+  return MOVE_ZH[tail] ?? titleCase(tail);
 }
 
 export function relicName(bundle: ContentBundle, id: string): string {
-  return bundle.relics.get(id)?.name ?? titleCase(id);
+  return RELIC_ZH[id] ?? bundle.relics.get(id)?.name ?? titleCase(id);
 }
 
 export function potionName(bundle: ContentBundle, id: string): string {
-  return bundle.potions.get(id)?.name ?? titleCase(id);
+  return POTION_ZH[id] ?? bundle.potions.get(id)?.name ?? titleCase(id);
+}
+
+export function powerName(bundle: ContentBundle, id: string): string {
+  return POWER_ZH[id] ?? bundle.powers.get(id)?.name ?? titleCase(id);
+}
+
+export function monsterName(bundle: ContentBundle, id: string): string {
+  return MONSTER_ZH[id] ?? bundle.monsters.get(id)?.name ?? titleCase(id);
+}
+
+export function characterName(bundle: ContentBundle, id: string): string {
+  return CHARACTER_ZH[id] ?? bundle.characters.get(id)?.name ?? titleCase(id);
 }
 
 export function eventTitle(bundle: ContentBundle, eventId: string | null): string {
-  if (eventId === null) return "An Empty Passage";
-  return bundle.events.get(eventId)?.name ?? titleCase(eventId);
+  if (eventId === null) return "空荡的走廊";
+  return EVENT_ZH[eventId] ?? bundle.events.get(eventId)?.name ?? titleCase(eventId);
 }
 
 // --- master-deck cards ----------------------------------------------------------
@@ -208,34 +237,34 @@ export function smithableDeckIndices(run: RunState, bundle: ContentBundle): numb
 // --- Neow ------------------------------------------------------------------------
 
 const NEOW_BONUS_TEXT: Record<NeowBonus, string> = {
-  THREE_CARDS: "Choose one of three cards",
-  ONE_RANDOM_RARE_CARD: "Obtain a random rare card",
-  REMOVE_CARD: "Remove a card from your deck",
-  UPGRADE_CARD: "Upgrade a card",
-  TRANSFORM_CARD: "Transform a card",
-  RANDOM_COLORLESS: "Choose one of three colorless cards",
-  THREE_SMALL_POTIONS: "Obtain three random potions",
-  RANDOM_COMMON_RELIC: "Obtain a random common relic",
-  TEN_PERCENT_HP_BONUS: "Gain 10% max HP",
-  THREE_ENEMY_KILL: "Neow's Lament: the first three combats begin with enemies at 1 HP",
-  HUNDRED_GOLD: "Gain 100 gold",
-  RANDOM_COLORLESS_2: "Choose one of three rare colorless cards",
-  REMOVE_TWO: "Remove two cards from your deck",
-  ONE_RARE_RELIC: "Obtain a random rare relic",
-  THREE_RARE_CARDS: "Choose one of three rare cards",
-  TWO_FIFTY_GOLD: "Gain 250 gold",
-  TRANSFORM_TWO_CARDS: "Transform two cards",
-  TWENTY_PERCENT_HP_BONUS: "Gain 20% max HP",
-  BOSS_RELIC: "Swap your starting relic for a random boss relic",
+  THREE_CARDS: "从三张卡牌中选择一张",
+  ONE_RANDOM_RARE_CARD: "获得一张随机稀有卡牌",
+  REMOVE_CARD: "从牌组中移除一张卡牌",
+  UPGRADE_CARD: "升级一张卡牌",
+  TRANSFORM_CARD: "转换一张卡牌",
+  RANDOM_COLORLESS: "从三张无色卡牌中选择一张",
+  THREE_SMALL_POTIONS: "获得三瓶随机药水",
+  RANDOM_COMMON_RELIC: "获得一个随机普通遗物",
+  TEN_PERCENT_HP_BONUS: "获得 10% 最大生命",
+  THREE_ENEMY_KILL: "涅奥的哀叹：前三场战斗开始时敌人只有 1 点生命",
+  HUNDRED_GOLD: "获得 100 金币",
+  RANDOM_COLORLESS_2: "从三张稀有无色卡牌中选择一张",
+  REMOVE_TWO: "从牌组中移除两张卡牌",
+  ONE_RARE_RELIC: "获得一个随机稀有遗物",
+  THREE_RARE_CARDS: "从三张稀有卡牌中选择一张",
+  TWO_FIFTY_GOLD: "获得 250 金币",
+  TRANSFORM_TWO_CARDS: "转换两张卡牌",
+  TWENTY_PERCENT_HP_BONUS: "获得 20% 最大生命",
+  BOSS_RELIC: "用你的初始遗物换取一个随机首领遗物",
 };
 
 const NEOW_DRAWBACK_TEXT: Record<NeowDrawback, string> = {
   NONE: "",
-  TEN_PERCENT_HP_LOSS: "Lose 10% max HP",
-  NO_GOLD: "Lose all of your gold",
-  CURSE: "Gain a curse",
-  PERCENT_DAMAGE: "Take damage (30% of your current HP)",
-  LOSE_STARTER_RELIC: "Lose your starting relic",
+  TEN_PERCENT_HP_LOSS: "失去 10% 最大生命",
+  NO_GOLD: "失去所有金币",
+  CURSE: "获得一个诅咒",
+  PERCENT_DAMAGE: "受到伤害（当前生命的 30%）",
+  LOSE_STARTER_RELIC: "失去你的初始遗物",
 };
 
 export function neowBonusText(bonus: NeowBonus): string {
@@ -373,7 +402,11 @@ export function orbDisplayValue(bundle: ContentBundle, orb: OrbInstance, focus: 
 }
 
 export function orbName(bundle: ContentBundle, id: string): string {
-  return bundle.orbs.get(id)?.name ?? titleCase(id);
+  return ORB_ZH[id] ?? bundle.orbs.get(id)?.name ?? titleCase(id);
+}
+
+export function stanceName(bundle: ContentBundle, id: string): string {
+  return STANCE_ZH[id] ?? bundle.stances?.get(id)?.name ?? titleCase(id);
 }
 
 // --- rest ------------------------------------------------------------------------
@@ -394,13 +427,13 @@ export function canRecall(run: RunState, used: boolean): boolean {
 export function rewardLabel(e: RewardEntry, bundle: ContentBundle): string {
   switch (e.kind) {
     case "gold":
-      return `${e.amount} Gold`;
+      return `${e.amount} 金币`;
     case "potion":
       return potionName(bundle, e.id);
     case "relic":
       return relicName(bundle, e.id);
     case "emeraldKey":
-      return "Emerald Key";
+      return "绿宝石钥匙";
     case "card":
       return cardName(bundle, e.id, e.upgraded ? 1 : 0);
     case "bossRelic":
@@ -410,15 +443,15 @@ export function rewardLabel(e: RewardEntry, bundle: ContentBundle): string {
 
 /** Why a reward can't be taken right now (null = takeable). */
 export function rewardBlocked(e: RewardEntry, run: RunState): string | null {
-  if (e.taken) return "already taken";
-  if (e.kind === "potion" && !run.potions.includes(null)) return "potion belt is full";
+  if (e.taken) return "已领取";
+  if (e.kind === "potion" && !run.potions.includes(null)) return "药水栏已满";
   return null;
 }
 
 /** Advisory shown beside a reward that is takeable but will not do anything -
  *  Ectoplasm zeroes every gold gain, so the row would otherwise just vanish. */
 export function rewardAdvisory(e: RewardEntry, run: RunState): string | null {
-  if (e.kind === "gold" && run.relics.some((r) => r.defId === "ECTOPLASM")) return "no gold - Ectoplasm";
+  if (e.kind === "gold" && run.relics.some((r) => r.defId === "ECTOPLASM")) return "无法获得金币 - 灵质";
   return null;
 }
 
@@ -448,8 +481,14 @@ export function rewardRows(entries: RewardEntry[]): RewardRow[] {
 
 // --- treasure ---------------------------------------------------------------------
 
+const CHEST_TITLES: Record<ChestSize, string> = {
+  small: "小宝箱",
+  medium: "中宝箱",
+  large: "大宝箱",
+};
+
 export function chestTitle(size: ChestSize): string {
-  return `${titleCase(size)} Chest`;
+  return CHEST_TITLES[size] ?? `${titleCase(size)} Chest`;
 }
 
 /** Human summary of what an openChest/takeSapphireKey advance produced,
@@ -457,13 +496,13 @@ export function chestTitle(size: ChestSize): string {
 export function chestLootSummary(before: GameState, after: GameState, bundle: ContentBundle): string {
   const parts: string[] = [];
   const gold = after.run.gold - before.run.gold;
-  if (gold > 0) parts.push(`${gold} gold`);
+  if (gold > 0) parts.push(`${gold} 金币`);
   for (const r of after.run.relics.slice(before.run.relics.length)) {
     parts.push(relicName(bundle, r.defId));
   }
-  if (!before.run.keys.sapphire && after.run.keys.sapphire) parts.push("the Sapphire Key");
-  if (parts.length === 0) return "The chest was empty.";
-  return `Found: ${parts.join(", ")}`;
+  if (!before.run.keys.sapphire && after.run.keys.sapphire) parts.push("蓝宝石钥匙");
+  if (parts.length === 0) return "宝箱是空的。";
+  return `获得：${parts.join("、")}`;
 }
 
 // --- game over -----------------------------------------------------------------------
@@ -471,15 +510,13 @@ export function chestLootSummary(before: GameState, after: GameState, bundle: Co
 /** Banner headline: act-4 victory (the Heart) reads differently from the
  *  act-3 door victory. */
 export function gameOverTitle(victory: boolean, act: number): string {
-  if (!victory) return "DEFEAT";
-  return act >= 4 ? "THE HEART FALLS" : "VICTORY";
+  if (!victory) return "败北";
+  return act >= 4 ? "心脏陨落" : "胜利";
 }
 
 export function gameOverSubtitle(victory: boolean, act: number): string {
-  if (!victory) return "The Spire keeps what it takes.";
-  return act >= 4
-    ? "The Corrupt Heart lies still. The climb is over."
-    : "You step through the door and leave the Spire behind.";
+  if (!victory) return "尖塔会留下它夺走的一切。";
+  return act >= 4 ? "腐化之心静止不动。攀登结束了。" : "你穿过大门，把尖塔抛在身后。";
 }
 
 // --- pending choices ----------------------------------------------------------------
@@ -488,22 +525,22 @@ export function gameOverSubtitle(victory: boolean, act: number): string {
 export function describeChoiceReason(reason: string): string {
   switch (reason) {
     case "neow:remove":
-      return "Choose cards to remove";
+      return "选择要移除的卡牌";
     case "neow:upgrade":
-      return "Choose cards to upgrade";
+      return "选择要升级的卡牌";
     case "neow:transform":
-      return "Choose cards to transform";
+      return "选择要转换的卡牌";
     case "relic:remove":
-      return "Choose cards to remove";
+      return "选择要移除的卡牌";
     case "relic:transform":
-      return "Choose cards to transform, then upgrade";
+      return "选择要转换的卡牌，然后升级";
     // the bottles, in the relic's own words ("choose an Attack card")
     case "relic:bottle:attack":
-      return "Choose an Attack card";
+      return "选择一张攻击牌";
     case "relic:bottle:skill":
-      return "Choose a Skill card";
+      return "选择一张技能牌";
     case "relic:bottle:power":
-      return "Choose a Power card";
+      return "选择一张能力牌";
     default:
       return reason;
   }

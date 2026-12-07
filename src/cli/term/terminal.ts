@@ -26,6 +26,9 @@ export interface TerminalPort {
   setup(): void;
   /** leave alt screen + show cursor + cooked mode (idempotent) */
   restore(): void;
+  /** page background behind the cells, for shells that draw one (web). The
+   *  terminal itself never needs it; null means "keep the default". */
+  setLook?(background: string | null): void;
 }
 
 export function realTerminal(): TerminalPort {

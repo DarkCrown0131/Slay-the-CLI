@@ -9,8 +9,9 @@ import { renderMenu } from "../../src/cli/render/menu";
 import { THEME_256, THEME_PLAIN, hexToAnsi256 } from "../../src/cli/render/theme";
 import { initialUiState, applyUiAction, type UiState } from "../../src/cli/state/uiState";
 import { CHARACTER_COLORS, CHARACTER_IDS } from "../../src/cli/text/runlogic";
+import { CHARACTER_ZH } from "../../src/cli/text/zh-names";
 import { HERO_PORTRAITS } from "../../src/cli/render/art";
-import { stripAnsi } from "../../src/cli/term/ansi";
+import { stripAnsi, visibleWidth } from "../../src/cli/term/ansi";
 import { bundle, fxCombatStance, fxRest, fxMapAct1 } from "./fixtures";
 import pkg from "../../package.json";
 
@@ -56,8 +57,8 @@ describe("menu colors", () => {
 describe("menu portrait placement", () => {
   test("the portrait renders BELOW the run actions", () => {
     const lines = frame(menuUi(0), 120, 36, THEME_PLAIN).map(stripAnsi);
-    const actionRow = lines.findIndex((l) => l.includes("NEW RUN"));
-    const ruleRow = lines.findIndex((l) => l.includes("IRONCLAD ---"));
+    const actionRow = lines.findIndex((l) => l.includes("开始攀登"));
+    const ruleRow = lines.findIndex((l) => l.includes(`${CHARACTER_ZH.IRONCLAD} ---`));
     expect(actionRow).toBeGreaterThan(0);
     expect(ruleRow).toBeGreaterThan(actionRow);
   });
@@ -68,7 +69,7 @@ describe("menu portrait placement", () => {
       const tiers = HERO_PORTRAITS[id]!;
       const shown = lines.filter((l) => l.trim().length > 0);
       // the hero's name rule introduces the art
-      expect(shown.some((l) => l.includes(`${id} ---`) || l.includes(`- ${id} `))).toBe(true);
+      expect(shown.some((l) => l.includes(`${CHARACTER_ZH[id]} ---`) || l.includes(`- ${CHARACTER_ZH[id]} `))).toBe(true);
       // and some tier's distinctive row is present
       expect(tiers.length).toBeGreaterThan(0);
     }
@@ -76,8 +77,8 @@ describe("menu portrait placement", () => {
 
   test("no portrait when the rows are needed by the functional block", () => {
     const lines = frame(menuUi(0), 80, 24, THEME_PLAIN).map(stripAnsi);
-    expect(lines.some((l) => l.includes("NEW RUN"))).toBe(true);
-    expect(lines.some((l) => l.includes("IRONCLAD ---"))).toBe(false);
+    expect(lines.some((l) => l.includes("开始攀登"))).toBe(true);
+    expect(lines.some((l) => l.includes(`${CHARACTER_ZH.IRONCLAD} ---`))).toBe(false);
   });
 });
 
@@ -89,7 +90,7 @@ describe("highlight color follows the character", () => {
       let ui = menuUi(i);
       ui = applyUiAction(ui, { type: "focusSet", scope: "menu", idx: 4 }); // NEW RUN
       ui = { ...ui, character: id };
-      const row = frame(ui, 120, 36).find((l) => l.includes("NEW RUN"));
+      const row = frame(ui, 120, 36).find((l) => l.includes("开始攀登"));
       expect(row).toBeDefined();
       expect(row!).toContain(code(id));
       expect(row!).not.toContain(GENERIC);
@@ -119,8 +120,8 @@ describe("highlight color follows the character", () => {
     const view = buildView(f.game, { ...f.ui, focus: { scope: "map", idx: 0 } }, bundle);
     const accent = `38;5;${hexToAnsi256(view.accent)}`;
     const lines = renderFrame(view, { cols: 100, rows: 30 }, THEME_256);
-    expect(lines.some((l) => l.includes("Next:") && l.includes(accent))).toBe(true);
-    expect(lines.some((l) => l.includes("FLOOR") && l.includes(accent))).toBe(true);
+    expect(lines.some((l) => l.includes("可选:") && l.includes(accent))).toBe(true);
+    expect(lines.some((l) => l.includes("楼层") && l.includes(accent))).toBe(true);
   });
 
   test("View.accent tracks the run's character", () => {
@@ -140,7 +141,7 @@ describe("menu ladder", () => {
     const rows = renderMenu(menuScreen(1), 100, 13, THEME_PLAIN).map(stripAnsi);
     expect(rows.length).toBe(13);
     expect(rows.some((l) => l.includes("SLAY THE CLI"))).toBe(true);
-    expect(rows.some((l) => l.includes("[2] Silent"))).toBe(true);
+    expect(rows.some((l) => l.includes(`[2] ${CHARACTER_ZH.SILENT}`))).toBe(true);
     expect(rows.some((l) => l.includes("+=[1]"))).toBe(false); // no cards
   });
 
@@ -154,7 +155,7 @@ describe("menu ladder", () => {
       for (const theme of [THEME_PLAIN, THEME_256]) {
         const rows = renderMenu(menuScreen(0), w, h, theme);
         expect(rows.length).toBeLessThanOrEqual(h);
-        for (const r of rows) expect(stripAnsi(r).length).toBe(w);
+        for (const r of rows) expect(visibleWidth(r)).toBe(w);
       }
     }
   });
@@ -207,16 +208,16 @@ describe("update notice", () => {
   });
 
   test("counts commits, and gets the singular right", () => {
-    expect(menuOf(1).updateNotice).toBe("The Spire has shifted: 1 commit ahead. Run: slay --update");
-    expect(menuOf(4).updateNotice).toBe("The Spire has shifted: 4 commits ahead. Run: slay --update");
+    expect(menuOf(1).updateNotice).toBe("尖塔已更新: 领先 1 个提交。运行 slay --update");
+    expect(menuOf(4).updateNotice).toBe("尖塔已更新: 领先 4 个提交。运行 slay --update");
   });
 
   test("a behind count never breaks the frame at any size", () => {
     for (const [w, h] of [[80, 24], [100, 30], [120, 36], [132, 45]] as const) {
       const rows = frame(withUpdate(7), w, h);
       expect(rows.length).toBe(h);
-      for (const r of rows) expect(stripAnsi(r).length).toBe(w);
-      expect(stripAnsi(rows.join("\n"))).toContain("7 commits ahead");
+      for (const r of rows) expect(visibleWidth(r)).toBe(w);
+      expect(stripAnsi(rows.join("\n"))).toContain("领先 7 个提交");
     }
   });
 

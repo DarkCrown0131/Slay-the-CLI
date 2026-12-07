@@ -10,7 +10,7 @@ import { renderFrame } from "../../src/cli/render/frame";
 import { enemyPanel, INTENT_COLORS, type EnemyPanelData } from "../../src/cli/render/panels";
 import { THEME_PLAIN, THEME_256, hexToAnsi256, C } from "../../src/cli/render/theme";
 import { initialUiState } from "../../src/cli/state/uiState";
-import { stripAnsi } from "../../src/cli/term/ansi";
+import { stripAnsi, visibleWidth } from "../../src/cli/term/ansi";
 import { bundle } from "./fixtures";
 
 const starter = [...Array(9).fill({ defId: "STRIKE_RED" }), { defId: "BASH" }];
@@ -67,7 +67,7 @@ function intentTip(monster: string, moveId: string): string {
       // focus past the hand cards, onto the only enemy
       const ui = runUi({ focus: { scope: "combat", idx: 10 } });
       const lines = renderFrame(buildView(s, ui, bundle), { cols: 132, rows: 45 }, THEME_PLAIN).map(stripAnsi);
-      const info = lines.findIndex((l) => l.includes("-- INFO"));
+      const info = lines.findIndex((l) => l.includes("信息"));
       return lines[info + 2]!.trim();
     }
     s = advance(s, { cmd: "endTurn" }, bundle);
@@ -89,25 +89,25 @@ describe("intent rows", () => {
   });
 
   test("a buff says which buff and how much", () => {
-    expect(stripAnsi(intentRow("JAW_WORM", "JAW_WORM_BELLOW"))).toContain("^ Str +3");
-    expect(stripAnsi(intentRow("CULTIST", "CULTIST_INCANTATION"))).toContain("^ Ritual +3");
+    expect(stripAnsi(intentRow("JAW_WORM", "JAW_WORM_BELLOW"))).toContain("^ 力量 +3");
+    expect(stripAnsi(intentRow("CULTIST", "CULTIST_INCANTATION"))).toContain("^ 仪式 +3");
   });
 
   test("a debuff says which debuff and how much, without doubling the marker", () => {
     const row = stripAnsi(intentRow("ACID_SLIME_M", "ACID_SLIME_M_LICK"));
-    expect(row).toContain("v Weak 1");
+    expect(row).toContain("v 虚弱 1");
     expect(row).not.toContain("v  v");
   });
 
   test("drained stats read as a loss", () => {
     const row = stripAnsi(intentRow("LAGAVULIN", "LAGAVULIN_SIPHON_SOUL", 46));
-    expect(row).toContain("v Str -1");
-    expect(row).toContain("v Dex -1");
+    expect(row).toContain("v 力量 -1");
+    expect(row).toContain("v 敏捷 -1");
   });
 
   test("statuses headed for your deck are counted", () => {
-    expect(stripAnsi(intentRow("SENTRY", "SENTRY_BOLT"))).toContain("+2 Dazed");
-    expect(stripAnsi(intentRow("TASKMASTER", "TASKMASTER_SCOURING_WHIP"))).toContain("+1 Wound");
+    expect(stripAnsi(intentRow("SENTRY", "SENTRY_BOLT"))).toContain("+2 晕眩");
+    expect(stripAnsi(intentRow("TASKMASTER", "TASKMASTER_SCOURING_WHIP"))).toContain("+1 伤口");
   });
 
   test("attack plus block shows both numbers", () => {
@@ -117,14 +117,14 @@ describe("intent rows", () => {
 
   test("a narrow panel keeps what matters and sheds the rest in order", () => {
     const wide = stripAnsi(intentRow("THE_GUARDIAN", "THE_GUARDIAN_VENT_STEAM", 46));
-    expect(wide).toContain("v Vuln 2");
-    expect(wide).toContain("v Weak 2");
-    expect(wide).toContain("Vent Steam");
+    expect(wide).toContain("v 易伤 2");
+    expect(wide).toContain("v 虚弱 2");
+    expect(wide).toContain("| v 易伤 2  v 虚弱 2  蒸汽喷射           [1] |");
     // at 22 columns the name goes first, then the second debuff, and the one
     // that tells you the most survives
     const narrow = stripAnsi(intentRow("THE_GUARDIAN", "THE_GUARDIAN_VENT_STEAM", 22));
-    expect(narrow).toContain("v Vuln 2");
-    expect(narrow).not.toContain("Vent Steam");
+    expect(narrow).toContain("v 易伤 2");
+    expect(narrow).not.toContain("| v 易伤 2  v 虚弱 2  蒸汽喷射           [1] |");
   });
 
   test("intent colors: attacks orange, buffs green, debuffs red", () => {
@@ -137,7 +137,7 @@ describe("intent rows", () => {
   test("every panel row stays exactly as wide as the panel", () => {
     for (const w of [22, 30, 46]) {
       const row = intentRow("HEXAGHOST", "HEXAGHOST_DIVIDER", w, THEME_256);
-      expect(stripAnsi(row).length).toBe(w);
+      expect(visibleWidth(row)).toBe(w);
     }
   });
 });
@@ -145,30 +145,30 @@ describe("intent rows", () => {
 describe("intent sentences in the INFO panel", () => {
   test("multi-hit attacks spell out the total", () => {
     expect(intentTip("HEXAGHOST", "HEXAGHOST_DIVIDER")).toBe(
-      "Divider: intends to attack for 7 x 6 (42 in total).",
+      "分割：意图攻击 7 点 6 次（合计 42）。",
     );
   });
 
   test("several debuffs share one clause", () => {
     expect(intentTip("THE_GUARDIAN", "THE_GUARDIAN_VENT_STEAM")).toBe(
-      "Vent Steam: intends to apply 2 Vulnerable and 2 Weak to you.",
+      "蒸汽喷射：意图对你施加 2 层易伤 和 2 层虚弱。",
     );
   });
 
   test("block and a buff share the verb", () => {
-    expect(intentTip("JAW_WORM", "JAW_WORM_BELLOW")).toBe("Bellow: intends to gain 6 Block and 3 Strength.");
+    expect(intentTip("JAW_WORM", "JAW_WORM_BELLOW")).toBe("咆哮：意图获得 6 点格挡 和 3 层力量。");
   });
 
   test("statuses name the pile they land in", () => {
-    expect(intentTip("SENTRY", "SENTRY_BOLT")).toBe("Bolt: intends to put 2 Dazed in your discard pile.");
+    expect(intentTip("SENTRY", "SENTRY_BOLT")).toBe("雷电：意图将 2 张晕眩放入你的弃牌堆。");
   });
 
   test("a partial preview admits there is more", () => {
-    expect(intentTip("CORRUPT_HEART", "CORRUPT_HEART_DEBILITATE")).toContain("and more it will not show");
+    expect(intentTip("CORRUPT_HEART", "CORRUPT_HEART_DEBILITATE")).toContain("还有它不会展示的后手");
   });
 
   test("a move that does nothing to you says so instead of inventing numbers", () => {
-    expect(intentTip("LAGAVULIN", "LAGAVULIN_SLEEP")).toContain("sleep");
+    expect(intentTip("LAGAVULIN", "LAGAVULIN_SLEEP")).toContain("正在沉睡");
   });
 });
 
@@ -193,8 +193,8 @@ describe("Runic Dome", () => {
     expect(withDome.screen.threat.incoming).toBeNull();
 
     const frame = renderFrame(withDome, { cols: 120, rows: 36 }, THEME_PLAIN).join("\n");
-    expect(frame).toContain("INCOMING ??");
-    expect(frame).not.toContain("NET");
+    expect(frame).toContain("受击 ??");
+    expect(frame).not.toContain("净");
   });
 
   test("without it the same fight shows everything", () => {

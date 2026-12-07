@@ -8,6 +8,7 @@ import { potionText, potionLines } from "../../src/cli/text/potiontext";
 import { powerText } from "../../src/cli/text/powertext";
 import { cardRulesText, cardGlossary } from "../../src/cli/text/cardtext";
 import { glossary, keywordsIn } from "../../src/cli/text/keywords";
+import { visibleWidth } from "../../src/cli/term/ansi";
 
 describe("resolveMarkup", () => {
   test("upgrade branches, links, keywords, energy glyphs", () => {
@@ -25,9 +26,17 @@ describe("resolveMarkup", () => {
 describe("relicText", () => {
   test("resolves a real relic and is pure ASCII", () => {
     const t = relicText("AKABEKO");
-    expect(t).toContain("Attack");
-    expect(t).toContain("8 additional damage");
-    for (let i = 0; i < t.length; i++) expect(t.charCodeAt(i)).toBeLessThan(0x80);
+    expect(t).toContain("攻击");
+    expect(t).toContain("8 点伤害");
+    // 汉化后文本层直出中文，渲染器按列测量（见 term/ansi.ts）：不再要求
+    // 纯 ASCII，但 toAscii 的 "?" 替换残留和控制字符仍会让帧失败。
+    expect(t).not.toContain("?");
+    expect(visibleWidth(t)).toBeGreaterThan(0);
+    for (const ch of t) {
+      const code = ch.codePointAt(0)!;
+      expect(code).toBeGreaterThanOrEqual(0x20);
+      expect(code).not.toBe(0x7f);
+    }
   });
   test("unknown id -> empty string", () => {
     expect(relicText("NOT_A_RELIC")).toBe("");
@@ -39,8 +48,8 @@ describe("relicText", () => {
   test("a <br> relic is one line for rows, two lines for boxes", () => {
     expect(relicText("BOTTLED_FLAME")).not.toContain("\n");
     expect(relicLines("BOTTLED_FLAME")).toEqual([
-      "Upon pickup, choose an Attack card.",
-      "At the start of each combat, this card will be in your hand.",
+      "拾取时，选择一张攻击牌。",
+      "每场战斗开始时，这张牌会在你的牌组中。",
     ]);
     expect(relicText("BOTTLED_FLAME")).toBe(relicLines("BOTTLED_FLAME").join(" "));
     for (const id of ["BOTTLED_FLAME", "BOTTLED_LIGHTNING", "BOTTLED_TORNADO", "BLUE_CANDLE", "TINY_HOUSE"]) {
@@ -51,14 +60,14 @@ describe("relicText", () => {
 
 describe("potionText", () => {
   test("resolves a real potion", () => {
-    expect(potionText("AMBROSIA")).toBe("Enter Divinity.");
+    expect(potionText("AMBROSIA")).toBe("进入神格状态。");
     expect(potionText("NOT_A_POTION")).toBe("");
   });
   // 35 of the 42 potions write potency as [base|doubled], and the doubled
   // branch is what is true while Sacred Bark is held.
   test("Sacred Bark picks the doubled branch", () => {
-    expect(potionText("BLOCK_POTION")).toBe("Gain 12 Block.");
-    expect(potionText("BLOCK_POTION", true)).toBe("Gain 24 Block.");
+    expect(potionText("BLOCK_POTION")).toBe("获得 12 点格挡。");
+    expect(potionText("BLOCK_POTION", true)).toBe("获得 24 点格挡。");
     expect(potionLines("FIRE_POTION", true).join(" ")).toContain("40");
   });
 });
@@ -78,31 +87,39 @@ describe("keyword glossary", () => {
   test("numbers come from the corpus, never from here", () => {
     // powers.json, with the count the card itself wrote filled into its X
     expect(glossary(["Apply 2 $Vulnerable."])).toEqual([
-      { name: "Vulnerable", text: "Receive 50% more damage from Attacks for 2 turns." },
+      { name: "易伤", text: "接下来 2 回合内，从攻击牌受到的伤害增加 50%。" },
     ]);
     // and left generic when the text names no count
     expect(glossary(["If the enemy has $Vulnerable, deal 3 damage."])).toEqual([
-      { name: "Vulnerable", text: "Receive 50% more damage from Attacks for X turns." },
+      { name: "易伤", text: "接下来 X 回合内，从攻击牌受到的伤害增加 50%。" },
     ]);
     // a definition is always one line, whatever the corpus put in it
     expect(glossary(["Gain 5 $Regeneration."])[0]!.text).not.toContain("\n");
     // orbs.json
-    expect(glossary(["$Channel 1 $Lightning."])[1]!.text).toContain("Deal 3 damage to a random enemy.");
+    expect(glossary(["$Channel 1 $Lightning."])[1]!.text).toContain("对随机一名敌人造成 3 点伤害");
     // stances.json
     expect(glossary(["Enter $Wrath."])).toEqual([
-      { name: "Wrath", text: "A stance. Deal double damage. Receive double damage." },
+      { name: "愤怒", text: "一种姿态。造成双倍伤害。受到双倍伤害。" },
     ]);
   });
   test("the upgrade branch decides which keywords a card names", () => {
     // After Image only gains Innate when upgraded
     expect(cardGlossary("AFTER_IMAGE", 0).map((k) => k.name)).toEqual([]);
-    expect(cardGlossary("AFTER_IMAGE", 1).map((k) => k.name)).toEqual(["Innate"]);
-    expect(relicGlossary("BLUE_CANDLE").map((k) => k.name)).toEqual(["Unplayable", "Exhaust"]);
+    expect(cardGlossary("AFTER_IMAGE", 1).map((k) => k.name)).toEqual(["固有"]);
+    expect(relicGlossary("BLUE_CANDLE").map((k) => k.name)).toEqual(["无法打出", "消耗"]);
   });
   test("every defined keyword is pure ASCII and says something", () => {
     for (const k of glossary(["$Exhaust $Ethereal $Innate $Retain $Scry $Evoke"])) {
       expect(k.text.length).toBeGreaterThan(0);
-      for (let i = 0; i < k.text.length; i++) expect(k.text.charCodeAt(i)).toBeLessThan(0x80);
+      // 汉化后释义为中文：不变量改为"可渲染"（无 "?" 替换残留、无控制字符，
+      // 宽度按列计算），不再要求每个 code unit < 0x80。
+      expect(k.text).not.toContain("?");
+      expect(visibleWidth(k.text)).toBeGreaterThan(0);
+      for (const ch of k.text) {
+        const code = ch.codePointAt(0)!;
+        expect(code).toBeGreaterThanOrEqual(0x20);
+        expect(code).not.toBe(0x7f);
+      }
     }
   });
 });
@@ -110,7 +127,7 @@ describe("keyword glossary", () => {
 describe("powerText", () => {
   test("resolves a real power and substitutes the amount for X", () => {
     const t = powerText("ACCURACY", 4);
-    expect(t).toBe("Shivs deal 4 additional damage.");
+    expect(t).toBe("匕首造成额外 4 点伤害。");
     expect(powerText("ACCURACY")).toContain("X");
     expect(powerText("NOT_A_POWER")).toBe("");
   });
@@ -118,7 +135,7 @@ describe("powerText", () => {
 
 describe("cardRulesText still resolves through the shared module", () => {
   test("strike", () => {
-    expect(cardRulesText("STRIKE_RED", 0)).toBe("Deal 6 damage.");
-    expect(cardRulesText("STRIKE_RED", 1)).toBe("Deal 9 damage.");
+    expect(cardRulesText("STRIKE_RED", 0)).toBe("造成 6 点伤害。");
+    expect(cardRulesText("STRIKE_RED", 1)).toBe("造成 9 点伤害。");
   });
 });

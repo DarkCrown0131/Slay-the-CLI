@@ -39,8 +39,8 @@ describe("headless autoplay", () => {
     expect(frames.length).toBeGreaterThanOrEqual(5);
     // the last painted frame was the combat screen with the quit confirmation
     const lastFrame = stripAnsi(frames[frames.length - 1]!);
-    expect(lastFrame).toContain("COMBAT");
-    expect(lastFrame).toContain("Quit?");
+    expect(lastFrame).toContain("战斗 - 第");
+    expect(lastFrame).toContain("退出？");
 
     // the run reached combat and a card was actually played
     expect(result.game).not.toBeNull();
@@ -145,10 +145,10 @@ describe("headless autoplay", () => {
     const done = runApp({ term, saves, options: { seed: "UISMOKE", noColor: true } });
     term.resize(60, 20);
     const small = stripAnsi(term.output[term.output.length - 1]!);
-    expect(small).toContain("Terminal too small");
+    expect(small).toContain("终端太小");
     term.resize(100, 30);
     const big = stripAnsi(term.output[term.output.length - 1]!);
-    expect(big).toContain("NEW RUN");
+    expect(big).toContain("开始攀登");
     term.feed("q"); // menu 'q' quits directly
     await done;
     rmSync(dir, { recursive: true, force: true });

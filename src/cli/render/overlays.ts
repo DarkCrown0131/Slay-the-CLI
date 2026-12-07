@@ -7,6 +7,7 @@ import type { OverlayView, ListView } from "../state/view";
 import type { Theme } from "./theme";
 import { C } from "./theme";
 import { padClip, center, boxLines, wrapPlain } from "./widgets";
+import { visibleWidth } from "../term/ansi";
 import { cardBox, type CardBoxData } from "./cardbox";
 import { renderMap } from "./map";
 
@@ -35,7 +36,7 @@ function plainListBody(
     // one line while it fits, otherwise the detail wraps underneath instead of
     // being clipped mid-sentence by the box
     const oneLine = `${head}  - ${item.sub}`;
-    if (oneLine.length <= width) {
+    if (visibleWidth(oneLine) <= width) {
       push(oneLine, item.enabled, focused);
       continue;
     }
@@ -44,13 +45,13 @@ function plainListBody(
       out.push(theme.dim(`        ${line}`));
     }
   }
-  if (list.pages > 1) out.push(theme.dim(`page ${list.page + 1}/${list.pages} - [n] next [p] prev`));
+  if (list.pages > 1) out.push(theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [p] 上一页`));
   return out.slice(0, maxLines);
 }
 
 function choiceBody(o: Extract<OverlayView, { kind: "choice" }>, theme: Theme, maxLines: number, accent: string): string[] {
   const out: string[] = [];
-  out.push(theme.dim(`choose ${o.constraint}${o.canCancel ? "  (Esc cancels)" : ""}`));
+  out.push(theme.dim(`选择 ${o.constraint}${o.canCancel ? "  (Esc 取消)" : ""}`));
   out.push("");
   for (const item of o.list.items) {
     const focused = o.list.focusI !== null && item.i === o.list.focusI;
@@ -60,10 +61,10 @@ function choiceBody(o: Extract<OverlayView, { kind: "choice" }>, theme: Theme, m
     if (o.selected.includes(item.i)) out.push(theme.bold(theme.fg(C.gold, line)));
     else out.push(focused ? theme.bold(theme.fg(accent, line)) : line);
   }
-  if (o.list.pages > 1) out.push(theme.dim(`page ${o.list.page + 1}/${o.list.pages} - [n] next [p] prev`));
+  if (o.list.pages > 1) out.push(theme.dim(`第 ${o.list.page + 1}/${o.list.pages} 页 - [n] 下一页 [p] 上一页`));
   if (!o.single) {
     out.push("");
-    out.push(theme.dim(`selected ${o.selected.length} - [Enter] confirm`));
+    out.push(theme.dim(`已选 ${o.selected.length} 张 - [Enter] 确认`));
   }
   return out.slice(0, maxLines);
 }
@@ -114,7 +115,7 @@ function inspectRows(
   const w = paired ? pairW : Math.min(INSPECT_MAX_W, width - 4);
 
   const current: InspectColumn = {
-    caption: "current",
+    caption: "当前",
     data: {
       key: null,
       cost: overlay.cost,
@@ -129,7 +130,7 @@ function inspectRows(
   const cols: InspectColumn[] = [current];
   if (paired && alt !== null) {
     const other: InspectColumn = {
-      caption: alt.side === "right" ? "upgraded" : "unupgraded",
+      caption: alt.side === "right" ? "升级后" : "未升级",
       data: {
         ...current.data,
         cost: alt.cost,
@@ -161,10 +162,10 @@ function inspectRows(
   if (paired) out.push(pad + cols.map((c) => theme.dim(padClip(center(c.caption, w), w))).join(gap));
   for (let r = 0; r < h; r++) out.push(pad + boxes.map((b) => b[r] ?? "").join(gap));
   out.push("");
-  const what = overlay.chip.toLowerCase();
+  const what = overlay.chip;
   out.push(
     center(
-      theme.dim(`${overlay.count > 1 ? `${what} ${overlay.index + 1}/${overlay.count} - ` : ""}[j/k] next/prev  [Esc] close`),
+      theme.dim(`${overlay.count > 1 ? `${what} ${overlay.index + 1}/${overlay.count} - ` : ""}[j/k] 下一个/上一个  [Esc] 关闭`),
       width,
     ),
   );
@@ -184,12 +185,12 @@ export function renderOverlay(
   let body: string[];
   switch (overlay.kind) {
     case "confirmQuit":
-      title = "Quit?";
+      title = "退出？";
       body = [
-        "Leave the Spire and return to the terminal?",
-        theme.dim("Your run is saved after every action - continue any time."),
+        "离开尖塔，回到终端？",
+        theme.dim("每次行动后都会保存进度 - 随时可以继续。"),
         "",
-        `${theme.bold("[y]")} quit    ${theme.bold("[n]")} keep playing`,
+        `${theme.bold("[y]")} 退出    ${theme.bold("[n]")} 继续游戏`,
       ];
       break;
     case "potionMenu": {
@@ -198,10 +199,10 @@ export function renderOverlay(
       body = [
         // what it does, not just when it can be drunk
         ...(overlay.text !== null ? wrapPlain(overlay.text, w) : []),
-        overlay.targeted ? theme.dim("Throws at a target (needs combat).") : theme.dim("Drink at any time."),
+        overlay.targeted ? theme.dim("对目标投掷（需要战斗中）。") : theme.dim("随时可以饮用。"),
         ...(overlay.blocked !== null ? [theme.dim(`(${overlay.blocked})`)] : []),
         "",
-        `${theme.bold("[u]")} use    ${theme.bold("[d]")} discard    ${theme.bold("[Esc]")} cancel`,
+        `${theme.bold("[u]")} 使用    ${theme.bold("[d]")} 丢弃    ${theme.bold("[Esc]")} 取消`,
       ];
       break;
     }
@@ -220,7 +221,7 @@ export function renderOverlay(
       // earlier fights read dimmer than the one you are in.
       const from = overlay.lines.length - Math.min(bodyMax, overlay.lines.length);
       body = overlay.lines.slice(from).map((l, i) => (from + i >= overlay.currentFrom ? theme.fg(C.text, l) : theme.dim(l)));
-      if (body.length === 0) body = [theme.dim("(nothing has happened yet)")];
+      if (body.length === 0) body = [theme.dim("(还没有发生任何事)")];
       break;
     }
     case "choice":

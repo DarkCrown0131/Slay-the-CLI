@@ -6,6 +6,7 @@ import { test, expect, describe } from "bun:test";
 import type { MapView, MapNodeView } from "../../src/cli/state/view";
 import { buildMapLines, renderMap, NODE_COL } from "../../src/cli/render/map";
 import { THEME_PLAIN } from "../../src/cli/render/theme";
+import { visibleWidth } from "../../src/cli/term/ansi";
 
 function node(x: number, glyph: string, edges: number[], extra: Partial<MapNodeView> = {}): MapNodeView {
   return { x, glyph, burning: false, current: false, pickKey: null, edges, ...extra };
@@ -117,7 +118,7 @@ describe("nodes, picks, boss", () => {
     const { lines } = buildMapLines(v, THEME_PLAIN);
     expect(lines[0]).toContain("1:B Hexaghost");
     const rendered = renderMap(v, 100, 20, THEME_PLAIN);
-    expect(rendered.some((l) => l.includes("Next: 1:BOSS"))).toBe(true);
+    expect(rendered.some((l) => l.includes("可选: 1:首领"))).toBe(true);
   });
 });
 
@@ -149,7 +150,7 @@ describe("viewport", () => {
     expect(out.some((l) => l.includes("1:M"))).toBe(true);
     // the boss door (top of the full map) must NOT be
     expect(out.some((l) => l.includes("B Hexaghost"))).toBe(false);
-    expect(out[out.length - 1]).toContain("Next: 1:M");
+    expect(out[out.length - 1]).toContain("可选: 1:M");
   });
 
   test("scrolling up moves the window toward the boss", () => {
@@ -160,12 +161,12 @@ describe("viewport", () => {
 
   test("every rendered line fits the width", () => {
     const out = renderMap(tallView(), 100, 26, THEME_PLAIN);
-    for (const l of out) expect(l.length).toBe(100);
+    for (const l of out) expect(visibleWidth(l)).toBe(100);
   });
 
   test("body row 0 is the always-visible boss banner", () => {
     const out = renderMap(tallView(), 80, 15, THEME_PLAIN);
-    expect(out[0]).toContain("[ BOSS: HEXAGHOST ]");
+    expect(out[0]).toContain("[ 首领: Hexaghost ]");
     expect(out[0]!.trim().startsWith("=")).toBe(true);
     // even when the boss door itself is scrolled out of the viewport
     expect(out.slice(1).some((l) => l.includes("B Hexaghost"))).toBe(false);
@@ -188,17 +189,17 @@ describe("viewport", () => {
     const short = renderMap(tallView(), 80, 15, THEME_PLAIN);
     expect(short.some((l) => l.includes("#"))).toBe(true); // thumb
     expect(short.some((l) => l.includes(":"))).toBe(true); // track
-    expect(short[short.length - 1]).toContain("[up/down] scroll");
+    expect(short[short.length - 1]).toContain("[上/下] 滚动");
     // 31 map lines + banner + Next line fits in 33 rows
     const tall = renderMap(tallView(), 80, 33, THEME_PLAIN);
-    expect(tall[tall.length - 1]).not.toContain("scroll");
+    expect(tall[tall.length - 1]).not.toContain("滚动");
   });
 
   test("the highlighted path is marked on the map, not just the Next line", () => {
     const v = { ...tallView(), focusPick: 0 };
     const out = renderMap(v, 80, 15, THEME_PLAIN);
     expect(out.some((l) => l.includes("1>M"))).toBe(true);
-    expect(out[out.length - 1]).toContain("Next: >1:M");
+    expect(out[out.length - 1]).toContain("可选: >1:M");
     // unfocused it goes back to the plain "n:G" form
     const plain = renderMap(tallView(), 80, 15, THEME_PLAIN);
     expect(plain.some((l) => l.includes("1>M"))).toBe(false);
@@ -208,13 +209,13 @@ describe("viewport", () => {
   test("legend shows the FLOOR gauge at >=96 cols", () => {
     const v = { ...tallView(), floor: 6, position: [3, 5] as [number, number] };
     const out = renderMap(v, 100, 26, THEME_PLAIN);
-    expect(out.some((l) => l.includes("FLOOR 6") && l.includes("6/16"))).toBe(true);
+    expect(out.some((l) => l.includes("楼层 6") && l.includes("6/16"))).toBe(true);
   });
 
   test("the focused pick is cursor-marked on the Next line", () => {
     const v = { ...tallView(), focusPick: 0 };
     const out = renderMap(v, 80, 15, THEME_PLAIN);
-    expect(out[out.length - 1]).toContain("Next: >1:M");
+    expect(out[out.length - 1]).toContain("可选: >1:M");
   });
 });
 

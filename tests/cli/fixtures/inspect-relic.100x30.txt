@@ -1,20 +1,18 @@
- HP 80/80 | G 99 | F0 A1 | ASC0 | K:--- | POT FEB | DECK 10 | REL 2 | Ironclad | UISMNKE            
--- MAP - act 1 -------------------------------------------------------------------------------------
+ 生命 80/80 | 金币 99 | 层0 幕1 | 进阶0 | 钥:--- | 药水 火不格 | 牌组 10 | 遗物 2 | 铁甲战士        
+-- 地图 - 第1幕 ------------------------------------------------------------------------------------
                                                                                                     
                                +------------------------------------+                               
-                               | Blue Candle                        |                               
-                               | Relic - uncommon                   |                               
-                               | Unplayable Curse cards can now be  |                               
-                               | played.                            |                               
-                               | Whenever you play a Curse, lose 1  |                               
-                               | HP and Exhaust it.                 |                               
+                               | 蓝蜡烛                             |                               
+                               | 遗物 - 罕见                        |                               
+                               | 不可使用的卡牌现在可以打出了。     |                               
+                               | 每当你打出诅咒牌时，损失 1 点生命  |                               
+                               | 并消耗它。                         |                               
                                |                                    |                               
-                               | Unplayable: Cannot be played.      |                               
-                               | Exhaust: Removed from your deck    |                               
-                               | for the rest of the combat.        |                               
+                               | 无法打出: 无法被打出。             |                               
+                               | 消耗: 本场战斗内从你的牌组中移除。 |                               
                                +------------------------------------+                               
                                                                                                     
-                              relic 2/2 - [j/k] next/prev  [Esc] close                              
+                             遗物 2/2 - [j/k] 下一个/上一个  [Esc] 关闭                             
                                                                                                     
                                                                                                     
                                                                                                     
@@ -24,7 +22,9 @@
                                                                                                     
                                                                                                     
                                                                                                     
--- INFO --------------------------------------------------------------------------------------------
- Tab/arrows browse - Enter selects - Esc clears - hotkeys act directly                              
                                                                                                     
-[j/k] next/prev  [Esc] close                                                                        
+                                                                                                    
+-- 信息 --------------------------------------------------------------------------------------------
+ Tab/方向键 浏览 - Enter 选中 - Esc 清除 - 快捷键直接生效                                           
+                                                                                                    
+[j/k] 下/上  [Esc] 关闭                                                                             

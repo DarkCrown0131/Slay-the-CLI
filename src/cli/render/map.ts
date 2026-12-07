@@ -165,25 +165,25 @@ function legendPanel(screen: MapView, theme: Theme, accent: string): string[] {
   const g = (glyph: string, label: string): string =>
     `${theme.fg(MAP_NODE_ACCENTS[glyph] ?? C.text, glyph)} ${theme.dim(label)}`;
   return [
-    theme.bold("LEGEND"),
-    `${g("M", "enemy")}      ${g("E", "elite")}`,
-    `${g("$", "merchant")}   ${g("R", "rest")}`,
-    `${g("T", "treasure")}   ${g("?", "unknown")}`,
-    `${theme.fg(C.burning, "E*")} ${theme.dim("burning elite (+key)")}`,
-    `${theme.fg(accent, "@")} ${theme.dim("you")}        ${g("B", "boss")}`,
+    theme.bold("图例"),
+    `${g("M", "敌人")}      ${g("E", "精英")}`,
+    `${g("$", "商人")}      ${g("R", "休整")}`,
+    `${g("T", "宝箱")}      ${g("?", "未知")}`,
+    `${theme.fg(C.burning, "E*")} ${theme.dim("燃烧精英（带钥匙）")}`,
+    `${theme.fg(accent, "@")} ${theme.dim("你")}        ${g("B", "首领")}`,
     "",
-    `BOSS  ${theme.fg(C.bad, screen.bossName)}`,
-    `FLOOR ${screen.floor}  ${theme.fg(accent, bar(at, of, 8))} ${theme.dim(`${at}/${of}`)}`,
-    `KEYS  ${screen.keysOwned}`,
-    `DECK  ${screen.deckCount}   RELICS ${screen.relicCount}`,
-    theme.dim(`seed ${screen.seed}`),
+    `首领  ${theme.fg(C.bad, screen.bossName)}`,
+    `楼层 ${screen.floor}  ${theme.fg(accent, bar(at, of, 8))} ${theme.dim(`${at}/${of}`)}`,
+    `钥匙  ${screen.keysOwned}`,
+    `牌组  ${screen.deckCount}   遗物 ${screen.relicCount}`,
+    theme.dim(`种子 ${screen.seed}`),
   ];
 }
 
 /** `====[ BOSS: NAME ]====` across the map area - always visible. */
 function bossBanner(screen: MapView, theme: Theme): string {
-  const label = `[ BOSS: ${screen.bossName.toUpperCase()} ]`;
-  const total = Math.max(0, MAP_AREA_W - label.length);
+  const label = `[ 首领: ${screen.bossName} ]`;
+  const total = Math.max(0, MAP_AREA_W - visibleWidth(label));
   const left = Math.floor(total / 2);
   return `${"=".repeat(left)}${theme.bold(theme.fg(C.bad, label))}${"=".repeat(total - left)}`;
 }
@@ -231,11 +231,11 @@ export function renderMap(
   const nextParts = screen.picks.map((p, k) => {
     const cursor = screen.focusPick === k ? ">" : "";
     // keep the burning-elite star: "E" and "E*" are different fights
-    const label = p.y > screen.maxY ? `${cursor}${p.key}:BOSS` : `${cursor}${p.key}:${p.glyph}${p.burning ? "*" : ""}`;
+    const label = p.y > screen.maxY ? `${cursor}${p.key}:首领` : `${cursor}${p.key}:${p.glyph}${p.burning ? "*" : ""}`;
     if (screen.focusPick === k) return theme.bold(theme.fg(accent, label));
     return theme.bold(theme.fg(MAP_NODE_ACCENTS[p.y > screen.maxY ? "B" : p.glyph] ?? C.pick, label));
   });
-  const scrollNote = clipped ? theme.dim("   [up/down] scroll") : "";
-  out.push(`${pad}Next: ${nextParts.join("  ")}${scrollNote}`);
+  const scrollNote = clipped ? theme.dim("   [上/下] 滚动") : "";
+  out.push(`${pad}可选: ${nextParts.join("  ")}${scrollNote}`);
   return out.slice(0, height).map((l) => padClip(l, width));
 }

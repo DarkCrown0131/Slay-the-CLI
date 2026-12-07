@@ -6,6 +6,7 @@
 import type { Theme } from "./theme";
 import { C } from "./theme";
 import { padClip, bar } from "./widgets";
+import { visibleWidth, strWidth } from "../term/ansi";
 import { clamp } from "./layout";
 
 // --- enemy panels ---------------------------------------------------------------
@@ -92,7 +93,7 @@ export function powersRow(powers: PowerChipData[], iw: number, theme: Theme, max
 function hpRow(hp: number, maxHp: number, block: number, iw: number, prefix: string, theme: Theme, wantInner: number): string {
   const txt = `${prefix}${hp}/${maxHp}`;
   const blk = block > 0 ? ` B${block}` : "";
-  const barInner = clamp(Math.min(wantInner, iw - txt.length - 3 - blk.length), 4, 24);
+  const barInner = clamp(Math.min(wantInner, iw - strWidth(txt) - 3 - strWidth(blk)), 4, 24);
   return `${txt} ${theme.fg(C.hp, bar(hp, maxHp, barInner))}${block > 0 ? theme.fg(C.block, blk) : ""}`;
 }
 
@@ -102,7 +103,7 @@ export function enemyPanel(e: EnemyPanelData, w: number, theme: Theme): string[]
   const border = `+${"-".repeat(w - 2)}+`;
   const line = (s: string): string => `| ${padClip(s, iw)} |`;
   const centered = (s: string): string => {
-    const pad = Math.max(0, Math.floor((iw - s.length) / 2));
+    const pad = Math.max(0, Math.floor((iw - visibleWidth(s)) / 2));
     return " ".repeat(pad) + s;
   };
   // the portrait in the creature's own color; a corpse keeps the shape but
@@ -122,24 +123,24 @@ export function enemyPanel(e: EnemyPanelData, w: number, theme: Theme): string[]
   const partColor = (kind: EnemyPanelData["intentParts"][number]["kind"]): string =>
     kind === "debuff" || kind === "cards" ? C.bad : kind === "buff" ? C.good : kind === "block" ? C.block : C.gold;
 
-  let leftLen = e.intentGlyph.length;
+  let leftLen = strWidth(e.intentGlyph);
   let extras = "";
-  const room = (n: number): boolean => leftLen + n + key.length + 1 <= iw;
+  const room = (n: number): boolean => leftLen + n + strWidth(key) + 1 <= iw;
   if (e.intentTotal !== null && room(3 + String(e.intentTotal).length)) {
     const txt = ` = ${e.intentTotal}`;
     extras += theme.bold(theme.fg(C.intent, txt));
     leftLen += txt.length;
   }
   for (const p of e.intentParts) {
-    if (!room(2 + p.text.length)) break;
+    if (!room(2 + strWidth(p.text))) break;
     extras += `  ${theme.fg(partColor(p.kind), p.text)}`;
-    leftLen += 2 + p.text.length;
+    leftLen += 2 + strWidth(p.text);
   }
-  if (e.move !== null && room(2 + e.move.length)) {
+  if (e.move !== null && room(2 + strWidth(e.move))) {
     extras += `  ${theme.dim(e.move)}`;
-    leftLen += 2 + e.move.length;
+    leftLen += 2 + strWidth(e.move);
   }
-  const gap = Math.max(1, iw - leftLen - key.length);
+  const gap = Math.max(1, iw - leftLen - strWidth(key));
   const intentRow = `${glyph}${extras}${" ".repeat(gap)}${theme.bold(key)}`;
 
   const rows = [
@@ -218,10 +219,10 @@ export function playerPanel(p: PlayerPanelData, w: number, theme: Theme): string
   const nameRow = `${theme.bold(padClip(p.name, iw - badgeLen - (badgeLen > 0 ? 1 : 0)))}${badgeLen > 0 ? " " + badge : ""}`;
 
   // the stats stack, top-aligned inside the panel
-  const stats: string[] = [nameRow, hpRow(p.hp, p.maxHp, p.block, iw, "HP ", theme, clamp(w - 32, 10, 24))];
+  const stats: string[] = [nameRow, hpRow(p.hp, p.maxHp, p.block, iw, "生命 ", theme, clamp(w - 32, 10, 24))];
   if (p.orbs !== null || p.mantra !== null) {
     const parts: string[] = [];
-    if (p.mantra !== null) parts.push(theme.fg(C.gold, `Mantra ${p.mantra}`));
+    if (p.mantra !== null) parts.push(theme.fg(C.gold, `祷念 ${p.mantra}`));
     if (p.orbs !== null) {
       parts.push(
         p.orbs

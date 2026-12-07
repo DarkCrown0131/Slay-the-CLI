@@ -3,8 +3,9 @@
 // markup is resolved by text/markup.ts (shared with relic/potion/power text).
 
 import cardsCorpus from "../../../data/corpus/cards.json";
-import { resolveMarkup, pickUpgrade } from "./markup";
+import { pickUpgrade } from "./markup";
 import { glossary, type Keyword } from "./keywords";
+import { zhResolveMarkup } from "./zhtext";
 
 const textById = new Map<string, string>();
 for (const c of cardsCorpus) {
@@ -18,7 +19,7 @@ for (const c of cardsCorpus) {
 export function cardRulesText(defId: string, upgrades: number): string {
   const raw = textById.get(defId);
   if (raw === undefined) return "";
-  return resolveMarkup(raw, upgrades > 0);
+  return zhResolveMarkup(raw, upgrades > 0);
 }
 
 /** Keyword definitions for the words this card's text names at this upgrade

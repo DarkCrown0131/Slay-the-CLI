@@ -1,0 +1,85 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: #d0d0d0;
+  font-family: Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: #101010;
+  border-bottom: 1px solid #2a2a2a;
+  font-size: 12px;
+  flex: 0 0 auto;
+  user-select: none;
+}
+
+#bar strong {
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+#bar button {
+  background: #1c1c1c;
+  color: #d0d0d0;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#bar button:hover {
+  background: #262626;
+  border-color: #555;
+}
+
+#status {
+  color: #8a8a8a;
+  margin-left: auto;
+}
+
+#screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+/* the app picks the palette; the chrome follows it */
+body[data-theme="light"] {
+  background: #fff;
+  color: #1c1c1c;
+}
+
+body[data-theme="light"] #bar {
+  background: #eef1f5;
+  border-bottom-color: #d5dae2;
+  color: #1c1c1c;
+}
+
+body[data-theme="light"] #bar button {
+  background: #fff;
+  color: #1c1c1c;
+  border-color: #c2c9d4;
+}
+
+body[data-theme="light"] #bar button:hover {
+  background: #e6ebf2;
+  border-color: #9aa5b4;
+}
+
+body[data-theme="light"] #status {
+  color: #5a6472;
+}

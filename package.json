@@ -13,11 +13,14 @@
     "audit": "bun tools/corpus/check-all.ts",
     "fuzz": "bun tools/fuzz.ts --seeds 500",
     "fixtures": "bun tests/cli/gen-fixtures.ts",
-    "shots": "bun tools/gen-readme-shots.ts"
+    "shots": "bun tools/gen-readme-shots.ts",
+    "web": "bun tools/build-web.ts",
+    "web:serve": "bun tools/serve-web.ts"
   },
-  "dependencies": {},
   "devDependencies": {
     "@types/bun": "latest",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "tsx": "^4.20.6"
   }
 }

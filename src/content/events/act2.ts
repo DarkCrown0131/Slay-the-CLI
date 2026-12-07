@@ -206,7 +206,7 @@ const cursedTome: EventDef = {
           () => screen === undefined,
         ),
         option(
-          `Continue: lose ${page} HP (page ${page} of 3)`,
+          `继续：失去 ${page} 生命（第 ${page} 页，共 3 页）`,
           (c) => {
             const d = dataOf(c);
             const p = (d.page as number) ?? 1;
@@ -218,7 +218,7 @@ const cursedTome: EventDef = {
           () => screen === "reading",
         ),
         option(
-          `Take: lose ${a15(ctx) ? 15 : 10} HP; obtain Necronomicon, Enchiridion, or Nilry's Codex`,
+          `取走：失去 ${a15(ctx) ? 15 : 10} 点生命；获得死灵之书、秘典或尼尔里的抄本`,
           (c) => {
             loseHp(c, a15(c) ? 15 : 10);
             if (c.run.hp <= 0) return;

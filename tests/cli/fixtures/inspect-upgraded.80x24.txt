@@ -1,18 +1,18 @@
- HP 80/80 | G 99 | F0 A1 | ASC0 | K:--- | POT FEB | DECK 10 | REL 1 | Ironclad |
--- MAP - act 1 -----------------------------------------------------------------
+ 生命 80/80 | 金币 99 | 层0 幕1 | 药水 火不格 | 牌组 10 | 遗物 1 | 铁甲战士     
+-- 地图 - 第1幕 ----------------------------------------------------------------
                                                                                 
-               unupgraded                               current                 
+                 未升级                                  当前                   
   +(2)--------------------------------+  +(2)--------------------------------+  
-  | Bash                              |  | Bash+                             |  
-  | Attack - basic                  > |  | Attack - basic                  > |  
-  | Deal 8 damage.                    |  | Deal 10 damage.                   |  
-  | Apply 2 Vulnerable.               |  | Apply 3 Vulnerable.               |  
+  | 痛击                              |  | 痛击+                             |  
+  | 攻击 - 基础                     > |  | 攻击 - 基础                     > |  
+  | 造成 8 点伤害。                   |  | 造成 10 点伤害。                  |  
+  | 给予 2 层易伤。                   |  | 给予 3 层易伤。                   |  
   |                                   |  |                                   |  
-  | Vulnerable: Receive 50% more      |  | Vulnerable: Receive 50% more      |  
-  | damage from Attacks for 2 turns.  |  | damage from Attacks for 3 turns.  |  
+  | 易伤: 接下来 2 回合内，从攻击牌受 |  | 易伤: 接下来 3 回合内，从攻击牌受 |  
+  | 到的伤害增加 50%。                |  | 到的伤害增加 50%。                |  
   +-----------------------------------+  +-----------------------------------+  
                                                                                 
-                   card 10/10 - [j/k] next/prev  [Esc] close                    
+                  卡牌 10/10 - [j/k] 下一个/上一个  [Esc] 关闭                  
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +21,4 @@
                                                                                 
                                                                                 
                                                                                 
-[j/k] next/prev  [Esc] close                                                    
+[j/k] 下/上  [Esc] 关闭                                                         

@@ -108,7 +108,7 @@ export function renderRewards(
     const focused = focusI === i;
     const cursor = focused ? "> " : "  ";
     const key = `[${keyOf(screen.list.items, i)}]`;
-    const label = screen.list.items.find((it) => it.i === i)?.label ?? "Continue";
+    const label = screen.list.items.find((it) => it.i === i)?.label ?? "继续";
     const plain = `${cursor}${key} ${label}`;
     body.push(focused ? theme.bold(theme.fg(accent, plain)) : `${cursor}${theme.bold(key)} ${label}`);
   }

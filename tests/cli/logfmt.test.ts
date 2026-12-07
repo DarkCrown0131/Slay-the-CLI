@@ -10,54 +10,54 @@ const bundle = buildBaseContentBundle();
 
 describe("formatEvent", () => {
   test("known engine events become sentences", () => {
-    expect(formatEvent({ event: "turnStarted", payload: { turn: 3 } }, bundle)).toBe("-- Turn 3 --");
+    expect(formatEvent({ event: "turnStarted", payload: { turn: 3 } }, bundle)).toBe("第 3 回合");
     expect(formatEvent({ event: "damaged", payload: { target: { kind: "player" }, amount: 7 } }, bundle)).toBe(
-      "You take 7 damage",
+      "你受到 7 点伤害",
     );
     expect(
       formatEvent({ event: "damaged", payload: { target: { kind: "monster", idx: 1 }, amount: 12 } }, bundle),
-    ).toBe("Enemy 2 takes 12 damage");
+    ).toBe("敌人 2 受到 12 点伤害");
     expect(
       formatEvent({ event: "powerApplied", payload: { target: { kind: "monster", idx: 0 }, powerId: "VULNERABLE", amount: 2 } }, bundle),
-    ).toBe("Vulnerable 2 on Enemy 1");
+    ).toBe("敌人 1 获得 易伤 2 层");
     expect(formatEvent({ event: "stanceChanged", payload: { from: "NEUTRAL", to: "WRATH" } }, bundle)).toBe(
-      "Stance: Neutral -> Wrath",
+      "姿态：中性 -> 愤怒",
     );
     expect(formatEvent({ event: "orbChanneled", payload: { orbId: "LIGHTNING" } }, bundle)).toBe(
-      "Channeled Lightning",
+      "引导 闪电",
     );
-    expect(formatEvent({ event: "shuffle" }, bundle)).toBe("Discard pile shuffled into draw");
-    expect(formatEvent({ event: "combatEnded", payload: "victory" }, bundle)).toBe("Combat won");
+    expect(formatEvent({ event: "shuffle" }, bundle)).toBe("弃牌堆洗入抽牌堆");
+    expect(formatEvent({ event: "combatEnded", payload: "victory" }, bundle)).toBe("战斗胜利");
     expect(formatEvent({ event: "goldStolen", payload: { idx: 0, amount: 15 } }, bundle)).toBe(
-      "Enemy 1 stole 15 gold",
+      "敌人 1 偷走了 15 金币",
     );
     expect(formatEvent({ event: "monsterSpawned", payload: { idx: 2, monsterId: "JAW_WORM" } }, bundle)).toBe(
-      "Jaw Worm appears",
+      "大颚虫 出现",
     );
   });
 
   test("card plays name the card, and an autoplay names what forced it", () => {
     expect(
       formatEvent({ event: "cardPlayed", payload: { defId: "STRIKE_RED", upgrades: 0, target: 0, autoplayed: false } }, bundle),
-    ).toBe("You play Strike at Enemy 1");
+    ).toBe("你打出 打击 对 敌人 1");
     expect(
       formatEvent({ event: "cardPlayed", payload: { defId: "INFLAME", upgrades: 1, target: null, autoplayed: false } }, bundle),
-    ).toBe("You play Inflame+");
+    ).toBe("你打出 燃烧+");
     expect(
       formatEvent({ event: "cardPlayed", payload: { defId: "IMMOLATE", upgrades: 0, target: 1, autoplayed: true, via: "HAVOC" } }, bundle),
-    ).toBe("Havoc plays Immolate");
+    ).toBe("破灭 打出 燔祭");
     // an autoplay rolls a target even for an untargeted card: do not print it
     expect(
       formatEvent({ event: "cardPlayed", payload: { defId: "INFLAME", upgrades: 0, target: 2, autoplayed: true, via: "MAYHEM" } }, bundle),
-    ).toBe("Mayhem plays Inflame");
+    ).toBe("乱战 打出 燃烧");
   });
 
   test("a combat opens with a banner, and silent deck additions are named", () => {
     expect(
       formatEvent({ event: "combatStarted", payload: { encounterId: "TWO_LOUSE", monsters: ["RED_LOUSE", "GREEN_LOUSE"] } }, bundle),
-    ).toBe("== Red Louse, Green Louse ==");
+    ).toBe("== 红虱虫、绿虱虫 ==");
     expect(formatEvent({ event: "deckCardObtained", payload: { defId: "BLUDGEON", upgrades: 0 } }, bundle)).toBe(
-      "Bludgeon joins your deck",
+      "重锤 加入你的牌组",
     );
   });
 
@@ -88,12 +88,12 @@ describe("log eras", () => {
     ui = pushLog(ui, [ev("combatStarted", { encounterId: "E", monsters: ["JAW_WORM"] }), ev("turnStarted", { turn: 1 })], bundle);
     expect(ui.logEra).toBe(1);
     expect(currentEraStart(ui)).toBe(1); // the banner opens the current era
-    expect(ui.log.filter((l) => l.era === ui.logEra).map((l) => l.text)).toEqual(["== Jaw Worm ==", "-- Turn 1 --"]);
+    expect(ui.log.filter((l) => l.era === ui.logEra).map((l) => l.text)).toEqual(["== 大颚虫 ==", "第 1 回合"]);
 
     ui = pushLog(ui, [ev("combatEnded", "victory")], bundle);
     ui = pushLog(ui, [ev("combatStarted", { encounterId: "E2", monsters: ["CULTIST"] })], bundle);
     expect(ui.logEra).toBe(2);
-    expect(ui.log.filter((l) => l.era === 2).map((l) => l.text)).toEqual(["== Cultist =="]);
+    expect(ui.log.filter((l) => l.era === 2).map((l) => l.text)).toEqual(["== 邪教徒 =="]);
   });
 
   test("synthetic lines join the current era, and the ring is capped", () => {

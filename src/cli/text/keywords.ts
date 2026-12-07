@@ -13,7 +13,6 @@
 import stancesCorpus from "../../../data/corpus/stances.json";
 import orbsCorpus from "../../../data/corpus/orbs.json";
 import { powerText } from "./powertext";
-import { toAscii } from "./ascii";
 
 export interface Keyword {
   name: string;
@@ -61,46 +60,109 @@ const POWER_OF: Record<string, string> = {
 
 /** Mechanics words that carry no number, so there is nothing to source. */
 const MECHANIC: Record<string, string> = {
-  Exhaust: "Removed from your deck for the rest of the combat.",
-  Ethereal: "Exhausts itself if it is still in your hand when your turn ends.",
-  Innate: "Starts in your opening hand every combat.",
-  Retain: "Stays in your hand instead of being discarded when your turn ends.",
-  Unplayable: "Cannot be played.",
-  Scry: "Look at the top of your draw pile and discard any of it you want.",
-  Channel: "Create an orb and put it in an empty orb slot.",
-  Evoke: "Trigger an orb's evoke effect, then remove it.",
-  Orb: "An effect held in a slot that fires every turn until it is evoked.",
-  Stance: "A posture that changes how much damage you deal and take.",
-  Fatal: "The condition holds when the attack kills the enemy.",
-  Transform: "Replace a card with a different random card.",
-  Upgrade: "Improve a card to its + version.",
+  Exhaust: "本场战斗内从你的牌组中移除。",
+  Ethereal: "回合结束时若仍在手牌中则被消耗。",
+  Innate: "每场战斗开始时必定在手牌中。",
+  Retain: "回合结束时保留在手牌中而不弃置。",
+  Unplayable: "无法被打出。",
+  Scry: "查看抽牌堆顶的牌，弃置你想要的任意张。",
+  Channel: "生成一个充能球并放入空的充能球槽。",
+  Evoke: "触发充能球的激发效果，然后移除它。",
+  Orb: "存放在槽位中的效果，每回合触发直到被激发。",
+  Stance: "改变你造成与受到的伤害的姿态。",
+  Fatal: "当攻击击杀敌人时该条件成立。",
+  Transform: "将一张牌替换为另一张随机牌。",
+  Upgrade: "将牌升级为 + 版本。",
 };
 
-/** "double" / "triple" for the stance damage multipliers. */
-function times(n: number): string {
-  if (n === 2) return "double";
-  if (n === 3) return "triple";
-  return `${n}x`;
+/** Keyword names as the glossary box shows them. Anything missing falls back
+ *  to the corpus name, which is at least the word the text uses. */
+const NAME_ZH: Record<string, string> = {
+  Strength: "力量",
+  Dexterity: "敏捷",
+  Focus: "集中",
+  Weak: "虚弱",
+  Vulnerable: "易伤",
+  Frail: "脆弱",
+  Poison: "中毒",
+  Artifact: "人工制品",
+  Intangible: "无形",
+  Thorns: "荆棘",
+  Confused: "混乱",
+  Mantra: "真言",
+  Ritual: "仪式",
+  Metallicize: "金属化",
+  Regeneration: "再生",
+  "Plated Armor": "镀甲",
+  "Lock On": "锁定",
+  Exhaust: "消耗",
+  Ethereal: "虚无",
+  Innate: "固有",
+  Retain: "保留",
+  Unplayable: "无法打出",
+  Scry: "预见",
+  Channel: "生成",
+  Evoke: "激发",
+  Orb: "充能球",
+  Stance: "姿态",
+  Fatal: "致命",
+  Transform: "转化",
+  Upgrade: "升级",
+  Calm: "平静",
+  Wrath: "愤怒",
+  Divinity: "神性",
+  Lightning: "闪电",
+  Frost: "寒冰",
+  Dark: "黑暗",
+  Plasma: "等离子",
+};
+
+/** Numbers still come from the corpus; only the frame is Chinese. */
+function timesZh(n: number): string {
+  if (n === 2) return "双倍";
+  if (n === 3) return "三倍";
+  return `${n} 倍`;
 }
+
+/** Stances whose corpus sentences are English; the numbers here match the
+ *  corpus multipliers and energy grants, and the corpus still drives the rest. */
+const STANCE_ZH: Record<string, string> = {
+  CALM: "一种姿态。退出时，获得 2 点能量（持有紫莲花遗物时为 3 点）。",
+  WRATH: "一种姿态。造成双倍伤害。受到双倍伤害。",
+  DIVINITY: "一种姿态。造成三倍伤害。进入时获得 3 点能量。在你的下个回合开始时退出该姿态。",
+};
 
 const STANCE: Record<string, string> = {};
 for (const s of stancesCorpus.stances) {
   if (s.id === "NEUTRAL") continue;
-  const parts = ["A stance."];
-  if (s.attackDamageDealtMultiplier !== 1) parts.push(`Deal ${times(s.attackDamageDealtMultiplier)} damage.`);
-  if (s.attackDamageReceivedMultiplier !== 1) parts.push(`Receive ${times(s.attackDamageReceivedMultiplier)} damage.`);
-  if (s.onEnter) parts.push(`Enter: ${s.onEnter}`);
-  if (s.onExit) parts.push(`Exit: ${s.onExit}`);
-  if (s.autoExit) parts.push(s.autoExit);
-  STANCE[s.name] = parts.join(" ");
+  const fixed = STANCE_ZH[s.id];
+  if (fixed !== undefined) {
+    STANCE[s.name] = fixed;
+    continue;
+  }
+  const parts = ["一种姿态。"];
+  if (s.attackDamageDealtMultiplier !== 1) parts.push(`造成${timesZh(s.attackDamageDealtMultiplier)}伤害。`);
+  if (s.attackDamageReceivedMultiplier !== 1) parts.push(`受到${timesZh(s.attackDamageReceivedMultiplier)}伤害。`);
+  STANCE[s.name] = parts.join("");
 }
 
-const TIMING: Record<string, string> = { endOfTurn: "End of turn", startOfTurn: "Start of turn" };
+const TIMING: Record<string, string> = { endOfTurn: "回合结束时", startOfTurn: "回合开始时" };
+
+/** Orb prose, with the corpus base numbers filled in so they stay sourced. */
+const ORB_ZH: Record<string, (o: (typeof orbsCorpus)[number], when: string) => string> = {
+  LIGHTNING: (o, when) =>
+    `一个充能球。${when}：对随机一名敌人造成 ${o.passive.base} 点伤害。激发：对随机一名敌人造成 ${o.evoke.base} 点伤害。`,
+  FROST: (o, when) => `一个充能球。${when}：获得 ${o.passive.base} 点格挡。激发：获得 ${o.evoke.base} 点格挡。`,
+  DARK: (o, when) =>
+    `一个充能球。${when}：该球储存的激发伤害增加 ${o.passive.base} 点。激发：对生命值最低的敌人造成储存的伤害（初始 ${o.evoke.base} 点）。`,
+  PLASMA: (o, when) => `一个充能球。${when}：获得 ${o.passive.base} 点能量。激发：获得 ${o.evoke.base} 点能量。`,
+};
 
 const ORB: Record<string, string> = {};
 for (const o of orbsCorpus) {
-  const when = TIMING[o.passive.timing] ?? "Passive";
-  ORB[o.name] = `An orb. ${when}: ${o.passive.text} Evoke: ${o.evoke.text}`;
+  const when = TIMING[o.passive.timing] ?? "被动";
+  const build = ORB_ZH[o.id];
+  ORB[o.name] = build !== undefined ? build(o, when) : "一个充能球。";
 }
 
 /** Definition for one keyword, or "" when there is nothing worth saying.
@@ -152,7 +214,7 @@ export function glossary(raws: string[]): Keyword[] {
       seen.add(name);
       const text = define(name, amount);
       if (text.length === 0) continue;
-      out.push({ name: toAscii(name), text: toAscii(text) });
+      out.push({ name: NAME_ZH[name] ?? name, text });
       if (out.length >= KEYWORD_LIMIT) return out;
     }
   }

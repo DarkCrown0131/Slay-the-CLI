@@ -14,6 +14,7 @@
 import type { Theme } from "./theme";
 import { C } from "./theme";
 import { padClip, wrapPlain } from "./widgets";
+import { visibleWidth, strWidth, clipWidth } from "../term/ansi";
 import { clamp } from "./layout";
 import type { ListItemView } from "../state/view";
 
@@ -80,7 +81,8 @@ function previewRow(
   theme: Theme,
   dim: boolean,
 ): string {
-  const text = preview.text.length >= iw ? preview.text.slice(0, iw) : preview.text.padStart(iw);
+  const textW = visibleWidth(preview.text);
+  const text = textW >= iw ? clipWidth(preview.text, iw) : " ".repeat(iw - textW) + preview.text;
   if (dim) return text;
   if (preview.tone === "up") return theme.bold(theme.fg(C.good, text));
   if (preview.tone === "down") return theme.bold(theme.fg(C.bad, text));
@@ -140,13 +142,13 @@ export function cardBox(card: CardBoxData, w: number, h: number, theme: Theme): 
     const last = shown[shown.length - 1]!;
     if (last.length === 0) {
       shown[shown.length - 1] = "...";
-    } else if (/[.!?]$/.test(last)) {
-      shown[shown.length - 1] = last.length + 2 <= iw ? `${last} +` : `${last.slice(0, iw - 2)} +`;
-    } else if (last.length + 3 <= iw) {
+    } else if (/[.!?。！？]$/.test(last)) {
+      shown[shown.length - 1] = strWidth(last) + 2 <= iw ? `${last} +` : `${clipWidth(last, iw - 2)} +`;
+    } else if (strWidth(last) + 3 <= iw) {
       shown[shown.length - 1] = `${last}...`;
     } else {
       // trim back to a word boundary so the tail is not a chopped word
-      const cut = last.slice(0, Math.max(0, iw - 3));
+      const cut = clipWidth(last, Math.max(0, iw - 3));
       const space = cut.lastIndexOf(" ");
       shown[shown.length - 1] = `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}...`;
     }

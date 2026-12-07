@@ -20,7 +20,7 @@ import { buildView } from "../../src/cli/state/view";
 import { renderFrame } from "../../src/cli/render/frame";
 import { renderOverlay } from "../../src/cli/render/overlays";
 import { THEME_PLAIN, THEME_256 } from "../../src/cli/render/theme";
-import { stripAnsi } from "../../src/cli/term/ansi";
+import { stripAnsi, visibleWidth } from "../../src/cli/term/ansi";
 import { initialUiState, pushLog, type UiState, type Overlay } from "../../src/cli/state/uiState";
 import { legalMapPicks, buildEventView } from "../../src/cli/text/runlogic";
 import { formatEvent } from "../../src/cli/text/logfmt";
@@ -65,19 +65,19 @@ describe("inspect: both upgrade states", () => {
 
   test("an un-upgraded card puts the upgrade on the right", () => {
     const o = inspectDeck(9); // Bash
-    expect(o.name).toBe("Bash");
-    expect(o.rules.join(" ")).toContain("Deal 8 damage.");
+    expect(o.name).toBe("痛击");
+    expect(o.rules.join(" ")).toContain("造成 8 点伤害。");
     expect(o.alt?.side).toBe("right");
-    expect(o.alt?.name).toBe("Bash+");
-    expect(o.alt?.rules.join(" ")).toContain("Deal 10 damage.");
+    expect(o.alt?.name).toBe("痛击+");
+    expect(o.alt?.rules.join(" ")).toContain("造成 10 点伤害。");
   });
 
   test("an upgraded card is the right-hand box, and the base card the left", () => {
     const o = inspectDeck(9, (g) => (g.run.deck[9]!.upgrades = 1));
-    expect(o.name).toBe("Bash+");
+    expect(o.name).toBe("痛击+");
     expect(o.alt?.side).toBe("left");
-    expect(o.alt?.name).toBe("Bash");
-    expect(o.alt?.rules.join(" ")).toContain("Deal 8 damage.");
+    expect(o.alt?.name).toBe("痛击");
+    expect(o.alt?.rules.join(" ")).toContain("造成 8 点伤害。");
   });
 
   test("the alt carries the other state's printed cost", () => {
@@ -89,8 +89,8 @@ describe("inspect: both upgrade states", () => {
 
   test("the glossary follows the upgrade too", () => {
     const o = inspectDeck(9);
-    expect(o.keywords.find((k) => k.name === "Vulnerable")?.text).toContain("2 turns");
-    expect(o.alt?.keywords.find((k) => k.name === "Vulnerable")?.text).toContain("3 turns");
+    expect(o.keywords.find((k) => k.name === "易伤")?.text).toContain("2 回合");
+    expect(o.alt?.keywords.find((k) => k.name === "易伤")?.text).toContain("3 回合");
   });
 
   test("a curse has no second state, and neither does a relic", () => {
@@ -105,12 +105,12 @@ describe("inspect: both upgrade states", () => {
   test("both boxes fit 80 columns; a narrow one keeps the current card alone", () => {
     const o = inspectDeck(9);
     const at = (cols: number) => renderOverlay(o, cols, 24, THEME_PLAIN).join("\n");
-    expect(at(80)).toContain("Bash+");
-    expect(at(80)).toContain("current");
+    expect(at(80)).toContain("痛击+");
+    expect(at(80)).toContain("当前");
     // below the pair threshold only the card you are holding is drawn
-    expect(at(52)).toContain("Bash");
-    expect(at(52)).not.toContain("Bash+");
-    expect(at(52)).not.toContain("current");
+    expect(at(52)).toContain("痛击");
+    expect(at(52)).not.toContain("痛击+");
+    expect(at(52)).not.toContain("当前");
   });
 });
 
@@ -120,13 +120,16 @@ function assertFrameInvariants(lines: string[], cols: number, rows: number, labe
   expect(lines.length).toBe(rows);
   for (const line of lines) {
     const plain = stripAnsi(line);
-    if (plain.length !== cols) {
-      throw new Error(`${label}: line width ${plain.length} != ${cols}: ${JSON.stringify(plain)}`);
+    // Display width, not code-unit count: this fork renders CJK in the same
+    // frames, and a Chinese glyph is two columns wide.
+    const width = visibleWidth(plain);
+    if (width !== cols) {
+      throw new Error(`${label}: line width ${width} != ${cols}: ${JSON.stringify(plain)}`);
     }
     for (let i = 0; i < line.length; i++) {
       const code = line.charCodeAt(i);
-      if (code >= 0x80) throw new Error(`${label}: non-ASCII char 0x${code.toString(16)} in ${JSON.stringify(line)}`);
       if (code === 0x09) throw new Error(`${label}: tab character in ${JSON.stringify(line)}`);
+      if (code === 0xfffd) throw new Error(`${label}: replacement character in ${JSON.stringify(line)}`);
     }
   }
 }

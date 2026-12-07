@@ -16,7 +16,7 @@ import { buildView } from "../../src/cli/state/view";
 import { mapKey } from "../../src/cli/input/keymap";
 import { advance } from "../../src/engine/game";
 import { THEME_256, THEME_PLAIN, hexToAnsi256 } from "../../src/cli/render/theme";
-import { stripAnsi } from "../../src/cli/term/ansi";
+import { stripAnsi, visibleWidth } from "../../src/cli/term/ansi";
 import { CHARACTER_IDS } from "../../src/cli/text/runlogic";
 import { bundle, fxCombat, fxCombatCrowd } from "./fixtures";
 
@@ -99,7 +99,7 @@ describe("portraits in combat", () => {
     const lines = frame(fxCombat, 132, 45).map(stripAnsi);
     const body = lines.join("\n");
     // portrait ink inside the enemy panels, above the name row
-    const nameRow = lines.findIndex((l) => l.includes("Red Louse"));
+    const nameRow = lines.findIndex((l) => l.includes("虱虫"));
     const artRows = lines.slice(2, nameRow).filter((l) => /[=+*#%@]{3}/.test(l));
     expect(artRows.length).toBeGreaterThan(2);
     // the hero panel grew to hold his portrait: the energy-orb border, then
@@ -107,9 +107,9 @@ describe("portraits in combat", () => {
     const orbRow = lines.findIndex((l) => l.includes("( E 3/3 )"));
     expect(orbRow).toBeGreaterThan(0);
     const heroName = lines[orbRow + 1]!;
-    expect(heroName).toContain("Ironclad");
-    expect(heroName.indexOf("Ironclad")).toBeGreaterThan(4); // art sits to his left
-    expect(body).toContain("HP 80/80");
+    expect(heroName).toContain("铁甲战士");
+    expect(heroName.indexOf("铁甲战士")).toBeGreaterThan(4); // art sits to his left
+    expect(body).toContain("生命 80/80");
   });
 
   test("every enemy panel in a row is the same height", () => {
@@ -127,9 +127,9 @@ describe("portraits in combat", () => {
   test("80x24 drops the portraits and stays exact", () => {
     for (const theme of [THEME_PLAIN, THEME_256]) {
       const lines = frame(fxCombat, 80, 24, theme);
-      for (const l of lines) expect(stripAnsi(l).length).toBe(80);
+      for (const l of lines) expect(visibleWidth(l)).toBe(80);
       const plain = lines.map(stripAnsi);
-      const nameRow = plain.findIndex((l) => l.includes("Red Louse"));
+      const nameRow = plain.findIndex((l) => l.includes("虱虫"));
       // the row above the name is the intent, not portrait ink
       expect(plain[nameRow - 1]).toContain("/!");
     }

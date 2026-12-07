@@ -14,6 +14,7 @@ import { getCardPreviews, previewCardAt, type CardPreview } from "../../engine/c
 import {
   titleCase,
   isCharacterId,
+  moveName,
   cardName,
   relicName,
   potionName,
@@ -43,6 +44,10 @@ import {
   playerFocus,
   orbDisplayValue,
   orbName,
+  powerName,
+  monsterName,
+  stanceName,
+  characterName,
   gameOverTitle,
   gameOverSubtitle,
 } from "../text/runlogic";
@@ -52,12 +57,33 @@ import { potionText, potionLines, potionGlossary } from "../text/potiontext";
 import { powerText } from "../text/powertext";
 import type { Keyword } from "../text/keywords";
 import { CARD_TYPE_ACCENTS } from "../text/runlogic";
+import { zhEventText } from "../text/zh-event";
 import { toAscii } from "../text/ascii";
 import type { UiState, Overlay, PileName, InspectSource } from "./uiState";
 import { currentEraStart } from "./uiState";
 import { cmd, ui as uiAct, type KeyAction } from "../input/actions";
 
 // --- view types ----------------------------------------------------------------
+
+/** Card type and rarity words, as the Chinese client prints them. */
+const TYPE_ZH: Record<string, string> = {
+  attack: "攻击",
+  skill: "技能",
+  power: "能力",
+  status: "状态",
+  curse: "诅咒",
+};
+
+const RARITY_ZH: Record<string, string> = {
+  basic: "基础",
+  common: "普通",
+  uncommon: "罕见",
+  rare: "稀有",
+  boss: "首领",
+  special: "特殊",
+  starter: "初始",
+  shop: "商店",
+};
 
 export type ViewMode =
   | "menu"
@@ -371,7 +397,7 @@ export type OverlayView =
       kind: "inspect";
       /** which collection is being paged through */
       source: InspectSource;
-      chip: "CARD" | "RELIC" | "POTION";
+      chip: "卡牌" | "遗物" | "药水";
       name: string;
       /** printed energy cost; null for relics and potions (no cost corner) */
       cost: string | null;
@@ -496,7 +522,7 @@ function masterCostLabel(cost: number): string {
 
 function prettyMove(monsterId: string, moveId: string): string {
   const stripped = moveId.startsWith(`${monsterId}_`) ? moveId.slice(monsterId.length + 1) : moveId;
-  return titleCase(stripped);
+  return moveName(stripped);
 }
 
 const INTENT_GLYPHS: Record<string, string> = {
@@ -519,22 +545,22 @@ const INTENT_GLYPHS: Record<string, string> = {
 
 /** Shortened power names, so an intent chip fits a narrow panel. */
 const SHORT_POWER: Record<string, string> = {
-  STRENGTH: "Str",
-  DEXTERITY: "Dex",
-  VULNERABLE: "Vuln",
-  ARTIFACT: "Artifact",
-  PLATED_ARMOR: "Plate",
-  DRAW_REDUCTION: "Draw",
-  METALLICIZE: "Metal",
-  REGENERATE: "Regen",
-  THORNS: "Thorns",
-  RITUAL: "Ritual",
-  CURL_UP: "Curl Up",
-  ANGRY: "Angry",
+  STRENGTH: "力量",
+  DEXTERITY: "敏捷",
+  VULNERABLE: "易伤",
+  ARTIFACT: "神器",
+  PLATED_ARMOR: "覆甲",
+  DRAW_REDUCTION: "抽牌",
+  METALLICIZE: "金属化",
+  REGENERATE: "恢复",
+  THORNS: "荆棘",
+  RITUAL: "仪式",
+  CURL_UP: "蜷缩",
+  ANGRY: "愤怒",
 };
 
 function shortPowerName(bundle: ContentBundle, id: string): string {
-  return SHORT_POWER[id] ?? bundle.powers.get(id)?.name ?? titleCase(id);
+  return SHORT_POWER[id] ?? powerName(bundle, id);
 }
 
 /** Signed amount, so a drained stat reads as the loss it is. */
@@ -563,15 +589,15 @@ function intentParts(bundle: ContentBundle, info: IntentInfo): IntentPartView[] 
     }
   }
   for (const c of info.cards) {
-    const name = toAscii(bundle.cards.get(c.defId)?.name ?? titleCase(c.defId));
+    const name = toAscii(cardName(bundle, c.defId));
     parts.push({ text: `+${c.n} ${name}`, kind: "cards" });
   }
-  if (info.hpLoss > 0) parts.push({ text: `-${info.hpLoss} HP`, kind: "debuff" });
-  if (info.allyBlock > 0) parts.push({ text: `ally [+${info.allyBlock}]`, kind: "block" });
-  if (info.heal > 0) parts.push({ text: `heals ${info.heal}`, kind: "buff" });
+  if (info.hpLoss > 0) parts.push({ text: `-${info.hpLoss} 生命`, kind: "debuff" });
+  if (info.allyBlock > 0) parts.push({ text: `友方 [+${info.allyBlock}]`, kind: "block" });
+  if (info.heal > 0) parts.push({ text: `回复 ${info.heal}`, kind: "buff" });
   if (info.summons.length > 0) {
-    const names = info.summons.map((id) => toAscii(bundle.monsters.get(id)?.name ?? titleCase(id)));
-    parts.push({ text: `summons ${names.join(", ")}`, kind: "other" });
+    const names = info.summons.map((id) => toAscii(monsterName(bundle, id)));
+    parts.push({ text: `召唤 ${names.join("、")}`, kind: "other" });
   }
   return parts;
 }
@@ -632,11 +658,11 @@ function handPreview(
     tone = got > base ? "up" : got < base ? "down" : "flat";
   };
   if (pv.damage !== null) {
-    parts.push(`${pv.damage} dmg${pv.hits > 1 ? ` x${pv.hits}` : ""}`);
+    parts.push(`${pv.damage} 伤${pv.hits > 1 ? ` x${pv.hits}` : ""}`);
     compare(pv.damage, printed("damage"));
   }
   if (pv.block > 0) {
-    parts.push(`${pv.block} blk`);
+    parts.push(`${pv.block} 格`);
     compare(pv.block, printed("block"));
   }
   if (parts.length === 0) return null;
@@ -679,7 +705,7 @@ function powerChips(bundle: ContentBundle, powers: { id: string; amount: number 
   return powers
     .filter((p) => bundle.powers.get(p.id)?.hidden !== true)
     .map((p) => ({
-      name: toAscii(bundle.powers.get(p.id)?.name ?? titleCase(p.id)),
+      name: toAscii(powerName(bundle, p.id)),
       amount: p.amount,
       kind: bundle.powers.get(p.id)?.kind ?? "buff",
     }));
@@ -715,7 +741,7 @@ function potionSlotView(bundle: ContentBundle, id: string): { name: string; lett
 function buildHeader(g: GameState, bundle: ContentBundle): HeaderView {
   const run = g.run;
   return {
-    name: bundle.characters.get(run.character)?.name ?? titleCase(run.character),
+    name: characterName(bundle, run.character),
     accent: CHARACTER_COLORS[run.character] ?? "#54689a",
     hp: run.hp,
     maxHp: run.maxHp,
@@ -748,7 +774,7 @@ export function menuSettingsIdx(hasContinue: boolean): number {
 function updateNoticeText(update: { behind: number } | null): string | null {
   if (update === null || update.behind <= 0) return null;
   const n = update.behind;
-  return `The Spire has shifted: ${n} commit${n === 1 ? "" : "s"} ahead. Run: slay --update`;
+  return `尖塔已更新: 领先 ${n} 个提交。运行 slay --update`;
 }
 
 function buildMenu(ui: UiState, bundle: ContentBundle, focusI: number | null): MenuView {
@@ -779,7 +805,7 @@ function buildNeow(room: Extract<RoomState, { kind: "neow" }>, page: number, foc
   }));
   return {
     kind: "neow",
-    title: "NEOW'S BLESSING - choose one",
+    title: "涅奥的祝福 - 选择一项",
     intro: [],
     list: makeList(items, page, focusI),
   };
@@ -790,7 +816,7 @@ function buildMap(g: GameState, ui: UiState, bundle: ContentBundle): MapView {
   const picksRaw = legalMapPicks(g.run);
   const pos = g.run.position;
   const act4 = map?.act === 4;
-  const bossName = map ? (bundle.monsters.get(map.bossId)?.name ?? titleCase(map.bossId)) : "?";
+  const bossName = map ? monsterName(bundle, map.bossId) : "?";
   const picks = picksRaw.map((p, i) => {
     const node = map?.rows[p.y]?.[p.x];
     return { x: p.x, y: p.y, key: keyFor(i) ?? "?", glyph: node ? mapGlyph(node.kind) : "B", burning: node?.burningElite === true };
@@ -858,7 +884,7 @@ function buildCombat(g: GameState, ui: UiState, bundle: ContentBundle, screenFoc
       key: gone ? null : (keyFor(targetNo++) ?? null),
       slot: idx,
       id: m.id,
-      name: toAscii(bundle.monsters.get(m.id)?.name ?? titleCase(m.id)),
+      name: toAscii(monsterName(bundle, m.id)),
       hp: m.hp,
       maxHp: m.maxHp,
       block: m.block,
@@ -900,7 +926,7 @@ function buildCombat(g: GameState, ui: UiState, bundle: ContentBundle, screenFoc
     const def = bundle.cards.get(card.defId);
     return {
       key: keyFor(i),
-      name: toAscii((def?.name ?? titleCase(card.defId)) + (card.upgrades > 0 ? "+" : "")),
+      name: toAscii(cardName(bundle, card.defId, card.upgrades)),
       cost: instCostLabel(card),
       type: def?.type ?? "?",
       rarity: def?.rarity ?? "?",
@@ -947,13 +973,13 @@ function buildCombat(g: GameState, ui: UiState, bundle: ContentBundle, screenFoc
     threat: { incoming: blindIntents ? null : incomingDamage(intents, c.monsters), block: p.block },
     you: {
       id: g.run.character,
-      name: toAscii(bundle.characters.get(g.run.character)?.name ?? titleCase(g.run.character)),
+      name: toAscii(characterName(bundle, g.run.character)),
       hp: g.run.hp,
       maxHp: g.run.maxHp,
       block: p.block,
       energy: p.energy,
       energyMax: p.energyPerTurn,
-      stance: p.stance !== "NEUTRAL" ? toAscii((bundle.stances.get(p.stance)?.name ?? titleCase(p.stance)).toUpperCase()) : null,
+      stance: p.stance !== "NEUTRAL" ? toAscii(stanceName(bundle, p.stance)) : null,
       stanceColor: p.stance !== "NEUTRAL" ? stanceColor(p.stance) : null,
       mantra: p.mantra > 0 ? p.mantra : null,
       powers: powerChips(bundle, p.powers),
@@ -995,12 +1021,12 @@ function buildRewards(g: GameState, room: Extract<RoomState, { kind: "rewards" }
       label: rewardLabel(e, bundle),
       sub: isCard && !e.taken ? firstRulesLine(e.id, e.upgraded ? 1 : 0) : null,
       enabled: blocked === null,
-      note: e.taken ? "taken" : (blocked ?? rewardAdvisory(e, g.run)),
+      note: e.taken ? "已拾取" : (blocked ?? rewardAdvisory(e, g.run)),
       action: cmd({ cmd: "takeReward", i }),
     };
   });
   items.push({
-    label: room.source === "boss" ? "Continue to the next act" : "Continue",
+    label: room.source === "boss" ? "进入下一幕" : "继续",
     action: cmd({ cmd: "skipRewards" }),
   });
 
@@ -1020,13 +1046,13 @@ function buildRewards(g: GameState, room: Extract<RoomState, { kind: "rewards" }
               ? potionText(e.id, sacredBark(g)) || null
               : null,
         enabled: blocked === null,
-        note: e.taken ? "taken" : blocked !== null ? toAscii(blocked) : rewardAdvisory(e, g.run),
+        note: e.taken ? "已拾取" : blocked !== null ? toAscii(blocked) : rewardAdvisory(e, g.run),
       };
     }
     return {
       type: "group" as const,
       kind: row.kind,
-      title: row.kind === "card" ? "Choose one card:" : "Choose one boss relic:",
+      title: row.kind === "card" ? "选择一张牌:" : "选择一件首领遗物:",
       items: row.items.map(({ idx, entry }) => {
         const blocked = rewardBlocked(entry, g.run);
         const up = entry.kind === "card" && entry.upgraded ? 1 : 0;
@@ -1046,7 +1072,7 @@ function buildRewards(g: GameState, room: Extract<RoomState, { kind: "rewards" }
                 ? [relicText(entry.id)].filter((l) => l.length > 0)
                 : [],
           enabled: blocked === null,
-          note: entry.taken ? "taken" : blocked !== null ? toAscii(blocked) : null,
+          note: entry.taken ? "已拾取" : blocked !== null ? toAscii(blocked) : null,
         };
       }),
     };
@@ -1055,7 +1081,7 @@ function buildRewards(g: GameState, room: Extract<RoomState, { kind: "rewards" }
   return {
     kind: "rewards",
     // the game says enemy, not monster
-    title: `SPOILS OF BATTLE - ${room.source === "monster" ? "enemy" : room.source}`,
+    title: `战利品 - ${room.source === "monster" ? "敌人" : room.source === "elite" ? "精英" : room.source === "boss" ? "首领" : room.source}`,
     rows,
     continueI: room.entries.length,
     list: makeList(items, page, focusI),
@@ -1072,15 +1098,15 @@ function buildShop(g: GameState, room: Extract<RoomState, { kind: "shop" }>, pag
   shop.cards.forEach((slot, idx) => {
     const def = bundle.cards.get(slot.id);
     items.push({
-      label: `Card   ${def?.name ?? titleCase(slot.id)} (${def ? masterCostLabel(def.cost) : "?"})  ${slot.price}G`,
+      label: `卡牌   ${cardName(bundle, slot.id)} (${def ? masterCostLabel(def.cost) : "?"})  ${slot.price} 金`,
       sub: null,
       enabled: !slot.sold,
-      note: slot.sold ? "sold" : gold < slot.price ? `need ${slot.price}G` : null,
+      note: slot.sold ? "已售出" : gold < slot.price ? `需要 ${slot.price} 金` : null,
       action: cmd({ cmd: "shopBuy", kind: "card", idx }),
     });
     cards.push({
       i: items.length - 1,
-      name: toAscii(def?.name ?? titleCase(slot.id)),
+      name: toAscii(cardName(bundle, slot.id)),
       cost: def ? masterCostLabel(def.cost) : "?",
       cardType: def?.type ?? "?",
       rules: cardRulesText(slot.id, 0)
@@ -1094,15 +1120,15 @@ function buildShop(g: GameState, room: Extract<RoomState, { kind: "shop" }>, pag
   });
   shop.relics.forEach((slot, idx) => {
     items.push({
-      label: `Relic  ${relicName(bundle, slot.id)} (${slot.tier})  ${slot.price}G`,
+      label: `遗物  ${relicName(bundle, slot.id)} (${RARITY_ZH[slot.tier] ?? slot.tier})  ${slot.price} 金`,
       enabled: !slot.sold,
-      note: slot.sold ? "sold" : gold < slot.price ? `need ${slot.price}G` : null,
+      note: slot.sold ? "已售出" : gold < slot.price ? `需要 ${slot.price} 金` : null,
       action: cmd({ cmd: "shopBuy", kind: "relic", idx }),
     });
     relics.push({
       i: items.length - 1,
       name: toAscii(relicName(bundle, slot.id)),
-      tier: slot.tier,
+      tier: RARITY_ZH[slot.tier] ?? slot.tier,
       price: slot.price,
       sold: slot.sold,
       affordable: gold >= slot.price,
@@ -1111,15 +1137,15 @@ function buildShop(g: GameState, room: Extract<RoomState, { kind: "shop" }>, pag
   });
   shop.potions.forEach((slot, idx) => {
     items.push({
-      label: `Potion ${potionName(bundle, slot.id)}  ${slot.price}G`,
+      label: `药水 ${potionName(bundle, slot.id)}  ${slot.price} 金`,
       enabled: !slot.sold,
-      note: slot.sold ? "sold" : gold < slot.price ? `need ${slot.price}G` : null,
+      note: slot.sold ? "已售出" : gold < slot.price ? `需要 ${slot.price} 金` : null,
       action: cmd({ cmd: "shopBuy", kind: "potion", idx }),
     });
     potions.push({
       i: items.length - 1,
       name: toAscii(potionName(bundle, slot.id)),
-      tier: bundle.potions.get(slot.id)?.rarity ?? "?",
+      tier: RARITY_ZH[bundle.potions.get(slot.id)?.rarity ?? ""] ?? "?",
       price: slot.price,
       sold: slot.sold,
       affordable: gold >= slot.price,
@@ -1127,13 +1153,13 @@ function buildShop(g: GameState, room: Extract<RoomState, { kind: "shop" }>, pag
     });
   });
   items.push({
-    label: `Remove a card from your deck  ${shop.removalCost}G`,
+    label: `从牌组中移除一张牌  ${shop.removalCost} 金`,
     enabled: !shop.removalUsed,
-    note: shop.removalUsed ? "used" : gold < shop.removalCost ? `need ${shop.removalCost}G` : null,
+    note: shop.removalUsed ? "已使用" : gold < shop.removalCost ? `需要 ${shop.removalCost} 金` : null,
     action:
       gold >= shop.removalCost
         ? uiAct({ type: "openOverlay", overlay: { kind: "deck", mode: "remove", page: 0 } })
-        : uiAct({ type: "toast", text: "Not enough gold for a removal" }),
+        : uiAct({ type: "toast", text: "金币不足，无法移除卡牌" }),
   });
   const removal = {
     i: items.length - 1,
@@ -1141,10 +1167,10 @@ function buildShop(g: GameState, room: Extract<RoomState, { kind: "shop" }>, pag
     used: shop.removalUsed,
     affordable: gold >= shop.removalCost,
   };
-  items.push({ label: "Leave the shop", action: cmd({ cmd: "proceed" }) });
+  items.push({ label: "离开商店", action: cmd({ cmd: "proceed" }) });
   return {
     kind: "shop",
-    title: `THE MERCHANT - you have ${gold}G`,
+    title: `商人 - 你有 ${gold} 金`,
     gold,
     cards,
     relics,
@@ -1160,7 +1186,7 @@ function buildRest(g: GameState, room: Extract<RoomState, { kind: "rest" }>, pag
   const intro: string[] = [];
   if (room.used) {
     intro.push("You have already used this rest site.");
-    items.push({ label: "Continue", action: cmd({ cmd: "proceed" }) });
+    items.push({ label: "继续", action: cmd({ cmd: "proceed" }) });
   } else {
     const heal = restHealPreview(g.run);
     const smithable = smithableDeckIndices(g.run, bundle);
@@ -1171,56 +1197,56 @@ function buildRest(g: GameState, room: Extract<RoomState, { kind: "rest" }>, pag
     const has = (id: string): boolean => g.run.relics.some((r) => r.defId === id);
     if (!has("COFFEE_DRIPPER")) {
       items.push({
-        label: "Rest",
-        sub: `Heal ${heal} HP`,
+        label: "休整",
+        sub: `回复 ${heal} 生命`,
         action: cmd({ cmd: "restOption", kind: "rest" }),
       });
     }
     if (!has("FUSION_HAMMER")) {
       items.push({
-        label: "Smith",
-        sub: "Upgrade a card",
+        label: "锻造",
+        sub: "升级一张牌",
         enabled: smithable.length > 0,
-        note: smithable.length === 0 ? "nothing to upgrade" : null,
+        note: smithable.length === 0 ? "没有可升级的牌" : null,
         action: uiAct({ type: "openOverlay", overlay: { kind: "deck", mode: "smith", page: 0 } }),
       });
     }
     if (canRecall(g.run, room.used)) {
       items.push({
-        label: "Recall",
-        sub: "Take the Ruby Key",
+        label: "追忆",
+        sub: "取走红宝石钥匙",
         action: cmd({ cmd: "restOption", kind: "recall" }),
       });
     }
     const lifts = g.run.relics.find((r) => r.defId === "GIRYA")?.counter ?? 0;
     if (has("GIRYA")) {
       items.push({
-        label: "Lift",
-        sub: "Gain 1 Strength",
+        label: "举重",
+        sub: "获得 1 点力量",
         enabled: lifts < 3,
-        note: lifts >= 3 ? "no lifts left" : null,
+        note: lifts >= 3 ? "已经举不动了" : null,
         action: cmd({ cmd: "restOption", kind: "lift" }),
       });
     }
     if (has("PEACE_PIPE")) {
       items.push({
-        label: "Toke",
-        sub: "Remove a card",
+        label: "吸烟",
+        sub: "移除一张牌",
         enabled: g.run.deck.length > 0,
-        note: g.run.deck.length === 0 ? "deck is empty" : null,
+        note: g.run.deck.length === 0 ? "牌组是空的" : null,
         action: cmd({ cmd: "restOption", kind: "toke" }),
       });
     }
     if (has("SHOVEL")) {
       items.push({
-        label: "Dig",
-        sub: "Obtain a relic",
+        label: "挖掘",
+        sub: "获得一件遗物",
         action: cmd({ cmd: "restOption", kind: "dig" }),
       });
     }
-    items.push({ label: "Leave", action: cmd({ cmd: "proceed" }) });
+    items.push({ label: "离开", action: cmd({ cmd: "proceed" }) });
   }
-  return { kind: "rest", title: "REST SITE", intro, list: makeList(items, page, focusI) };
+  return { kind: "rest", title: "休整处", intro, list: makeList(items, page, focusI) };
 }
 
 function buildTreasure(
@@ -1237,21 +1263,21 @@ function buildTreasure(
   // the real game reveals on opening, one click later; the information is the
   // same, and choosing the key blind was worse.
   const relic = chest.opened ? null : toAscii(relicName(bundle, peekRelicFromPool(g.run, chest.relicTier)));
-  const intro = [chest.opened ? (ui.lastLoot ?? "Chest opened.") : `Inside: ${relic}`];
+  const intro = [chest.opened ? (ui.lastLoot ?? "宝箱已打开。") : `里面装着: ${relic}`];
   const items: RawItem[] = [];
   if (!chest.opened) {
-    items.push({ label: "Open the chest", action: cmd({ cmd: "openChest" }) });
+    items.push({ label: "打开宝箱", action: cmd({ cmd: "openChest" }) });
     if (chest.sapphireKeyAvailable) {
       items.push({
-        label: "Take the Sapphire Key",
-        sub: `Forfeits ${relic}`,
+        label: "取走蓝宝石钥匙",
+        sub: `放弃 ${relic}`,
         action: cmd({ cmd: "takeSapphireKey" }),
       });
     }
   } else {
-    items.push({ label: "Continue", action: cmd({ cmd: "proceed" }) });
+    items.push({ label: "继续", action: cmd({ cmd: "proceed" }) });
   }
-  return { kind: "treasure", title: chestTitle(chest.size).toUpperCase(), intro: intro.map(toAscii), list: makeList(items, page, focusI) };
+  return { kind: "treasure", title: chestTitle(chest.size), intro: intro.map(toAscii), list: makeList(items, page, focusI) };
 }
 
 function buildEvent(g: GameState, room: Extract<RoomState, { kind: "event" }>, page: number, focusI: number | null, bundle: ContentBundle): SimpleListScreen {
@@ -1261,29 +1287,29 @@ function buildEvent(g: GameState, room: Extract<RoomState, { kind: "event" }>, p
     return {
       kind: "event",
       title: toAscii(title),
-      intro: ["The passage is empty. Nothing stirs."],
-      list: makeList([{ label: "Leave", action: cmd({ cmd: "eventOption", i: 0 }) }], 0),
+      intro: ["走廊空无一物，没有任何动静。"],
+      list: makeList([{ label: "离开", action: cmd({ cmd: "eventOption", i: 0 }) }], 0),
     };
   }
   const items: RawItem[] = view.options.map((opt, i) => ({
-    label: opt.label,
+    label: toAscii(zhEventText(opt.label)),
     enabled: opt.enabled,
-    note: opt.enabled ? null : "unavailable",
+    note: opt.enabled ? null : "不可用",
     action: cmd({ cmd: "eventOption", i }),
   }));
   return {
     kind: "event",
     title: toAscii(title),
-    intro: [toAscii(view.summary)],
+    intro: [toAscii(zhEventText(view.summary))],
     list: makeList(items, page, focusI),
   };
 }
 
 function buildGameOver(g: GameState, room: Extract<RoomState, { kind: "gameOver" }>, page: number, focusI: number | null, bundle: ContentBundle): GameOverView {
-  const name = bundle.characters.get(g.run.character)?.name ?? titleCase(g.run.character);
+  const name = characterName(bundle, g.run.character);
   const items: RawItem[] = [
-    { label: "Climb again", sub: "Same hero, next seed", action: uiAct({ type: "rerun" }) },
-    { label: "Back to the menu", action: uiAct({ type: "backToMenu" }) },
+    { label: "再次攀登", sub: "同样的英雄，下一个种子", action: uiAct({ type: "rerun" }) },
+    { label: "返回主菜单", action: uiAct({ type: "backToMenu" }) },
   ];
   return {
     kind: "gameOver",
@@ -1291,9 +1317,9 @@ function buildGameOver(g: GameState, room: Extract<RoomState, { kind: "gameOver"
     victory: room.victory,
     subtitle: toAscii(gameOverSubtitle(room.victory, g.run.act)),
     stats: [
-      toAscii(`${name} - Ascension ${g.run.ascension}`),
-      toAscii(`Floor ${g.run.floor} - Act ${g.run.act}`),
-      toAscii(`seed ${g.seed}`),
+      toAscii(`${name} - 进阶 ${g.run.ascension}`),
+      toAscii(`第 ${g.run.floor} 层 - 第 ${g.run.act} 幕`),
+      toAscii(`种子 ${g.seed}`),
     ],
     list: makeList(items, page, focusI),
   };
@@ -1311,8 +1337,8 @@ function buildChoiceOverlay(g: GameState, pending: PendingChoice, ui: UiState, f
       ? describeChoiceReason(req.reason)
       : req.kind === "option"
         ? req.reason
-        : "Choose cards to discard";
-  const constraint = req.kind === "scry" ? "any number" : min === max ? `exactly ${min}` : `${min}-${max}`;
+        : "选择要弃掉的牌";
+  const constraint = req.kind === "scry" ? "任意张" : min === max ? `恰好 ${min} 张` : `${min}-${max} 张`;
   const single = req.kind === "option" || (min === 1 && max === 1);
 
   let raw: RawItem[];
@@ -1352,8 +1378,8 @@ function buildChoiceOverlay(g: GameState, pending: PendingChoice, ui: UiState, f
 }
 
 function pileTitle(pile: PileName, count: number): string {
-  const note = pile === "draw" ? " (order hidden - sorted)" : "";
-  return `${titleCase(pile)} pile - ${count} card${count === 1 ? "" : "s"}${note}`;
+  const note = pile === "draw" ? "（顺序隐藏 - 已排序）" : "";
+  return `${pileName(pile)} - ${count} 张牌${note}`;
 }
 
 /** Cards of a combat pile in DISPLAY order (draw pile sorted by name: its
@@ -1458,7 +1484,7 @@ function inspectables(g: GameState, source: InspectSource, bundle: ContentBundle
       if (room?.kind !== "rewards") return [];
       return room.entries.flatMap((e, at) => {
         // same note the row shows, so the refusal reads the same either way
-        const blocked = e.taken ? "taken" : rewardBlocked(e, g.run);
+        const blocked = e.taken ? "已拾取" : rewardBlocked(e, g.run);
         const enter = enterOr(blocked, cmd({ cmd: "takeReward", i: at }));
         if (e.kind === "card") {
           const up = e.upgraded ? 1 : 0;
@@ -1476,7 +1502,7 @@ function inspectables(g: GameState, source: InspectSource, bundle: ContentBundle
       // the same order buildShop pushes them, so `at` IS the list index
       const out: InspectRef[] = [];
       const buy = (kind: "card" | "relic" | "potion", idx: number, sold: boolean): KeyAction =>
-        enterOr(sold ? "sold" : null, cmd({ cmd: "shopBuy", kind, idx }));
+        enterOr(sold ? "已售出" : null, cmd({ cmd: "shopBuy", kind, idx }));
       shop.cards.forEach((slot, idx) => {
         out.push({ ...masterCard(bundle, slot.id, 0, out.length), enter: buy("card", idx, slot.sold) });
       });
@@ -1527,11 +1553,11 @@ function describeInspect(
     const def = bundle.relics.get(ref.defId);
     return {
       ...common,
-      chip: "RELIC",
+      chip: "遗物",
       name: toAscii(relicName(bundle, ref.defId)),
       cost: null,
       color: TIP_COLOR.relic,
-      type: `Relic - ${def?.tier ?? "?"}`,
+      type: `遗物 - ${RARITY_ZH[def?.tier ?? ""] ?? "?"}`,
       targeted: false,
       rules: relicLines(ref.defId),
       keywords: relicGlossary(ref.defId),
@@ -1543,11 +1569,11 @@ function describeInspect(
     const doubled = sacredBark(g);
     return {
       ...common,
-      chip: "POTION",
+      chip: "药水",
       name: toAscii(potionName(bundle, ref.defId)),
       cost: null,
       color: TIP_COLOR.potion,
-      type: `Potion - ${def?.rarity ?? "?"}`,
+      type: `药水 - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
       targeted: def?.targeted ?? false,
       rules: potionLines(ref.defId, doubled),
       keywords: potionGlossary(ref.defId, doubled),
@@ -1563,11 +1589,11 @@ function describeInspect(
   const altUp = ref.upgrades > 0 ? 0 : 1;
   return {
     ...common,
-    chip: "CARD",
+    chip: "卡牌",
     name: toAscii(cardName(bundle, ref.defId, ref.upgrades)),
     cost: ref.cost,
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
-    type: `${titleCase(def?.type ?? "?")} - ${def?.rarity ?? "?"}`,
+    type: `${TYPE_ZH[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
     targeted: def?.target === "enemy",
     rules: cardRules(ref.defId, ref.upgrades),
     keywords: cardGlossary(ref.defId, ref.upgrades),
@@ -1601,13 +1627,18 @@ function cardRules(defId: string, upgrades: number): string[] {
 function buildSettingsOverlay(ui: UiState, focusI: number | null): Extract<OverlayView, { kind: "list" }> {
   const items: RawItem[] = [
     {
-      label: `Vim keys  ${ui.vimKeys ? "[x]" : "[ ]"}`,
-      sub: "hjkl move the cursor; the log moves to [L]",
+      label: `vim 键位  ${ui.vimKeys ? "[x]" : "[ ]"}`,
+      sub: "hjkl 移动光标；日志改到 [L]",
       action: uiAct({ type: "toggleVimKeys" }),
+    },
+    {
+      label: `主题  ${ui.theme === "light" ? "浅色" : "深色"}`,
+      sub: "浅色是白底深字，适合浏览器；深色是终端默认的黑底",
+      action: uiAct({ type: "toggleTheme" }),
     },
   ];
   // the cursor starts on the first row so Enter toggles straight away
-  return { kind: "list", id: "settings", title: "SETTINGS", list: makeList(items, 0, focusI ?? 0) };
+  return { kind: "list", id: "settings", title: "设置", list: makeList(items, 0, focusI ?? 0) };
 }
 
 /** Focus + tooltip for the settings overlay, without a GameState (overlayFocus
@@ -1635,7 +1666,7 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
       const shown = ui.log.slice(-100);
       return {
         kind: "log",
-        title: `Combat log - ${ui.log.length} entr${ui.log.length === 1 ? "y" : "ies"}`,
+        title: `战斗日志 - ${ui.log.length} 条`,
         lines: shown.map((l) => toAscii(l.text)),
         // everything above this belongs to an earlier fight (rendered dim)
         currentFrom: Math.max(0, currentEraStart(ui) - (ui.log.length - shown.length)),
@@ -1646,10 +1677,10 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
       const shopRoom = g.run.room?.kind === "shop" ? g.run.room : null;
       const title =
         top.mode === "view"
-          ? `Deck - ${deck.length} card${deck.length === 1 ? "" : "s"}`
+          ? `牌组 - ${deck.length} 张`
           : top.mode === "smith"
-            ? "UPGRADE A CARD"
-            : `REMOVE A CARD (${shopRoom?.shop.removalCost ?? "?"} G)`;
+            ? "升级一张牌"
+            : `移除一张牌 (${shopRoom?.shop.removalCost ?? "?"} 金)`;
       const items: RawItem[] = deck.map((mc, deckIdx) => {
         const def = bundle.cards.get(mc.defId);
         const smithOk = top.mode !== "smith" || canSmithMaster(bundle, mc);
@@ -1661,10 +1692,10 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
         return {
           // the bottle tag is the only place a bottled card announces itself
           label:
-            `${cardName(bundle, mc.defId, mc.upgrades)} (${def ? masterCostLabel(masterCardCost(def, mc.upgrades)) : "?"}) [${def?.type ?? "?"}]` +
-            (mc.bottled ? " [bottled]" : ""),
+            `${cardName(bundle, mc.defId, mc.upgrades)} (${def ? masterCostLabel(masterCardCost(def, mc.upgrades)) : "?"}) [${TYPE_ZH[def?.type ?? ""] ?? "?"}]` +
+            (mc.bottled ? " [已装瓶]" : ""),
           enabled: smithOk && removeOk,
-          note: !smithOk ? "can't upgrade" : !removeOk ? "bottled" : null,
+          note: !smithOk ? "无法升级" : !removeOk ? "已装瓶" : null,
           action:
             top.mode === "smith"
               ? cmd({ cmd: "restOption", kind: "smith", deckIdx })
@@ -1690,7 +1721,7 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
         action: null,
       }));
       if (items.length === 0) items.push({ label: "(none)", enabled: false, action: null });
-      return { kind: "list", id: "relics", title: `Relics - ${g.run.relics.length}`, list: makeList(items, top.page, focusI) };
+      return { kind: "list", id: "relics", title: `遗物 - ${g.run.relics.length}`, list: makeList(items, top.page, focusI) };
     }
     case "pile": {
       const c = g.combat;
@@ -1699,7 +1730,7 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
         const card = c?.cards[iid];
         const def = card ? bundle.cards.get(card.defId) : undefined;
         return {
-          name: card ? (def?.name ?? card.defId) + (card.upgrades > 0 ? "+" : "") : `#${iid}`,
+          name: card ? cardName(bundle, card.defId, card.upgrades) : `#${iid}`,
           cost: card ? instCostLabel(card) : "?",
           type: def?.type ?? "?",
         };
@@ -1723,7 +1754,7 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
       return {
         kind: "list",
         id: "potions",
-        title: `Potions - ${g.run.potions.filter((p) => p !== null).length}/${g.run.potions.length}`,
+        title: `药水 - ${g.run.potions.filter((p) => p !== null).length}/${g.run.potions.length}`,
         list: makeList(items, 0, focusI),
       };
     }
@@ -1737,7 +1768,7 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
         targeted: def?.targeted ?? false,
         text: id ? toAscii(potionText(id, sacredBark(g))) || null : null,
         // Smoke Bomb outside a non-boss fight is refused rather than burned
-        blocked: def?.canUse && !def.canUse({ run: g.run, combat: g.combat }) ? "cannot be used here" : null,
+        blocked: def?.canUse && !def.canUse({ run: g.run, combat: g.combat }) ? "此处无法使用" : null,
       };
     }
     case "inspect": {
@@ -1751,7 +1782,7 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
         return {
           kind: "inspect",
           source: top.source,
-          chip: "CARD",
+          chip: "卡牌",
           name: "(nothing here)",
           cost: null,
           color: TIP_COLOR.card,
@@ -1779,10 +1810,10 @@ function buildTargeting(g: GameState, ui: UiState, bundle: ContentBundle): Targe
   if (t.kind === "card") {
     const iid = g.combat.player.piles.hand[t.handIdx];
     const card = iid !== undefined ? g.combat.cards[iid] : undefined;
-    what = card ? cardName(bundle, card.defId, card.upgrades) : "the card";
+    what = card ? cardName(bundle, card.defId, card.upgrades) : "这张牌";
   } else {
     const id = g.run.potions[t.slot];
-    what = id ? potionName(bundle, id) : "the potion";
+    what = id ? potionName(bundle, id) : "这瓶药水";
   }
   let no = 0;
   // the card is aimed but not yet committed: price every candidate, so Vulnerable
@@ -1798,7 +1829,7 @@ function buildTargeting(g: GameState, ui: UiState, bundle: ContentBundle): Targe
     .filter(({ m }) => !m.isDead && !m.isEscaped)
     .map(({ m, idx }) => ({
       key: keyFor(no++) ?? "?",
-      name: toAscii(bundle.monsters.get(m.id)?.name ?? titleCase(m.id)),
+      name: toAscii(monsterName(bundle, m.id)),
       damage: damageAt(idx),
       action:
         t.kind === "card"
@@ -1807,7 +1838,7 @@ function buildTargeting(g: GameState, ui: UiState, bundle: ContentBundle): Targe
     }));
   const raw = ui.focus && ui.focus.scope === "targeting" ? ui.focus.idx : 0;
   const focusIdx = targets.length > 0 ? Math.max(0, Math.min(raw, targets.length - 1)) : 0;
-  return { prompt: toAscii(`Choose a target for ${what}`), targets, focusIdx };
+  return { prompt: toAscii(`为 ${what} 选择目标`), targets, focusIdx };
 }
 
 // --- focus + tooltip -------------------------------------------------------------
@@ -1830,6 +1861,14 @@ const TIP_COLOR = {
 
 const TIP_KEYWORDS = new Set(["exhaust", "ethereal", "innate", "retain", "selfRetain"]);
 
+const KEYWORD_ZH: Readonly<Record<string, string>> = {
+  exhaust: "消耗",
+  ethereal: "虚无",
+  innate: "固有",
+  retain: "保留",
+  selfRetain: "保留",
+};
+
 function tipCard(bundle: ContentBundle, defId: string, upgrades: number, costLabel: string, metaExtra = ""): TooltipView {
   const def = bundle.cards.get(defId);
   const lines = cardRulesText(defId, upgrades)
@@ -1837,16 +1876,16 @@ function tipCard(bundle: ContentBundle, defId: string, upgrades: number, costLab
     .filter((l) => l.trim().length > 0);
   const kws = (upgrades > 0 && def?.upgradeKeywords ? def.upgradeKeywords : (def?.keywords ?? []))
     .filter((k) => TIP_KEYWORDS.has(k))
-    .map((k) => (k === "selfRetain" ? "Retain" : titleCase(k)));
+    .map((k) => KEYWORD_ZH[k] ?? titleCase(k));
   const joined = lines.join(" ").toLowerCase();
   const missing = kws.filter((k) => !joined.includes(k.toLowerCase()));
   if (missing.length > 0) lines.push(missing.map((k) => `${k}.`).join(" "));
   return {
-    chip: "CARD",
+    chip: "卡牌",
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
     name: toAscii(`${cardName(bundle, defId, upgrades)} (${costLabel})`),
     meta: toAscii(
-      `${titleCase(def?.type ?? "?")} - ${def?.rarity ?? "?"}${def?.target === "enemy" ? " - targets an enemy" : ""}${metaExtra}`,
+      `${TYPE_ZH[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}${def?.target === "enemy" ? " - 以敌人为目标" : ""}${metaExtra}`,
     ),
     lines: lines.map(toAscii),
   };
@@ -1855,10 +1894,10 @@ function tipCard(bundle: ContentBundle, defId: string, upgrades: number, costLab
 function tipRelic(bundle: ContentBundle, defId: string, metaExtra = ""): TooltipView {
   const tier = bundle.relics.get(defId)?.tier ?? "?";
   return {
-    chip: "RELIC",
+    chip: "遗物",
     color: TIP_COLOR.relic,
     name: toAscii(relicName(bundle, defId)),
-    meta: toAscii(`Relic - ${tier}${metaExtra}`),
+    meta: toAscii(`遗物 - ${RARITY_ZH[tier] ?? tier}${metaExtra}`),
     lines: relicLines(defId),
   };
 }
@@ -1866,74 +1905,81 @@ function tipRelic(bundle: ContentBundle, defId: string, metaExtra = ""): Tooltip
 function tipPotion(bundle: ContentBundle, defId: string, doubled: boolean, metaExtra = ""): TooltipView {
   const def = bundle.potions.get(defId);
   return {
-    chip: "POTION",
+    chip: "药水",
     color: TIP_COLOR.potion,
     name: toAscii(potionName(bundle, defId)),
-    meta: toAscii(`Potion - ${def?.rarity ?? "?"}${def?.targeted ? " - throws at a target" : ""}${metaExtra}`),
+    meta: toAscii(`药水 - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}${def?.targeted ? " - 向目标投掷" : ""}${metaExtra}`),
     lines: potionLines(defId, doubled),
   };
 }
 
 const INTENT_SENTENCES: Record<string, string> = {
-  buff: "intends to buff itself",
-  debuff: "intends to debuff you",
-  strongDebuff: "intends to debuff you hard",
-  sleep: "is sleeping",
-  stun: "is stunned",
-  escape: "intends to flee",
-  magic: "is casting something",
-  unknown: "intent unknown",
-  defend: "intends to defend",
-  defendBuff: "intends to defend and buff",
-  defendDebuff: "intends to defend and debuff you",
+  buff: "意图增益自身",
+  debuff: "意图削弱你",
+  strongDebuff: "意图强力削弱你",
+  sleep: "正在沉睡",
+  stun: "处于眩晕",
+  escape: "意图逃跑",
+  magic: "正在施法",
+  unknown: "意图未知",
+  defend: "意图防御",
+  defendBuff: "意图防御并增益",
+  defendDebuff: "意图防御并削弱你",
 };
 
-/** "a", "a and b", "a, b and c" */
+/** "a", "a、b", "a、b 和 c" */
 function listWords(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]!}`;
+  return `${items.slice(0, -1).join("、")} 和 ${items[items.length - 1]!}`;
+}
+
+const PILE_ZH: Record<string, string> = {
+  hand: "手牌",
+  draw: "抽牌",
+  discard: "弃牌",
+  exhaust: "消耗",
+};
+
+function pileName(pile: string): string {
+  return PILE_ZH[pile] ?? pile;
 }
 
 /** Full sentences for the INFO panel: everything the move is about to do. */
 function intentSentence(bundle: ContentBundle, monsterId: string, info: IntentInfo | null): string {
-  if (!info) return "Intent unknown.";
+  if (!info) return "意图未知。";
   const move = prettyMove(monsterId, info.moveId);
   const clauses: string[] = [];
   if (info.damage !== null) {
-    clauses.push(
-      info.hits > 1
-        ? `attack for ${info.damage} x ${info.hits} (${info.damage * info.hits} in total)`
-        : `attack for ${info.damage}`,
-    );
+    const total = info.damage * info.hits;
+    clauses.push(info.hits > 1 ? `攻击 ${info.damage} 点 ${info.hits} 次（合计 ${total}）` : `攻击 ${info.damage} 点`);
   }
   // Group by what happens to whom and share the verb, so a triple debuff reads
   // as one clause and Block joins whatever else the move gains.
-  const named = (p: IntentPower): string =>
-    `${Math.abs(p.amount)} ${bundle.powers.get(p.powerId)?.name ?? titleCase(p.powerId)}`;
+  const named = (p: IntentPower): string => `${Math.abs(p.amount)} 层${powerName(bundle, p.powerId)}`;
   const bucket = (pred: (p: IntentPower) => boolean): string[] => info.powers.filter(pred).map(named);
   const apply = bucket((p) => p.target === "you" && p.amount > 0);
   const drain = bucket((p) => p.target === "you" && p.amount < 0);
-  const gain = [...(info.block > 0 ? [`${info.block} Block`] : []), ...bucket((p) => p.target === "self" && p.amount > 0)];
+  const gain = [...(info.block > 0 ? [`${info.block} 点格挡`] : []), ...bucket((p) => p.target === "self" && p.amount > 0)];
   const lose = bucket((p) => p.target === "self" && p.amount < 0);
-  const ally = [...(info.allyBlock > 0 ? [`${info.allyBlock} Block`] : []), ...bucket((p) => p.target === "ally")];
-  if (apply.length > 0) clauses.push(`apply ${listWords(apply)} to you`);
-  if (drain.length > 0) clauses.push(`drain ${listWords(drain)} from you`);
-  if (gain.length > 0) clauses.push(`gain ${listWords(gain)}`);
-  if (lose.length > 0) clauses.push(`lose ${listWords(lose)}`);
-  if (ally.length > 0) clauses.push(`give an ally ${listWords(ally)}`);
+  const ally = [...(info.allyBlock > 0 ? [`${info.allyBlock} 点格挡`] : []), ...bucket((p) => p.target === "ally")];
+  if (apply.length > 0) clauses.push(`对你施加 ${listWords(apply)}`);
+  if (drain.length > 0) clauses.push(`从你身上吸取 ${listWords(drain)}`);
+  if (gain.length > 0) clauses.push(`获得 ${listWords(gain)}`);
+  if (lose.length > 0) clauses.push(`失去 ${listWords(lose)}`);
+  if (ally.length > 0) clauses.push(`给予友方 ${listWords(ally)}`);
   for (const c of info.cards) {
-    const name = bundle.cards.get(c.defId)?.name ?? titleCase(c.defId);
-    clauses.push(`put ${c.n} ${name} in your ${c.dest} pile`);
+    const name = cardName(bundle, c.defId);
+    clauses.push(`将 ${c.n} 张${name}放入你的${pileName(c.dest)}堆`);
   }
-  if (info.heal > 0) clauses.push(`heal ${info.heal} HP`);
-  if (info.hpLoss > 0) clauses.push(`take ${info.hpLoss} HP from you`);
+  if (info.heal > 0) clauses.push(`回复 ${info.heal} 点生命`);
+  if (info.hpLoss > 0) clauses.push(`从你身上夺取 ${info.hpLoss} 点生命`);
   if (info.summons.length > 0) {
-    const names = info.summons.map((id) => bundle.monsters.get(id)?.name ?? titleCase(id));
-    clauses.push(`summon ${names.join(" and ")}`);
+    const names = info.summons.map((id) => monsterName(bundle, id));
+    clauses.push(`召唤 ${names.join(" 和 ")}`);
   }
-  if (clauses.length === 0) return `${move}: ${INTENT_SENTENCES[info.kind] ?? titleCase(info.kind)}.`;
+  if (clauses.length === 0) return `${move}：${INTENT_SENTENCES[info.kind] ?? titleCase(info.kind)}。`;
   // a preview that stopped early says so rather than pretending to be the lot
-  return `${move}: intends to ${listWords(clauses)}${info.partial ? ", and more it will not show" : ""}.`;
+  return `${move}：意图${listWords(clauses)}${info.partial ? "，还有它不会展示的后手" : ""}。`;
 }
 
 function tipEnemy(
@@ -1943,38 +1989,38 @@ function tipEnemy(
 ): TooltipView {
   const lines = [intentSentence(bundle, m.id, info)];
   for (const p of m.powers) {
-    const name = bundle.powers.get(p.id)?.name ?? titleCase(p.id);
+    const name = powerName(bundle, p.id);
     const desc = powerText(p.id, p.amount);
-    lines.push(desc.length > 0 ? `${name} ${p.amount}: ${desc}` : `${name} ${p.amount}`);
+    lines.push(desc.length > 0 ? `${name} ${p.amount}：${desc}` : `${name} ${p.amount}`);
   }
   return {
-    chip: "ENEMY",
+    chip: "敌人",
     color: TIP_COLOR.enemy,
-    name: toAscii(bundle.monsters.get(m.id)?.name ?? titleCase(m.id)),
-    meta: toAscii(`HP ${m.hp}/${m.maxHp}${m.block > 0 ? ` - Block ${m.block}` : ""}`),
+    name: toAscii(monsterName(bundle, m.id)),
+    meta: toAscii(`生命 ${m.hp}/${m.maxHp}${m.block > 0 ? ` - 格挡 ${m.block}` : ""}`),
     lines: lines.map(toAscii),
   };
 }
 
 const NODE_INFO: Record<string, [string, string]> = {
-  monster: ["Enemy", "A standard combat. Victory pays gold and offers a card."],
-  elite: ["Elite", "A dangerous fight. Drops a relic on top of the usual spoils."],
-  shop: ["Merchant", "Buy cards, relics and potions, or pay to remove a card."],
-  rest: ["Rest Site", "Rest to heal 30% of max HP, or smith to upgrade a card."],
-  treasure: ["Treasure", "A chest holding a free relic."],
-  unknown: ["Unknown", "Could be an event, a fight, a shop, or treasure."],
-  event: ["Unknown", "Could be an event, a fight, a shop, or treasure."],
-  boss: ["Boss", "The act boss. Beat it to climb higher."],
+  monster: ["敌人", "标准战斗。胜利后获得金币并选择一张卡牌。"],
+  elite: ["精英", "危险的战斗。除常规奖励外还会掉落一个遗物。"],
+  shop: ["商人", "购买卡牌、遗物和药水，或花钱移除一张卡牌。"],
+  rest: ["休息处", "休息回复 30% 最大生命，或锻造升级一张卡牌。"],
+  treasure: ["宝藏", "一个装着免费遗物的宝箱。"],
+  unknown: ["未知", "可能是事件、战斗、商店或宝藏。"],
+  event: ["未知", "可能是事件、战斗、商店或宝藏。"],
+  boss: ["首领", "本幕的首领。击败它才能继续向上。"],
 };
 
 function tipNode(kind: string, burning: boolean, key: string): TooltipView {
   const [name, desc] = NODE_INFO[kind] ?? [titleCase(kind), ""];
   return {
-    chip: "NODE",
+    chip: "节点",
     color: TIP_COLOR.node,
     name,
-    meta: `travel with [${key}]`,
-    lines: [burning ? `${desc} This one burns, and it drops the Emerald Key.` : desc],
+    meta: `按 [${key}] 前往`,
+    lines: [burning ? `${desc} 这个节点正在燃烧，会掉落绿宝石钥匙。` : desc],
   };
 }
 
@@ -1982,7 +2028,7 @@ function tipChoiceItem(list: ListView, idx: number, accent: string): TooltipView
   const item = list.items.find((it) => it.i === idx);
   if (!item) return null;
   return {
-    chip: "CHOICE",
+    chip: "选项",
     color: accent,
     name: item.label,
     meta: item.note !== null ? `(${item.note})` : "",
@@ -2009,7 +2055,7 @@ function menuFocus(ui: UiState, bundle: ContentBundle, screen: MenuView): FocusI
     const ch = screen.characters[idx]!;
     const def = isCharacterId(ch.id) ? bundle.characters.get(ch.id) : undefined;
     const relicId = def?.startingRelic;
-    const lines = [`Starts with ${ch.relic}.`];
+    const lines = [`初始遗物: ${ch.relic}。`];
     if (relicId !== undefined) {
       const t = relicText(relicId);
       if (t.length > 0) lines.push(t);
@@ -2018,10 +2064,10 @@ function menuFocus(ui: UiState, bundle: ContentBundle, screen: MenuView): FocusI
       count,
       idx,
       tooltip: {
-        chip: "HERO",
+        chip: "英雄",
         color: CHARACTER_COLORS[ch.id] ?? "#54689a",
         name: ch.name,
-        meta: `${ch.maxHp} max HP`,
+        meta: `生命上限 ${ch.maxHp}`,
         lines,
       },
     };
@@ -2031,11 +2077,11 @@ function menuFocus(ui: UiState, bundle: ContentBundle, screen: MenuView): FocusI
       count,
       idx,
       tooltip: {
-        chip: "CHOICE",
+        chip: "选项",
         color: CHARACTER_COLORS[ui.character] ?? TIP_COLOR.choice,
-        name: "NEW RUN",
+        name: "开始攀登",
         meta: "",
-        lines: ["Begin a fresh climb with the selected hero, ascension and seed."],
+        lines: ["用选定的英雄、进阶等级和种子开始一次新的攀登。"],
       },
     };
   }
@@ -2044,11 +2090,11 @@ function menuFocus(ui: UiState, bundle: ContentBundle, screen: MenuView): FocusI
       count,
       idx,
       tooltip: {
-        chip: "CHOICE",
+        chip: "选项",
         color: CHARACTER_COLORS[ui.character] ?? TIP_COLOR.choice,
-        name: "SETTINGS",
+        name: "设置",
         meta: "",
-        lines: ["Vim keys, and anything else worth remembering between runs."],
+        lines: ["vim 键位，以及其他值得在局间保留的设置。"],
       },
     };
   }
@@ -2056,9 +2102,9 @@ function menuFocus(ui: UiState, bundle: ContentBundle, screen: MenuView): FocusI
     count,
     idx,
     tooltip: {
-      chip: "CHOICE",
+      chip: "选项",
       color: CHARACTER_COLORS[ui.character] ?? TIP_COLOR.choice,
-      name: "CONTINUE",
+      name: "继续",
       meta: "",
       lines: [screen.continueDesc ?? ""],
     },
@@ -2067,9 +2113,9 @@ function menuFocus(ui: UiState, bundle: ContentBundle, screen: MenuView): FocusI
 
 // phrased the way the game phrases them
 const STANCE_TIPS: Record<string, string> = {
-  CALM: "Serenity. Gain 2 Energy when you exit Calm.",
-  WRATH: "Fury. Deal double damage. Receive double damage.",
-  DIVINITY: "Transcendence. Deal triple damage. Exit Divinity at the end of your turn.",
+  CALM: "平静。退出平静时获得 2 点能量。",
+  WRATH: "愤怒。造成双倍伤害。受到双倍伤害。",
+  DIVINITY: "神格。造成三倍伤害。回合结束时退出神格。",
 };
 
 function combatFocus(g: GameState, ui: UiState, bundle: ContentBundle, accent: string): FocusInfo {
@@ -2132,14 +2178,14 @@ function combatFocus(g: GameState, ui: UiState, bundle: ContentBundle, accent: s
       lines.push(
         orb.id === "DARK"
           ? `Passive: grows each turn. Evoke: deal ${orb.amount} damage.`
-          : `Passive ${val ?? def.passiveBase} - Evoke ${def.evokeBase}${def.usesFocus ? " (Focus applies)" : ""}.`,
+          : `被动 ${val ?? def.passiveBase} - 激发 ${def.evokeBase}${def.usesFocus ? " (受集中影响)" : ""}。`,
       );
     }
     return {
       count,
       idx,
       tooltip: {
-        chip: "ORB",
+        chip: "充能球",
         color: accent,
         name: toAscii(orbName(bundle, orb.id)),
         meta: val !== null ? `value ${val}` : "",
@@ -2152,10 +2198,10 @@ function combatFocus(g: GameState, ui: UiState, bundle: ContentBundle, accent: s
     count,
     idx,
     tooltip: {
-      chip: "STANCE",
+      chip: "姿态",
       color: stanceColor(st),
-      name: toAscii((bundle.stances.get(st)?.name ?? titleCase(st)).toUpperCase()),
-      meta: "stance",
+      name: toAscii(stanceName(bundle, st)),
+      meta: "姿态",
       lines: [STANCE_TIPS[st] ?? ""],
     },
   };
@@ -2290,19 +2336,19 @@ function listScreenFocus(
       return {
         count,
         idx,
-        tooltip: tipCard(bundle, slot.id, 0, def ? masterCostLabel(def.cost) : "?", ` - ${slot.price}G`),
+        tooltip: tipCard(bundle, slot.id, 0, def ? masterCostLabel(def.cost) : "?", ` - ${slot.price} 金`),
         inspect: inShop,
       };
     }
     k -= shop.cards.length;
     if (k < shop.relics.length) {
       const slot = shop.relics[k]!;
-      return { count, idx, tooltip: tipRelic(bundle, slot.id, ` - ${slot.price}G`), inspect: inShop };
+      return { count, idx, tooltip: tipRelic(bundle, slot.id, ` - ${slot.price} 金`), inspect: inShop };
     }
     k -= shop.relics.length;
     if (k < shop.potions.length) {
       const slot = shop.potions[k]!;
-      return { count, idx, tooltip: tipPotion(bundle, slot.id, sacredBark(g), ` - ${slot.price}G`), inspect: inShop };
+      return { count, idx, tooltip: tipPotion(bundle, slot.id, sacredBark(g), ` - ${slot.price} 金`), inspect: inShop };
     }
     return { count, idx, tooltip: tipChoiceItem(screen.list, idx, accent) };
   }
@@ -2351,10 +2397,10 @@ function defaultInspect(g: GameState, mode: ViewMode, top: Overlay | undefined, 
 
 /** The verb Enter carries in the inspector, per collection. */
 const INSPECT_CTA: Partial<Record<InspectSource["of"], string>> = {
-  hand: "play",
-  reward: "take",
-  shop: "buy",
-  potions: "use",
+  hand: "打出",
+  reward: "拿取",
+  shop: "买下",
+  potions: "使用",
 };
 
 function hintFor(
@@ -2366,66 +2412,66 @@ function hintFor(
     vimKeys: boolean;
   },
 ): string {
-  const insp = view.inspect !== null ? "  [i] inspect" : "";
+  const insp = view.inspect !== null ? "  [i] 查看" : "";
   switch (mode) {
     case "menu": {
       const m = view.screen as MenuView;
-      return `[1-4] hero  [a/A] ascension  [s] seed  [n] new run${m.continueDesc ? "  [c] continue" : ""}  [q] quit`;
+      return `[1-4] 角色  [a/A] 进阶  [s] 种子  [n] 新游戏${m.continueDesc ? "  [c] 继续" : ""}  [q] 退出`;
     }
     case "textInput":
-      return "type a seed - [Enter] confirm  [Esc] cancel";
+      return "输入种子 - [Enter] 确认  [Esc] 取消";
     case "targeting":
-      return "[1-9] choose a target  [Esc] cancel";
+      return "[1-9] 选择目标  [Esc] 取消";
     case "choice": {
       const o = view.overlay;
       if (o?.kind !== "choice") return "";
-      const paging = o.list.pages > 1 ? "  [n/p] page" : "";
-      if (o.single) return `[1-9] pick${paging}${insp}${o.canCancel ? "  [Esc] cancel" : ""}`;
-      return `[1-0] toggle  [Enter] confirm${paging}${insp}${o.canCancel ? "  [Esc] cancel" : ""}`;
+      const paging = o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      if (o.single) return `[1-9] 选择${paging}${insp}${o.canCancel ? "  [Esc] 取消" : ""}`;
+      return `[1-0] 切换  [Enter] 确认${paging}${insp}${o.canCancel ? "  [Esc] 取消" : ""}`;
     }
     case "overlay": {
       const o = view.overlay;
       if (!o) return "";
-      if (o.kind === "confirmQuit") return "[y] quit  [n] keep playing";
-      if (o.kind === "potionMenu") return "[Enter/u] use  [d] discard  [Esc] cancel";
+      if (o.kind === "confirmQuit") return "[y] 退出  [n] 继续游戏";
+      if (o.kind === "potionMenu") return "[Enter/u] 使用  [d] 丢弃  [Esc] 取消";
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";
-        return `${cta}[j/k] next/prev  [Esc] close`;
+        return `${cta}[j/k] 下/上  [Esc] 关闭`;
       }
-      if (o.kind === "log") return "[Esc] close";
-      if (o.kind === "map") return "[up/dn] scroll  [Esc/m] close";
-      if (o.kind === "list" && o.id === "settings") return "[1/Enter] toggle  [Esc] close";
-      const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/p] page" : "";
-      if (o.kind === "list" && o.id === "deck") return `[1-0] select${paging}${insp}  [Esc] close`;
-      if (o.kind === "list" && o.id === "potions") return `[1-9] potion${paging}${insp}  [Esc] close`;
-      return `${paging.trim().length > 0 ? paging.trim() + "  " : ""}${insp.trim().length > 0 ? insp.trim() + "  " : ""}[Esc] close`;
+      if (o.kind === "log") return "[Esc] 关闭";
+      if (o.kind === "map") return "[上/下] 滚动  [Esc/m] 关闭";
+      if (o.kind === "list" && o.id === "settings") return "[1/Enter] 切换  [Esc] 关闭";
+      const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      if (o.kind === "list" && o.id === "deck") return `[1-0] 选择${paging}${insp}  [Esc] 关闭`;
+      if (o.kind === "list" && o.id === "potions") return `[1-9] 药水${paging}${insp}  [Esc] 关闭`;
+      return `${paging.trim().length > 0 ? paging.trim() + "  " : ""}${insp.trim().length > 0 ? insp.trim() + "  " : ""}[Esc] 关闭`;
     }
     case "combat":
       // [l] is a movement key under vim bindings, so the log wears [L] there
-      return `[1-0/Enter] play  [e] end turn  [i] inspect  [${view.vimKeys ? "L" : "l"}] log  [w/x/z] piles  [d/r/p] deck  [m] map  [q] quit`;
+      return `[1-0/Enter] 打出  [e] 结束回合  [i] 查看  [${view.vimKeys ? "L" : "l"}] 日志  [w/x/z] 牌堆  [d/r/p] 牌组  [m] 地图  [q] 退出`;
     case "map":
       return view.vimKeys
-        ? "[h/l] path  [Enter] go  [j/k] scroll  [1-9] travel  [d/r/p] deck  [q] quit"
-        : "[<-/->] path  [Enter] go  [up/dn] scroll  [1-9] travel  [d/r/p] deck  [q] quit";
+        ? "[h/l] 路径  [Enter] 前往  [j/k] 滚动  [1-9] 前往  [d/r/p] 牌组  [q] 退出"
+        : "[<-/->] 路径  [Enter] 前往  [上/下] 滚动  [1-9] 前往  [d/r/p] 牌组  [q] 退出";
     case "neow":
-      return "[1-4] choose a blessing  [d] deck  [r] relics  [q] quit";
+      return "[1-4] 选择祝福  [d] 牌组  [r] 遗物  [q] 退出";
     case "rewards":
-      return "[1-9] take  [i] inspect  [Enter] continue  [d/r/p] deck  [m] map  [q] quit";
+      return "[1-9] 取走  [i] 查看  [Enter] 继续  [d/r/p] 牌组  [m] 地图  [q] 退出";
     case "shop": {
       const s = view.screen as ShopView;
-      const paging = s.list.pages > 1 ? "  [n/p] page" : "";
-      return `[1-0] buy${paging}${insp}  [Enter] leave  [d/r/p]  [m] map  [q] quit`;
+      const paging = s.list.pages > 1 ? "  [n/p] 翻页" : "";
+      return `[1-0] 购买${paging}${insp}  [Enter] 离开  [d/r/p] 牌组/遗物/药水  [m] 地图  [q] 退出`;
     }
     case "rest":
     case "treasure":
     case "event": {
       const s = view.screen as SimpleListScreen;
-      const paging = s.list.pages > 1 ? "  [n/p] page" : "";
-      return `[1-9] choose${paging}  [d/r/p] deck/relics/potions  [m] map  [q] quit`;
+      const paging = s.list.pages > 1 ? "  [n/p] 翻页" : "";
+      return `[1-9] 选择${paging}  [d/r/p] 牌组/遗物/药水  [m] 地图  [q] 退出`;
     }
     case "gameOver":
-      return "[1] new run  [2] menu  [q] quit";
+      return "[1] 新游戏  [2] 主菜单  [q] 退出";
   }
 }
 

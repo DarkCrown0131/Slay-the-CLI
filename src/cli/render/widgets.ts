@@ -1,19 +1,22 @@
-// Pure text widgets shared by the per-screen renderers. Width math assumes
-// pure-ASCII content + SGR color codes (the frame-invariants test enforces
-// the charset), so no wide-character tables are needed.
+// Pure text widgets shared by the per-screen renderers. Width is terminal
+// columns, not UTF-16 length: the UI renders Chinese, so a Han char costs two
+// columns (term/ansi.ts owns the East Asian Width table).
 
-import { stripAnsi, visibleWidth } from "../term/ansi";
+import { stripAnsi, visibleWidth, strWidth, clipWidth } from "../term/ansi";
 import type { Theme } from "./theme";
 import { C } from "./theme";
 import type { ListView } from "../state/view";
 
 /** Hard-clip to `width` visible columns and pad with spaces. Lines that
- *  overflow lose their color codes (clipping mid-SGR would shear sequences). */
+ *  overflow lose their color codes (clipping mid-SGR would shear sequences).
+ *  The clip can land a column short when it cuts a wide (Han) char in half,
+ *  so the overflow branch pads back out: every line is exactly `width`. */
 export function padClip(s: string, width: number): string {
   const w = visibleWidth(s);
   if (w === width) return s;
   if (w < width) return s + " ".repeat(width - w);
-  return stripAnsi(s).slice(0, width);
+  const cut = clipWidth(stripAnsi(s), width);
+  return cut + " ".repeat(Math.max(0, width - visibleWidth(cut)));
 }
 
 export function center(s: string, width: number): string {
@@ -32,33 +35,76 @@ export function bar(cur: number, max: number, inner: number): string {
 
 /** `-- LABEL ------` section rule. */
 export function rule(label: string, width: number): string {
-  const body = label.length > 0 ? `-- ${label} ` : "";
-  if (body.length >= width) return body.slice(0, width);
-  return body + "-".repeat(width - body.length);
+  const body = visibleWidth(label) > 0 ? `-- ${label} ` : "";
+  const bw = visibleWidth(body);
+  if (bw >= width) return clipWidth(body, width);
+  return body + "-".repeat(width - bw);
 }
 
-/** Greedy word-wrap over plain (uncolored) text. */
+/** Greedy wrap over plain (uncolored) text, measured in columns. ASCII runs
+ *  wrap on spaces; Han text has no spaces, so a wide char may break anywhere. */
+const TOKEN_RE = /[A-Za-z0-9][A-Za-z0-9'’._\-+:/]*|\s+|[\s\S]/gu;
+
+/** Closing marks that must not begin a wrapped line. */
+const LINE_START_BAD = /[。，、；：！？）》」』…]/;
+
 export function wrapPlain(s: string, width: number): string[] {
+  if (width <= 0) return [];
   const out: string[] = [];
   for (const para of s.split("\n")) {
-    if (para.length <= width) {
-      out.push(para);
-      continue;
-    }
     let line = "";
-    for (const word of para.split(" ")) {
-      if (line.length === 0) {
-        line = word;
-      } else if (line.length + 1 + word.length <= width) {
-        line += ` ${word}`;
-      } else {
+    let lw = 0;
+    for (const tok of para.match(TOKEN_RE) ?? []) {
+      if (/^\s+$/.test(tok)) {
+        if (lw === 0) continue;
+        if (lw + 1 > width) {
+          out.push(line);
+          line = "";
+          lw = 0;
+          continue;
+        }
+        line += " ";
+        lw += 1;
+        continue;
+      }
+      const tw = strWidth(tok);
+      if (lw + tw <= width) {
+        line += tok;
+        lw += tw;
+        continue;
+      }
+      if (lw > 0) {
+        const last = line[line.length - 1]!;
+        if (LINE_START_BAD.test(tok) && line.length > 1 && !LINE_START_BAD.test(last)) {
+          // Move the preceding glyph down with the closing mark instead of
+          // leaving the mark alone at the head of the next line.
+          out.push(line.slice(0, -1));
+          line = last + tok;
+          lw = strWidth(last) + tw;
+          continue;
+        }
         out.push(line);
-        line = word;
+        line = "";
+        lw = 0;
       }
-      while (line.length > width) {
-        out.push(line.slice(0, width));
-        line = line.slice(width);
+      if (tw <= width) {
+        line = tok;
+        lw = tw;
+        continue;
       }
+      let rest = tok;
+      while (strWidth(rest) > width) {
+        let head = clipWidth(rest, width);
+        // Never start the next line with closing punctuation: pull the split
+        // back one glyph so the mark stays with the character it follows.
+        if (head.length > 0 && head.length < rest.length && LINE_START_BAD.test(rest[head.length]!)) {
+          head = head.slice(0, -1);
+        }
+        out.push(head);
+        rest = rest.slice(head.length);
+      }
+      line = rest;
+      lw = strWidth(rest);
     }
     out.push(line);
   }
@@ -101,7 +147,7 @@ export function listLines(
     }
   }
   const pageLine =
-    list.pages > 1 ? [theme.dim(`page ${list.page + 1}/${list.pages} - [n] next [p] prev`)] : [];
+    list.pages > 1 ? [theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [p] 上一页`)] : [];
   const chosen = withSubs.length + pageLine.length <= maxLines ? withSubs : noSubs;
   const lines = [...chosen, ...pageLine];
   return lines.slice(0, maxLines).map((l) => padClip(l, width));

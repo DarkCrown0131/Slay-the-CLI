@@ -22,6 +22,8 @@ export type PureUiAction =
   | { type: "menuAsc"; delta: 1 | -1 }
   /** flip the vim-keys setting (app.ts persists it to prefs.json) */
   | { type: "toggleVimKeys" }
+  /** flip the page palette (app.ts persists it to prefs.json) */
+  | { type: "toggleTheme" }
   | { type: "seedEditStart" }
   | { type: "seedEditChar"; ch: string }
   | { type: "seedEditBackspace" }

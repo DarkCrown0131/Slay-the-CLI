@@ -16,6 +16,7 @@ export interface Prefs {
   ascension?: number;
   color?: boolean;
   vimKeys?: boolean;
+  theme?: "light" | "dark";
 }
 
 export interface SaveIo {
@@ -88,6 +89,7 @@ export function makeSaveIo(dir: string = defaultSaveDir()): SaveIo {
       if (p.ascension !== undefined) out.ascension = clampAscension(p.ascension);
       if (typeof p.color === "boolean") out.color = p.color;
       if (typeof p.vimKeys === "boolean") out.vimKeys = p.vimKeys;
+      if (p.theme === "light" || p.theme === "dark") out.theme = p.theme;
       return out;
     },
     writePrefs(p: Prefs): void {
