@@ -758,6 +758,25 @@ export const POWER_ZH: Readonly<Record<string, string>> = {
   WINTER: "寒冬",
   WRAITH_FORM: "幽魂形态",
   WRATH_NEXT_TURN: "蛰伏怒火",
+  // Internal power ids the corpus never gave a display name. They still reach
+  // the enemy power row and the potion tooltip, so they need Chinese too.
+  AWAKENED_REBIRTH: "重生",
+  A_THOUSAND_CUTS: "凌迟",
+  BLOOD_FOR_BLOOD: "以血还血",
+  CHANNEL_TALLY: "通灵计数",
+  CLAW_BUFF: "爪击强化",
+  CORPSE_EXPLOSION_POWER: "尸爆术",
+  HEAL_FOR_UNBLOCKED_DAMAGE: "吸血",
+  MANTRA_GAINED: "祷念获得",
+  MASTERFUL_STAB: "精巧刺击",
+  NIGHTMARE_POWER: "夜魇",
+  NORMALITY: "凡庸",
+  PAIN: "疼痛",
+  PLATED_ARMOR_BREAK_STUN: "铠甲破裂眩晕",
+  REGROW: "再生",
+  STRENGTH_UP: "力量提升",
+  WELL_LAID_PLANS: "计划妥当",
+  WRAITH_FORM_POWER: "幽魂形态",
 };
 
 export const MONSTER_ZH: Readonly<Record<string, string>> = {

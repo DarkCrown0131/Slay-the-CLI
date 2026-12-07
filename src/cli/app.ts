@@ -23,6 +23,7 @@ import {
   isCharacterId,
   type UICharacterId,
 } from "./text/runlogic";
+import { zhEngineError } from "./text/engineErrors";
 import type { SaveIo } from "./io/saves";
 
 export interface AppOptions {
@@ -161,7 +162,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
       }
     } catch (e) {
       const msg = errMsg(e);
-      ui = { ...ui, toast: /invariant/i.test(msg) ? "当前不能这样做" : msg };
+      ui = { ...ui, toast: /invariant/i.test(msg) ? "当前不能这样做" : zhEngineError(msg) };
     }
   };
 
@@ -171,7 +172,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
     try {
       created = createRun({ seed: ui.seed, bundle, character: ui.character, ascension: ui.ascension });
     } catch (e) {
-      ui = { ...ui, toast: errMsg(e) };
+      ui = { ...ui, toast: zhEngineError(errMsg(e)) };
       return;
     }
     game = created;
