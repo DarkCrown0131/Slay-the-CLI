@@ -63993,8 +63993,11 @@ var app = runApp({
   options: { seed: urlSeed && urlSeed.trim() !== "" ? urlSeed : randomSeed() }
 });
 app.then(() => {
-  say("已退出。刷新页面可以重新开始。");
+  window.close();
+  setTimeout(() => {
+    window.location.replace("about:blank");
+  }, 120);
 });
 
-//# debugId=BE748F6F0ACD17A564756E2164756E21
-//# sourceMappingURL=chunk-5espmbtf.js.map
+//# debugId=4C86204678CD235E64756E2164756E21
+//# sourceMappingURL=chunk-qmv20p98.js.map

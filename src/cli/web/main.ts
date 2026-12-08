@@ -91,5 +91,10 @@ const app = runApp({
   options: { seed: urlSeed && urlSeed.trim() !== "" ? urlSeed : randomSeed() },
 });
 void app.then(() => {
-  say("已退出。刷新页面可以重新开始。");
+  // Quitting means the page is done. A tab the browser lets us close goes away;
+  // one the user opened cannot be closed by script, so blank it instead.
+  window.close();
+  setTimeout(() => {
+    window.location.replace("about:blank");
+  }, 120);
 });
