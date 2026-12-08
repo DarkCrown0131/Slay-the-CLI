@@ -63753,10 +63753,23 @@ function webTerminal(container) {
   term.loadAddon(fitAddon);
   term.open(container);
   const encoder = new TextEncoder;
+  const overflows = () => {
+    const el = term.element;
+    if (!el)
+      return false;
+    const cs = getComputedStyle(container);
+    const available = container.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    return el.getBoundingClientRect().height > available + 0.5;
+  };
   const fit = () => {
     try {
       fitAddon.fit();
-    } catch {}
+    } catch {
+      return;
+    }
+    for (let i = 0;i < 3 && overflows() && term.rows > 1; i++) {
+      term.resize(term.cols, term.rows - 1);
+    }
   };
   fit();
   const setLook = (background) => {
@@ -63959,5 +63972,5 @@ app.then(() => {
   say("已退出。刷新页面可以重新开始。");
 });
 
-//# debugId=EF966BE9EBDFBB2964756E2164756E21
-//# sourceMappingURL=chunk-1hhrgyrn.js.map
+//# debugId=AB79B9D29F66C09E64756E2164756E21
+//# sourceMappingURL=chunk-989aj1ss.js.map

@@ -37,11 +37,27 @@ export function webTerminal(container: HTMLElement): WebTerminal {
   term.open(container);
 
   const encoder = new TextEncoder();
+  const overflows = (): boolean => {
+    const el = term.element;
+    if (!el) return false;
+    const cs = getComputedStyle(container);
+    const available =
+      container.clientHeight -
+      (parseFloat(cs.paddingTop) || 0) -
+      (parseFloat(cs.paddingBottom) || 0);
+    return el.getBoundingClientRect().height > available + 0.5;
+  };
   const fit = (): void => {
     try {
       fitAddon.fit();
     } catch {
       // a zero-sized container throws; the next resize will fix it
+      return;
+    }
+    // FitAddon round-trips through whole cells, so the last row can still hang
+    // half outside the box; drop rows until the screen really fits.
+    for (let i = 0; i < 3 && overflows() && term.rows > 1; i++) {
+      term.resize(term.cols, term.rows - 1);
     }
   };
   fit();
