@@ -51,6 +51,18 @@ const KEYWORD_ZH: Record<string, string> = {
   Regeneration: "再生",
   Blur: "模糊",
   NextTurnBlock: "下回合格挡",
+  Dark: "黑暗",
+  Frost: "霜",
+  Lightning: "闪电",
+  Plasma: "等离子",
+  Mantra: "祷念",
+  Energy: "能量",
+  Stance: "姿态",
+  Stances: "姿态",
+  Retained: "保留",
+  Upgrade: "升级",
+  Fatal: "斩杀",
+  Orb: "充能球",
 };
 
 /** A link whose display half the table left English: [[Gold]] / [[Potions]]. */

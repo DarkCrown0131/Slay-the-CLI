@@ -44592,7 +44592,7 @@ var SENTENCES = {
   "$Unplayable.": "不能被打出。",
   "$Upgrade 1 random card.": "$升级1张随机牌。",
   "$Upgrade ALL your cards for the rest of combat.": "本场战斗剩余时间内升级你所有的牌。",
-  "$Upgrade a card in your hand for the rest of combat.": "$Upgrade 你手牌中的一张牌，持续至本场战斗结束。",
+  "$Upgrade a card in your hand for the rest of combat.": "升级你手牌中的一张牌，持续至本场战斗结束。",
   "$Upgrade all cards in your hand for the rest of combat.": "$升级 你手牌中的所有卡牌，直到战斗结束。",
   "50% discount on all products!": "所有商品一律五折！",
   "ALL enemies lose 6 $Strength this turn.": "所有敌人本回合失去 6 $Strength。",
@@ -44627,7 +44627,7 @@ var SENTENCES = {
   "Apply 1 $Weak to ALL enemies.": "对所有敌人给予 1 层$Weak。",
   "Apply 1 $Weak.": "给予 1 层$Weak。",
   "Apply 11 Mark. ALL enemies lose HP equal to their Mark.": "给予 11 层标记。所有敌人失去等同于其标记的生命。",
-  "Apply 12 $Poison to target enemy.": "给予 12 层$Poison to target enemy。",
+  "Apply 12 $Poison to target enemy.": "给予目标敌人 12 层$中毒。",
   "Apply 2 $Lock On.": "给予 2 层 $LockOn。",
   "Apply 2 $Vulnerable to ALL enemies.": "对所有敌人给予 2 层$Vulnerable。",
   "Apply 2 $Vulnerable.": "给予 2 层$Vulnerable。",
@@ -44637,19 +44637,19 @@ var SENTENCES = {
   "Apply 3 $Poison to a random enemy 3 times.": "对一名随机敌人施加 3 层 $Poison，重复 3 次。",
   "Apply 3 $Poison to a random enemy 4 times.": "对一名随机敌人施加 3 层 $Poison，重复 4 次。",
   "Apply 3 $Poison.": "给予 3 层$Poison。",
-  "Apply 3 $Vulnerable to target enemy.": "给予 3 层$Vulnerable to target enemy。",
+  "Apply 3 $Vulnerable to target enemy.": "给予目标敌人 3 层$易伤。",
   "Apply 3 $Vulnerable.": "给予 3 层$Vulnerable。",
   "Apply 3 $Weak and $Vulnerable to ALL enemies.": "对所有敌人给予 3 层 $Weak 和 $Vulnerable。",
-  "Apply 3 $Weak to target enemy.": "给予 3 层$Weak to target enemy。",
+  "Apply 3 $Weak to target enemy.": "给予目标敌人 3 层$虚弱。",
   "Apply 3 $Weak.": "给予 3 层$Weak。",
   "Apply 4 $Poison and 2 $Weak to ALL enemies.": "对所有敌人给予 4 层 $Poison 和 2 层 $Weak。",
   "Apply 4 $Poison.": "给予 4 层$Poison。",
   "Apply 5 $Poison.": "给予 5 层$Poison。",
   "Apply 5 $Weak and $Vulnerable to ALL enemies.": "对所有敌人给予 5 层 $Weak 和 $Vulnerable。",
-  "Apply 6 $Poison to target enemy.": "给予 6 层$Poison to target enemy。",
+  "Apply 6 $Poison to target enemy.": "给予目标敌人 6 层$中毒。",
   "Apply 6 $Poison.": "给予 6 层$Poison。",
-  "Apply 6 $Vulnerable to target enemy.": "给予 6 层$Vulnerable to target enemy。",
-  "Apply 6 $Weak to target enemy.": "给予 6 层$Weak to target enemy。",
+  "Apply 6 $Vulnerable to target enemy.": "给予目标敌人 6 层$易伤。",
+  "Apply 6 $Weak to target enemy.": "给予目标敌人 6 层$虚弱。",
   "Apply 7 $Poison and 2 $Weak to ALL enemies.": "对所有敌人给予 7 层 $Poison 和 2 层 $Weak。",
   "Apply 7 $Poison.": "给予 7 层$Poison。",
   "Apply 8 Mark. ALL enemies lose HP equal to their Mark.": "给予 8 层标记。所有敌人失去等同于其标记的生命。",
@@ -45107,8 +45107,8 @@ var SENTENCES = {
   "Gain 4 $Energy.": "获得 4 点$Energy。",
   "Gain 4 $Focus.": "获得 4 点$Focus。",
   "Gain 4 $Mantra. Shuffle an {{C|Insight}} into your draw pile.": "获得4点$Mantra。将一张{{C|Insight}}洗入抽牌堆。",
-  "Gain 4 $Orb slots.": "获得 4 点$Orb slots。",
-  "Gain 4 $Plated Armor.": "获得 4 点$Plated Armor。",
+  "Gain 4 $Orb slots.": "获得 4 个$充能球槽。",
+  "Gain 4 $Plated Armor.": "获得 4 层$镀甲。",
   "Gain 4 $Strength.": "获得 4 点$Strength。",
   "Gain 40 $Block.": "获得 40 点$Block。",
   "Gain 40 $Block. You cannot gain $Block from cards for 2 turns.": "获得40点$Block。接下来2回合内无法从卡牌中获得$Block。",
@@ -45608,7 +45608,19 @@ var KEYWORD_ZH = {
   Evoked: "激发",
   Regeneration: "再生",
   Blur: "模糊",
-  NextTurnBlock: "下回合格挡"
+  NextTurnBlock: "下回合格挡",
+  Dark: "黑暗",
+  Frost: "霜",
+  Lightning: "闪电",
+  Plasma: "等离子",
+  Mantra: "祷念",
+  Energy: "能量",
+  Stance: "姿态",
+  Stances: "姿态",
+  Retained: "保留",
+  Upgrade: "升级",
+  Fatal: "斩杀",
+  Orb: "充能球"
 };
 var LABEL_ZH = {
   Gold: "金币",
@@ -51603,7 +51615,7 @@ function powerChips(bundle, powers) {
   }));
 }
 function relicAbbrev(name) {
-  return name.replace(/[^A-Za-z]/g, "").slice(0, 3);
+  return name;
 }
 function isPlayable(card, energy) {
   if (card.cost === -2)
@@ -63984,5 +63996,5 @@ app.then(() => {
   say("已退出。刷新页面可以重新开始。");
 });
 
-//# debugId=D69F2B04F798F8FA64756E2164756E21
-//# sourceMappingURL=chunk-778sera6.js.map
+//# debugId=BE748F6F0ACD17A564756E2164756E21
+//# sourceMappingURL=chunk-5espmbtf.js.map

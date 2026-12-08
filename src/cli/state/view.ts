@@ -711,9 +711,9 @@ function powerChips(bundle: ContentBundle, powers: { id: string; amount: number 
     }));
 }
 
-/** Alphabetic 3-letter tag for the relic strip. */
+/** Tag for the relic strip: the whole name, so a Chinese name is not blanked. */
 function relicAbbrev(name: string): string {
-  return name.replace(/[^A-Za-z]/g, "").slice(0, 3);
+  return name;
 }
 
 /** Mirror of the engine's playability gate (web UI's isPlayable). */
