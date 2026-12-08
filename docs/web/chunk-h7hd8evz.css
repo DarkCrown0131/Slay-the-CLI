@@ -263,26 +263,24 @@ html, body {
 
 body {
   position: fixed;
+  display: flex;
   overflow: hidden;
+  flex-direction: column;
   inset: 0;
 }
 
 #bar {
-  position: fixed;
-  z-index: 10;
   box-sizing: border-box;
-  height: var(--bar-h, 38px);
+  min-height: var(--bar-h, 38px);
   display: flex;
   user-select: none;
   background: #101010;
   border-bottom: 1px solid #2a2a2a;
+  flex: none;
   align-items:  center;
   gap: 10px;
   padding: 6px 12px;
   font-size: 12px;
-  top: 0;
-  left: 0;
-  right: 0;
 }
 
 #bar strong {
@@ -311,11 +309,11 @@ body {
 }
 
 #screen {
-  position: fixed;
   box-sizing: border-box;
-  padding: calc(var(--bar-h, 38px)  + 6px) 8px 8px;
   overflow: hidden;
-  inset: 0;
+  flex: auto;
+  min-height: 0;
+  padding: 8px;
 }
 
 body[data-theme="light"] {
