@@ -129,8 +129,8 @@ const designerInSpire: EventDef = {
       options: [
         option(
           d.upgradeChoice
-            ? `Adjustments: pay ${costs.adjust} gold; upgrade a chosen card`
-            : `Adjustments: pay ${costs.adjust} gold; upgrade 2 random cards`,
+            ? `调整：支付 ${costs.adjust} 金币，升级一张选定的卡牌`
+            : `调整：支付 ${costs.adjust} 金币，随机升级 2 张卡牌`,
           (c) => {
             loseGold(c, costs.adjust);
             if (peekData(c).upgradeChoice) {
@@ -148,8 +148,8 @@ const designerInSpire: EventDef = {
         ),
         option(
           d.cleanupChoice
-            ? `Clean up: pay ${costs.clean} gold; remove a chosen card`
-            : `Clean up: pay ${costs.clean} gold; transform 2 random cards`,
+            ? `清理：支付 ${costs.clean} 金币，移除一张选定的卡牌`
+            : `清理：支付 ${costs.clean} 金币，随机转化 2 张卡牌`,
           (c) => {
             loseGold(c, costs.clean);
             if (peekData(c).cleanupChoice) {
@@ -361,7 +361,7 @@ const nloth: EventDef = {
   build: (ctx) => {
     const d = peekData(ctx);
     const relicName = (id: unknown): string =>
-      typeof id === "string" ? (ctx.bundle.relics.get(id)?.name ?? id) : "(none)";
+      typeof id === "string" ? (ctx.bundle.relics.get(id)?.name ?? id) : "无";
     const offer = (key: "offerA" | "offerB") =>
       option(
         `献上 ${relicName(d[key])}：失去该遗物，获得恩洛斯的礼物`,

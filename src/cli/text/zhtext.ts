@@ -26,7 +26,7 @@ const KEYWORD_ZH: Record<string, string> = {
   Intangible: "无实体",
   Thorns: "荆棘",
   Metallicize: "金属化",
-  PlatedArmor: "镀甲",
+  PlatedArmor: "多层护甲",
   Ritual: "仪式",
   Vigor: "活力",
   Exhaust: "消耗",
@@ -36,15 +36,15 @@ const KEYWORD_ZH: Record<string, string> = {
   Retain: "保留",
   Unplayable: "不能被打出",
   Upgraded: "升级",
-  Channel: "引导",
+  Channel: "生成",
   Scry: "预见",
   Calm: "平静",
-  Wrath: "愤怒",
+  Wrath: "狂怒",
   Divinity: "神格",
   Mark: "标记",
   Blocked: "格挡",
-  OrbSlot: "充能球槽",
-  LockOn: "锁定",
+  OrbSlot: "充能球栏位",
+  LockOn: "跟踪锁定",
   ExhaustPile: "消耗堆",
   Evoke: "激发",
   Evoked: "激发",
@@ -52,10 +52,10 @@ const KEYWORD_ZH: Record<string, string> = {
   Blur: "模糊",
   NextTurnBlock: "下回合格挡",
   Dark: "黑暗",
-  Frost: "霜",
+  Frost: "冰霜",
   Lightning: "闪电",
   Plasma: "等离子",
-  Mantra: "祷念",
+  Mantra: "真言",
   Energy: "能量",
   Stance: "姿态",
   Stances: "姿态",
@@ -74,14 +74,34 @@ const LABEL_ZH: Record<string, string> = {
   cards: "卡牌",
   Relics: "遗物",
   relics: "遗物",
-  Debuffs: "减益",
+  Debuffs: "负面效果",
+  Debuff: "负面效果",
   Buffs: "增益",
+  Buff: "增益",
   Curse: "诅咒",
+  Curses: "诅咒牌",
   Status: "状态",
+  Statuses: "状态牌",
   Attacks: "攻击牌",
+  Attack: "攻击牌",
   Skills: "技能牌",
+  Skill: "技能牌",
   Powers: "能力牌",
+  Power: "能力牌",
   SkillsandPowers: "技能牌或能力牌",
+};
+
+/** {{QueryLink|Cards|type:Attack|Attack}} carries the card type in a field the
+ *  display name cannot be relied on for (the corpus writes "Attack" or
+ *  "Attacks" and translated lines may keep either). The prefix is exact. */
+const TYPE_ZH: Record<string, string> = {
+  "type:Attack": "攻击牌",
+  "type:Skill": "技能牌",
+  "type:Power": "能力牌",
+  "type:Curse": "诅咒牌",
+  "type:Status": "状态牌",
+  "color:Colorless": "无色牌",
+  "rarity:Rare": "稀有",
 };
 
 /** "Dazed" / "Lock-On" -> "DAZED" / "LOCK_ON", the id shape the name tables use. */
@@ -132,6 +152,10 @@ export function zhResolveMarkup(text: string, upgraded: boolean): string {
   // plural ("Wounds") that no table has, so try the id first.
   s = s.replace(/\{\{([^{}]*)\}\}/g, (_m, inner: string) => {
     const parts = inner.split("|");
+    for (const c of parts) {
+      const typed = TYPE_ZH[c];
+      if (typed) return typed;
+    }
     const candidates = parts.slice(1).reverse();
     for (const c of candidates) {
       const hit = CARD_ZH[c] ?? CARD_ZH[toId(c)] ?? LABEL_ZH[c];

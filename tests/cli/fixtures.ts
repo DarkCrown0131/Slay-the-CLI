@@ -117,7 +117,7 @@ function walkToRoom(seed: string, want: "shop" | "rest" | "treasure" | "event", 
 
 export function fxMenu(): Fixture {
   const ui = initialUiState({ seed: "SPIRE" });
-  return { game: null, ui: { ...ui, menuSave: { desc: "Ironclad A0 - Floor 3 - Act 1" } } };
+  return { game: null, ui: { ...ui, menuSave: { desc: "铁甲战士 进阶0 - 第3层 - 第1幕" } } };
 }
 
 /** The settings overlay over the menu: the one overlay that opens without a
@@ -128,7 +128,7 @@ export function fxSettings(): Fixture {
     game: null,
     ui: {
       ...ui,
-      menuSave: { desc: "Ironclad A0 - Floor 3 - Act 1" },
+      menuSave: { desc: "铁甲战士 进阶0 - 第3层 - 第1幕" },
       overlays: [{ kind: "settings" }],
     },
   };
@@ -141,7 +141,7 @@ export function fxSettingsVim(): Fixture {
     game: null,
     ui: {
       ...ui,
-      menuSave: { desc: "Ironclad A0 - Floor 3 - Act 1" },
+      menuSave: { desc: "铁甲战士 进阶0 - 第3层 - 第1幕" },
       overlays: [{ kind: "settings" }],
     },
   };
@@ -158,7 +158,7 @@ export function fxMenuUpdate(): Fixture {
   const ui = initialUiState({ seed: "SPIRE" });
   return {
     game: null,
-    ui: { ...ui, menuSave: { desc: "Ironclad A0 - Floor 3 - Act 1" }, update: { behind: 3 } },
+    ui: { ...ui, menuSave: { desc: "铁甲战士 进阶0 - 第3层 - 第1幕" }, update: { behind: 3 } },
   };
 }
 

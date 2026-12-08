@@ -38,10 +38,13 @@ import {
 
 const fallingPick = (ctx: EffectCtx, key: string): number | undefined => peekData(ctx)[key] as number | undefined;
 
+const FALLING_TYPE_ZH: Record<string, string> = { skill: "技能牌", power: "能力牌", attack: "攻击牌" };
+
 function fallingLabel(ctx: EffectCtx, verb: string, key: string, type: string): string {
   const idx = fallingPick(ctx, key);
   const mc = idx !== undefined ? ctx.run.deck[idx] : undefined;
-  return mc ? `${verb}: lose ${cardName(ctx, mc)} (${type})` : `${verb}: lose the shown ${type}`;
+  const typeZh = FALLING_TYPE_ZH[type] ?? type;
+  return mc ? `${verb}：失去${cardName(ctx, mc)}（${typeZh}）` : `${verb}：失去展示的${typeZh}`;
 }
 
 const falling: EventDef = {
@@ -76,11 +79,11 @@ const falling: EventDef = {
     return {
       summary: "Mid-fall you must jettison one card: a preselected random skill, power, or attack.",
       options: [
-        mk("Land", "skillIdx", "skill"),
-        mk("Channel", "powerIdx", "power"),
-        mk("Strike", "attackIdx", "attack"),
+        mk("落地", "skillIdx", "skill"),
+        mk("释放", "powerIdx", "power"),
+        mk("猛击", "attackIdx", "attack"),
         option(
-          "Land on your head: no card lost",
+          "头先着地：不失去任何卡牌",
           (c) => endEvent(c),
           (c) => fallingPick(c, "skillIdx") === undefined && fallingPick(c, "powerIdx") === undefined && fallingPick(c, "attackIdx") === undefined,
         ),

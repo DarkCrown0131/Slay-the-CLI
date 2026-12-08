@@ -48,7 +48,7 @@ describe("relicText", () => {
   test("a <br> relic is one line for rows, two lines for boxes", () => {
     expect(relicText("BOTTLED_FLAME")).not.toContain("\n");
     expect(relicLines("BOTTLED_FLAME")).toEqual([
-      "拾取时，选择一张攻击牌。",
+      "拾起时，选择一张攻击牌。",
       "每场战斗开始时，这张牌会在你的牌组中。",
     ]);
     expect(relicText("BOTTLED_FLAME")).toBe(relicLines("BOTTLED_FLAME").join(" "));

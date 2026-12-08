@@ -81,14 +81,14 @@ const matchAndKeep: EventDef = {
     const d = mkData(peekData(ctx));
     const name = (slot: number): string => {
       const id = d.cards?.[d.board?.[slot] ?? 0] ?? null;
-      return id ? (ctx.bundle.cards.get(id)?.name ?? id) : "(empty)";
+      return id ? (ctx.bundle.cards.get(id)?.name ?? id) : "空";
     };
     const options = [];
     for (let slot = 0; slot < 12; slot++) {
       const revealed = d.matched?.[slot] || d.first === slot;
       options.push(
         option(
-          revealed ? `Card ${slot + 1}: ${name(slot)}` : `Flip card ${slot + 1}`,
+          revealed ? `第 ${slot + 1} 张牌：${name(slot)}` : `翻开第 ${slot + 1} 张牌`,
           (c) => {
             const dd = mkData(dataOf(c));
             if (dd.first === null) {
