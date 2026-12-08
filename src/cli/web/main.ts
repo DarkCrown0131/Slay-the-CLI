@@ -75,7 +75,21 @@ fileInput.addEventListener("change", async () => {
   }, 500);
 });
 
-const app = runApp({ term, saves: makeWebSaveIo() });
+// A fresh seed per page load, so "new game" is not the same climb every time;
+// ?seed=WORD pins one for sharing or reproducing a run.
+const randomSeed = (): string => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let out = "";
+  for (let i = 0; i < 10; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  return out;
+};
+const urlSeed = new URLSearchParams(location.search).get("seed");
+
+const app = runApp({
+  term,
+  saves: makeWebSaveIo(),
+  options: { seed: urlSeed && urlSeed.trim() !== "" ? urlSeed : randomSeed() },
+});
 void app.then(() => {
   say("已退出。刷新页面可以重新开始。");
 });

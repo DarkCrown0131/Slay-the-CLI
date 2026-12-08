@@ -63967,10 +63967,22 @@ fileInput.addEventListener("change", async () => {
     location.reload();
   }, 500);
 });
-var app = runApp({ term, saves: makeWebSaveIo() });
+var randomSeed = () => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let out = "";
+  for (let i = 0;i < 10; i++)
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  return out;
+};
+var urlSeed = new URLSearchParams(location.search).get("seed");
+var app = runApp({
+  term,
+  saves: makeWebSaveIo(),
+  options: { seed: urlSeed && urlSeed.trim() !== "" ? urlSeed : randomSeed() }
+});
 app.then(() => {
   say("已退出。刷新页面可以重新开始。");
 });
 
-//# debugId=AB79B9D29F66C09E64756E2164756E21
-//# sourceMappingURL=chunk-989aj1ss.js.map
+//# debugId=D69F2B04F798F8FA64756E2164756E21
+//# sourceMappingURL=chunk-778sera6.js.map
