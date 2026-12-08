@@ -9,11 +9,19 @@ body {
 }
 
 body {
-  display: flex;
-  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
 }
 
 #bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  height: var(--bar-h, 38px);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -21,7 +29,6 @@ body {
   background: #101010;
   border-bottom: 1px solid #2a2a2a;
   font-size: 12px;
-  flex: 0 0 auto;
   user-select: none;
 }
 
@@ -51,10 +58,11 @@ body {
 }
 
 #screen {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 8px;
+  position: fixed;
+  inset: 0;
   box-sizing: border-box;
+  padding: calc(var(--bar-h, 38px) + 6px) 8px 8px;
+  overflow: hidden;
 }
 
 /* the app picks the palette; the chrome follows it */
