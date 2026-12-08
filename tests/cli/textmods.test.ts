@@ -127,7 +127,7 @@ describe("keyword glossary", () => {
 describe("powerText", () => {
   test("resolves a real power and substitutes the amount for X", () => {
     const t = powerText("ACCURACY", 4);
-    expect(t).toBe("匕首造成额外 4 点伤害。");
+    expect(t).toBe("小刀额外造成 4 点伤害。");
     expect(powerText("ACCURACY")).toContain("X");
     expect(powerText("NOT_A_POWER")).toBe("");
   });
