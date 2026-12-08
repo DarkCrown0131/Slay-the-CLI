@@ -63915,6 +63915,9 @@ var say = (message) => {
 new ResizeObserver(() => {
   term.fit();
 }).observe(screen);
+if (document.fonts)
+  document.fonts.ready.then(() => term.fit());
+window.addEventListener("resize", () => term.fit());
 document.getElementById("export")?.addEventListener("click", () => {
   const text = exportSaveText();
   if (text === null) {
@@ -63956,5 +63959,5 @@ app.then(() => {
   say("已退出。刷新页面可以重新开始。");
 });
 
-//# debugId=C9EB7149EB8FB17264756E2164756E21
-//# sourceMappingURL=chunk-vy9bfrze.js.map
+//# debugId=EF966BE9EBDFBB2964756E2164756E21
+//# sourceMappingURL=chunk-1hhrgyrn.js.map

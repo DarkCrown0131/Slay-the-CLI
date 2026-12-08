@@ -31,6 +31,11 @@ new ResizeObserver(() => {
   term.fit();
 }).observe(screen);
 
+// The first fit runs before the webfont has loaded, so it measures a fallback
+// face and fits one row too many; measure again once the real font is ready.
+if (document.fonts) void document.fonts.ready.then(() => term.fit());
+window.addEventListener("resize", () => term.fit());
+
 document.getElementById("export")?.addEventListener("click", () => {
   const text = exportSaveText();
   if (text === null) {
