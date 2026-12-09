@@ -1327,6 +1327,31 @@ function buildGameOver(g: GameState, room: Extract<RoomState, { kind: "gameOver"
 
 // --- overlays -----------------------------------------------------------------------
 
+/** Pending-choice titles and option labels often carry raw content names
+ * ("event:livingWall", "Attack Potion", "Masterful Stab"). Translate them with
+ * the same tables the rest of the UI uses. */
+function choiceTitle(bundle: ContentBundle, reason: string): string {
+  if (reason.startsWith("event:")) return eventTitle(bundle, reason.slice(6));
+  return describeChoiceReason(reason);
+}
+
+let choiceLabelZh: Map<string, string> | undefined;
+
+function zhChoiceLabel(bundle: ContentBundle, label: string): string {
+  if (!choiceLabelZh) {
+    choiceLabelZh = new Map([["Skip", "跳过"]]);
+    for (const def of bundle.cards.values()) {
+      const zh = cardName(bundle, def.id);
+      if (zh !== def.name) choiceLabelZh.set(def.name, zh);
+    }
+    for (const def of bundle.potions.values()) {
+      const zh = potionName(bundle, def.id);
+      if (zh !== def.name) choiceLabelZh.set(def.name, zh);
+    }
+  }
+  return choiceLabelZh.get(label) ?? label;
+}
+
 function buildChoiceOverlay(g: GameState, pending: PendingChoice, ui: UiState, focusI: number | null, bundle: ContentBundle): OverlayView {
   const req = pending.request;
   const min = req.kind === "cards" ? req.min : req.kind === "option" ? 1 : 0;
@@ -1334,16 +1359,16 @@ function buildChoiceOverlay(g: GameState, pending: PendingChoice, ui: UiState, f
   const canCancel = req.kind === "cards" && req.canCancel;
   const title =
     req.kind === "cards"
-      ? describeChoiceReason(req.reason)
+      ? choiceTitle(bundle, req.reason)
       : req.kind === "option"
-        ? req.reason
+        ? zhChoiceLabel(bundle, req.reason)
         : "选择要弃掉的牌";
   const constraint = req.kind === "scry" ? "任意张" : min === max ? `恰好 ${min} 张` : `${min}-${max} 张`;
   const single = req.kind === "option" || (min === 1 && max === 1);
 
   let raw: RawItem[];
   if (req.kind === "option") {
-    raw = req.options.map((opt) => ({ label: opt }));
+    raw = req.options.map((opt) => ({ label: zhChoiceLabel(bundle, opt) }));
   } else {
     // "custom" pile choices outside combat reference DECK indices (Neow flows);
     // everything else references combat card instance ids.

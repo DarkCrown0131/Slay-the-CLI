@@ -205,7 +205,12 @@ export function characterName(bundle: ContentBundle, id: string): string {
 
 export function eventTitle(bundle: ContentBundle, eventId: string | null): string {
   if (eventId === null) return "空荡的走廊";
-  return EVENT_ZH[eventId] ?? bundle.events.get(eventId)?.name ?? titleCase(eventId);
+  const direct = EVENT_ZH[eventId];
+  if (direct) return direct;
+  // content effect reasons use camelCase ids ("event:livingWall"); the tables
+  // and the bundle key events by their uppercase id ("LIVING_WALL").
+  const normalized = eventId.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
+  return EVENT_ZH[normalized] ?? bundle.events.get(eventId)?.name ?? titleCase(eventId);
 }
 
 // --- master-deck cards ----------------------------------------------------------
