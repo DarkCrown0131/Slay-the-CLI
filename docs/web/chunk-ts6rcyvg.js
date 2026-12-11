@@ -30615,41 +30615,43 @@ function tooSmall(size) {
     lines[mid + 1] = center(msg2, cols);
   return lines.map((l) => padClip(l, cols));
 }
-function potionCell(h, theme) {
-  return h.potions.map((p) => p === null ? theme.dim("-") : theme.fg(C.good, p.letter)).join("");
+function potionCell(h, theme, full) {
+  return h.potions.map((p) => p === null ? theme.dim("-") : theme.fg(C.good, full ? p.name : p.letter)).join(full ? " " : "");
 }
 function headerLine(view, cols, theme) {
   const h = view.header;
   if (!h)
     return "";
   const keys = `${h.keys.emerald ? "绿" : "-"}${h.keys.ruby ? "红" : "-"}${h.keys.sapphire ? "蓝" : "-"}`;
-  const parts = [
+  const name = theme.fg(h.accent, h.name);
+  const seed = theme.dim(h.seed);
+  const build = (potions) => [
     theme.fg(C.hp, `生命 ${h.hp}/${h.maxHp}`),
     theme.fg(C.gold, `金币 ${h.gold}`),
     `层${h.floor} 幕${h.act}`,
     `进阶${h.ascension}`,
     `钥:${keys}`,
-    `药水 ${potionCell(h, theme)}`,
+    `药水 ${potions}`,
     `牌组 ${h.deckCount}`,
     `遗物 ${h.relicCount}`,
-    theme.fg(h.accent, h.name),
-    theme.dim(h.seed)
+    name,
+    seed
   ];
-  const name = theme.fg(h.accent, h.name);
-  const seed = theme.dim(h.seed);
-  const full = [parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6], parts[7], name, seed];
-  const tries = [
-    full,
-    [parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], parts[6], parts[7], name],
-    [parts[0], parts[1], parts[2], parts[3], parts[5], parts[6], parts[7], name],
-    [parts[0], parts[1], parts[2], parts[5], parts[6], parts[7], name]
+  const ladder = (cells) => [
+    cells,
+    cells.slice(0, 9),
+    [cells[0], cells[1], cells[2], cells[3], cells[5], cells[6], cells[7], cells[8]],
+    [cells[0], cells[1], cells[2], cells[5], cells[6], cells[7], cells[8]]
   ];
-  for (const t of tries) {
-    const line = ` ${t.join(" | ")}`;
-    if (visibleWidth(line) <= cols)
-      return line;
+  for (const full of [true, false]) {
+    for (const t of ladder(build(potionCell(h, theme, full)))) {
+      const line = ` ${t.join(" | ")}`;
+      if (visibleWidth(line) <= cols)
+        return line;
+    }
   }
-  return ` ${tries[tries.length - 1].join(" | ")}`;
+  const narrow = ladder(build(potionCell(h, theme, false)));
+  return ` ${narrow[narrow.length - 1].join(" | ")}`;
 }
 function screenLabel(view) {
   const s = view.screen;
@@ -64054,5 +64056,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=F450A8BB8F3B0EA564756E2164756E21
-//# sourceMappingURL=chunk-3vg8errb.js.map
+//# debugId=B69477C7EA4A7D9064756E2164756E21
+//# sourceMappingURL=chunk-ts6rcyvg.js.map
