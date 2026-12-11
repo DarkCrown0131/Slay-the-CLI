@@ -30616,7 +30616,7 @@ function headerLine(view, cols, theme) {
   const h = view.header;
   if (!h)
     return "";
-  const keys = `${h.keys.emerald ? "E" : "-"}${h.keys.ruby ? "R" : "-"}${h.keys.sapphire ? "S" : "-"}`;
+  const keys = `${h.keys.emerald ? "绿" : "-"}${h.keys.ruby ? "红" : "-"}${h.keys.sapphire ? "蓝" : "-"}`;
   const parts = [
     theme.fg(C.hp, `生命 ${h.hp}/${h.maxHp}`),
     theme.fg(C.gold, `金币 ${h.gold}`),
@@ -51757,7 +51757,7 @@ function buildMap(g, ui, bundle) {
       nodeRows.push(outRow);
     });
   }
-  const keysOwned = `${g.run.keys.emerald ? "E" : "-"}${g.run.keys.ruby ? "R" : "-"}${g.run.keys.sapphire ? "S" : "-"}`;
+  const keysOwned = `${g.run.keys.emerald ? "绿" : "-"}${g.run.keys.ruby ? "红" : "-"}${g.run.keys.sapphire ? "蓝" : "-"}`;
   const rawFocus = ui.focus && ui.focus.scope === "map" ? ui.focus.idx : null;
   return {
     kind: "map",
@@ -64048,5 +64048,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=9B6374DABDF3A30E64756E2164756E21
-//# sourceMappingURL=chunk-mqnt3hgh.js.map
+//# debugId=E915709666569BDC64756E2164756E21
+//# sourceMappingURL=chunk-ydw690c3.js.map
