@@ -41,46 +41,50 @@ function tooSmall(size: FrameSize): string[] {
   return lines.map((l) => padClip(l, cols));
 }
 
-/** One character per potion slot: the potion's initial, or a dash when the slot
- *  is empty (the same "-" the key cell uses). Same width as the old "n/m"
- *  count, so nothing else in the header shifts. */
-function potionCell(h: NonNullable<View["header"]>, theme: Theme): string {
-  return h.potions.map((p) => (p === null ? theme.dim("-") : theme.fg(C.good, p.letter))).join("");
+/** Potion slots: full names separated by spaces when the header can afford
+ *  them, else one character per slot (the potion's initial, or a dash when the
+ *  slot is empty - the same "-" the key cell uses). */
+function potionCell(h: NonNullable<View["header"]>, theme: Theme, full: boolean): string {
+  return h.potions
+    .map((p) => (p === null ? theme.dim("-") : theme.fg(C.good, full ? p.name : p.letter)))
+    .join(full ? " " : "");
 }
 
 function headerLine(view: View, cols: number, theme: Theme): string {
   const h = view.header;
   if (!h) return ""; // the menu body carries its own banner
   const keys = `${h.keys.emerald ? "绿" : "-"}${h.keys.ruby ? "红" : "-"}${h.keys.sapphire ? "蓝" : "-"}`;
-  const parts = [
+  const name = theme.fg(h.accent, h.name);
+  const seed = theme.dim(h.seed);
+  const build = (potions: string): string[] => [
     theme.fg(C.hp, `生命 ${h.hp}/${h.maxHp}`),
     theme.fg(C.gold, `金币 ${h.gold}`),
     `层${h.floor} 幕${h.act}`,
     `进阶${h.ascension}`,
     `钥:${keys}`,
-    `药水 ${potionCell(h, theme)}`,
+    `药水 ${potions}`,
     `牌组 ${h.deckCount}`,
     `遗物 ${h.relicCount}`,
-    theme.fg(h.accent, h.name),
-    theme.dim(h.seed),
+    name,
+    seed,
   ];
-  // The header is one line and a Chinese hero name makes it outgrow 80
-  // columns. Shed the least useful cells in order - seed, keys, ascension -
-  // and keep the hero name, which is the one cell a player looks for.
-  const name = theme.fg(h.accent, h.name);
-  const seed = theme.dim(h.seed);
-  const full = [parts[0]!, parts[1]!, parts[2]!, parts[3]!, parts[4]!, parts[5]!, parts[6]!, parts[7]!, name, seed];
-  const tries = [
-    full,
-    [parts[0]!, parts[1]!, parts[2]!, parts[3]!, parts[4]!, parts[5]!, parts[6]!, parts[7]!, name],
-    [parts[0]!, parts[1]!, parts[2]!, parts[3]!, parts[5]!, parts[6]!, parts[7]!, name],
-    [parts[0]!, parts[1]!, parts[2]!, parts[5]!, parts[6]!, parts[7]!, name],
+  // The header is one line. Shed the least useful cells in order - seed, keys,
+  // ascension - and keep the hero name, which is the one cell a player looks
+  // for. Potion names get a second pass before falling back to initials.
+  const ladder = (cells: string[]): string[][] => [
+    cells,
+    cells.slice(0, 9),
+    [cells[0]!, cells[1]!, cells[2]!, cells[3]!, cells[5]!, cells[6]!, cells[7]!, cells[8]!],
+    [cells[0]!, cells[1]!, cells[2]!, cells[5]!, cells[6]!, cells[7]!, cells[8]!],
   ];
-  for (const t of tries) {
-    const line = ` ${t.join(" | ")}`;
-    if (visibleWidth(line) <= cols) return line;
+  for (const full of [true, false]) {
+    for (const t of ladder(build(potionCell(h, theme, full)))) {
+      const line = ` ${t.join(" | ")}`;
+      if (visibleWidth(line) <= cols) return line;
+    }
   }
-  return ` ${tries[tries.length - 1]!.join(" | ")}`;
+  const narrow = ladder(build(potionCell(h, theme, false)));
+  return ` ${narrow[narrow.length - 1]!.join(" | ")}`;
 }
 
 function screenLabel(view: View): string {
