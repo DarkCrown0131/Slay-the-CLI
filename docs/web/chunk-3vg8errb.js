@@ -24093,6 +24093,12 @@ function bumpSeed(seed) {
     return `${m[1]}-${Number.parseInt(m[2], 10) + 1}`;
   return `${seed}-2`;
 }
+function wordSeed(names, now, roll) {
+  const day = `${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+  const pool = names.filter((n) => /^[A-Za-z][A-Za-z' ]*$/.test(n) && n.length >= 3 && n.length <= 16);
+  const pick = pool.length > 0 ? pool[Math.floor(roll() * pool.length)] : "SPIRE";
+  return `${pick.trim().replace(/\s+/g, "_")}_${day}`;
+}
 function validateSavedRun(parsed) {
   if (typeof parsed !== "object" || parsed === null)
     return null;
@@ -53853,8 +53859,15 @@ function runApp(deps) {
   const noColor = options.noColor === true || prefs.color === false;
   let theme = themeFor(prefs.theme ?? "light", noColor);
   let game = null;
+  const seedNames = [
+    ...bundle.cards.values(),
+    ...bundle.relics.values(),
+    ...bundle.potions.values(),
+    ...bundle.events.values(),
+    ...bundle.monsters.values()
+  ].map((def) => def.name);
   let ui = initialUiState({
-    seed: options.seed ?? prefs.seed,
+    seed: options.seed ?? wordSeed(seedNames, new Date, Math.random),
     character: options.character ?? prefs.character,
     ascension: options.ascension ?? prefs.ascension,
     update: deps.update ?? null,
@@ -64028,18 +64041,11 @@ fileInput.addEventListener("change", async () => {
     location.reload();
   }, 500);
 });
-var randomSeed = () => {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let out = "";
-  for (let i = 0;i < 10; i++)
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return out;
-};
 var urlSeed = new URLSearchParams(location.search).get("seed");
 var app = runApp({
   term,
   saves: makeWebSaveIo(),
-  options: { seed: urlSeed && urlSeed.trim() !== "" ? urlSeed : randomSeed() }
+  options: urlSeed && urlSeed.trim() !== "" ? { seed: urlSeed } : {}
 });
 app.then(() => {
   window.close();
@@ -64048,5 +64054,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=E915709666569BDC64756E2164756E21
-//# sourceMappingURL=chunk-ydw690c3.js.map
+//# debugId=F450A8BB8F3B0EA564756E2164756E21
+//# sourceMappingURL=chunk-3vg8errb.js.map
