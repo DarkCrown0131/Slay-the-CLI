@@ -35,6 +35,8 @@ export interface Hooks {
   retainsEnergy?(ctx: HookCtx): boolean;
   /** fold: cards drawn at start of turn (base 5; Snecko Eye +2) */
   modifyDrawPerTurn?(ctx: HookCtx, n: number): number;
+  /** any source returning true blocks every draw this turn (No Draw) */
+  blocksCardDraw?(ctx: HookCtx): boolean;
   /** any source returning true skips the end-of-turn hand discard (Runic Pyramid) */
   retainsHand?(ctx: HookCtx): boolean;
   atEndOfTurnPreEndOfTurnCards?(ctx: HookCtx): void; // before Burn/Regret self-triggers
@@ -45,14 +47,20 @@ export interface Hooks {
   canPlayCard?(ctx: HookCtx, card: CardInstance): boolean; // Velvet Choker, Normality, Entangled
   /** fold: (ctx, cost, card) - value-first like all fold hooks */
   modifyCardCost?(ctx: HookCtx, cost: number, card: CardInstance): number; // Corruption
+  /** fold: the X an X-cost card counts for its effects (Chemical X adds 2; the energy paid stays the same) */
+  modifyXCost?(ctx: HookCtx, x: number): number;
   onUseCard?(ctx: HookCtx, card: CardInstance, target: number | null): void; // during resolution
   onAfterCardPlayed?(ctx: HookCtx, card: CardInstance): void; // Time Eater counter site
   onDraw?(ctx: HookCtx, card: CardInstance): void; // Confused rolls, Void
   onManualDiscard?(ctx: HookCtx, card: CardInstance): void; // Tingsha, Tough Bandages
   onEndOfTurnDiscard?(ctx: HookCtx, card: CardInstance): void;
   onExhaust?(ctx: HookCtx, card: CardInstance): void; // Dead Branch, Feel No Pain, Dark Embrace
+  /** any source returning true lets an played exhaust-on-use card discard 50% of the time (Strange Spoon) */
+  redirectExhaustOnUse?(ctx: HookCtx): boolean;
   onShuffle?(ctx: HookCtx): void; // Sundial, The Abacus
   onScry?(ctx: HookCtx, n: number): void; // Nirvana
+  /** fold: cards looked at by a Scry (Golden Eye adds 2) */
+  modifyScryAmount?(ctx: HookCtx, n: number): number;
   onRetain?(ctx: HookCtx, card: CardInstance): void;
   // --- damage pipeline (value-modifying; float32 discipline at call sites) ---
   atDamageGive?(ctx: HookCtx, damage: number, type: "attack", card: CardInstance | null): number;

@@ -17,8 +17,7 @@ export const curseCards: CardDef[] = [
     values: {},
     upgradeValues: {},
     keywords: ["ethereal"],
-    // ENGINE-GAP: "Cannot be removed from your deck" is a run-layer rule; card
-    // defs have no unremovable flag yet, so removal screens must special-case it.
+    unremovable: true,
   },
   {
     id: "CLUMSY",
@@ -43,7 +42,7 @@ export const curseCards: CardDef[] = [
     values: {},
     upgradeValues: {},
     keywords: [],
-    // ENGINE-GAP: unremovable from the deck - run-layer rule, see Ascender's Bane.
+    unremovable: true,
   },
   {
     id: "DECAY",
@@ -100,6 +99,7 @@ export const curseCards: CardDef[] = [
     values: {},
     upgradeValues: {},
     keywords: [],
+    reobtainOnRemove: true,
     onExhaustThis: (ctx) => {
       // "There is no escape": exhausting it puts a fresh copy in your hand
       ctx.queue.addToBottom({ kind: "makeTempCard", defId: "NECRONOMICURSE", upgrades: 0, dest: "hand", n: 1 });

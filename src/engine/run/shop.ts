@@ -176,3 +176,34 @@ export function repriceAfterRelic(ctx: EffectCtx, shop: ShopState, relicId: stri
   for (const p of shop.potions) if (!p.sold) p.price = apply(p.price);
   if (!shop.removalUsed) shop.removalCost = apply(shop.removalCost);
 }
+
+/** THE_COURIER: a bought slot restocks with a fresh item of the same kind. */
+export function restockShopSlot(ctx: EffectCtx, shop: ShopState, kind: "card" | "relic" | "potion", idx: number): void {
+  const merchantRng = ctx.rng("merchantRng");
+  if (kind === "card") {
+    const cur = shop.cards[idx]!;
+    const pick =
+      idx === 5
+        ? { id: rollColorlessCard(ctx, "uncommon"), rarity: "uncommon" as CardRarityRoll }
+        : idx === 6
+          ? { id: rollColorlessCard(ctx, "rare"), rarity: "rare" as CardRarityRoll }
+          : rollShopClassCard(ctx, idx <= 1 ? "attack" : idx <= 3 ? "skill" : "power");
+    let price = f32mul(SHOP.basePrices.cardByRarity[pick.rarity], merchantRng.randomFloatRange(SHOP.cardJitter.min, SHOP.cardJitter.max));
+    if (cur.colorless) price = f32mul(price, SHOP.colorlessFactor);
+    shop.cards[idx] = { id: pick.id, rarity: pick.rarity, price: finalizePrice(ctx, Math.trunc(price)), sold: false, colorless: cur.colorless };
+    return;
+  }
+  if (kind === "relic") {
+    const tier = rollShopRelicTier(ctx);
+    const id = obtainRelicFromPool(ctx.run, tier);
+    const price = Math.round(f32mul(SHOP.basePrices.relicByTier[tier], merchantRng.randomFloatRange(SHOP.otherJitter.min, SHOP.otherJitter.max)));
+    shop.relics[idx] = { id, tier, price: finalizePrice(ctx, price), sold: false };
+    return;
+  }
+  const id = returnRandomPotion(ctx);
+  if (!id) return;
+  const price = Math.round(
+    f32mul(SHOP.basePrices.potionByRarity[ctx.bundle.potions.get(id)!.rarity], merchantRng.randomFloatRange(SHOP.otherJitter.min, SHOP.otherJitter.max)),
+  );
+  shop.potions[idx] = { id, price: finalizePrice(ctx, price), sold: false };
+}

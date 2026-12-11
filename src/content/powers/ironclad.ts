@@ -266,10 +266,7 @@ export const ironcladPowers: PowerDef[] = [
     stacking: "none",
     turnBased: false,
     hooks: {
-      // ENGINE-GAP: drawCards has no veto hook, so card-effect draws (Pommel
-      // Strike after Battle Trance) cannot be blocked. modifyDrawPerTurn covers
-      // only the start-of-turn draw - moot anyway since the power is removed at
-      // end of turn. Enforcement of "cannot draw additional cards" is skipped.
+      blocksCardDraw: () => true,
       modifyDrawPerTurn: () => 0,
       atEndOfTurn: (ctx, isPlayerTurn) => {
         if (isPlayerTurn) ctx.queue.addToBottom({ kind: "removePower", target: ctx.owner, powerId: "NO_DRAW" });

@@ -164,7 +164,11 @@ export const CURSE_IDS: ReadonlySet<CardId> = new Set([
 export function removeDeckCards(ctx: EffectCtx, indices: number[]): void {
   const sorted = [...new Set(indices)].sort((a, b) => b - a);
   for (const i of sorted) {
-    if (ctx.run.deck[i]) ctx.run.deck.splice(i, 1);
+    const mc = ctx.run.deck[i];
+    if (!mc) continue;
+    ctx.run.deck.splice(i, 1);
+    // Necronomicurse: a removal hands back a fresh copy
+    if (ctx.bundle.cards.get(mc.defId)?.reobtainOnRemove) ctx.run.deck.push({ defId: mc.defId, upgrades: 0, misc: 0, bottled: false });
   }
 }
 

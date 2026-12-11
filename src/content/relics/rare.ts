@@ -187,12 +187,13 @@ export const rareRelics: RelicDef[] = [
   },
   {
     // "Whenever you Scry, Scry 2 additional cards."
-    // ENGINE-GAP: startScry has no amount-modifying fold; onScry fires after the fact.
     id: "GOLDEN_EYE",
     name: "Golden Eye",
     tier: "rare",
     pool: "purple",
-    hooks: {},
+    hooks: {
+      modifyScryAmount: (_ctx, n) => n + 2,
+    },
   },
   {
     // "Energy is now conserved between turns."

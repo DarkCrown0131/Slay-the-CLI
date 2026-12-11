@@ -482,8 +482,10 @@ function resolveCardPlay(ctx: EffectCtx, item: CardQueueItem): void {
     via: item.via,
   });
 
-  // 1. card's own effects enqueue
-  const cctx = cardCtx(ctx, c, item.target, item.energyOnUse);
+  // 1. card's own effects enqueue. X-cost cards count the X folded through
+  //    modifyXCost (Chemical X); the energy paid below stays the captured one.
+  const xOnUse = c.cost === -1 ? foldHook(ctx, PLAYER, "modifyXCost", item.energyOnUse) : item.energyOnUse;
+  const cctx = cardCtx(ctx, c, item.target, xOnUse);
   if (def.primitives) executePrimitives(cctx, def);
   def.onPlay?.(cctx);
 
@@ -535,7 +537,12 @@ export function afterCardUsed(ctx: EffectCtx, args: unknown): void {
   if (def.type === "power") {
     removeCardFromCombat(ctx, iid); // powers vanish
   } else if (item?.exhaustOnUse) {
-    exhaustCard(ctx, iid);
+    // Strange Spoon: roll once, discard instead of exhausting on a 50% hit.
+    if (anyHook(ctx, PLAYER, "redirectExhaustOnUse") && ctx.rng("cardRandomRng").random(1) === 0) {
+      moveCard(ctx, iid, "discard");
+    } else {
+      exhaustCard(ctx, iid);
+    }
   } else if (def.afterUse === "shuffleIntoDraw") {
     moveCard(ctx, iid, "draw", "random"); // Tantrum
   } else {
@@ -575,7 +582,8 @@ function runInnerQueueMarker(_ctx: EffectCtx): void {
 
 function startScry(ctx: EffectCtx, n: number): void {
   const draw = ctx.combat!.player.piles.draw;
-  const iids = draw.slice(0, Math.min(n, draw.length));
+  const count = foldHook(ctx, PLAYER, "modifyScryAmount", n);
+  const iids = draw.slice(0, Math.min(count, draw.length));
   if (iids.length === 0) return;
   ctx.requestChoice({
     request: { kind: "scry", iids },

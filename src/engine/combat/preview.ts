@@ -14,6 +14,8 @@
 import type { CardCtx, ContentBundle, EffectCtx } from "../content/defs";
 import type { CardInstance } from "./combatState";
 import { ActionQueue } from "../core/queue";
+import { foldHook } from "../core/hooks";
+import { PLAYER } from "../core/ids";
 
 export interface CardPreview {
   /** per-hit damage aimed at the previewed target (null = deals none) */
@@ -62,7 +64,10 @@ export function computeCardPreview(ctx: EffectCtx, iid: number, targetIdx: numbe
       },
       card: cardClone,
       target: targetIdx,
-      energyOnUse: combatClone.player.energy,
+      energyOnUse:
+        cardClone.cost === -1
+          ? foldHook(ctx, PLAYER, "modifyXCost", combatClone.player.energy)
+          : combatClone.player.energy,
       upgraded: cardClone.upgrades > 0,
     };
 

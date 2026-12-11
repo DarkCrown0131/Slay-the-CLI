@@ -104,6 +104,10 @@ export interface CardDef {
   onStanceChangeThisInDiscard?: CardEffectFn;
   /** terminal destination override after play (Tantrum shuffles back into draw) */
   afterUse?: "shuffleIntoDraw";
+  /** cannot be removed from the deck (Ascender's Bane, Curse of the Bell) */
+  unremovable?: boolean;
+  /** removing it from the deck immediately obtains a fresh copy (Necronomicurse) */
+  reobtainOnRemove?: boolean;
 }
 
 export interface PowerDef {

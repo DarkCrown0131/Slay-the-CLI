@@ -4,7 +4,7 @@
 // draws fizzle when the hand is full).
 
 import { JavaRandom, javaShuffle } from "../core/rng";
-import { fireHook } from "../core/hooks";
+import { anyHook, fireHook } from "../core/hooks";
 import { PLAYER } from "../core/ids";
 import type { CardInstanceId } from "../core/ids";
 import type { EffectCtx } from "../content/defs";
@@ -75,6 +75,11 @@ export function reshuffleDiscardIntoDraw(ctx: EffectCtx): void {
  */
 export function drawCards(ctx: EffectCtx, n: number): void {
   const piles = ctx.combat!.player.piles;
+  // No Draw blocks every draw this turn, card-effect draws included.
+  if (anyHook(ctx, PLAYER, "blocksCardDraw")) {
+    ctx.emit("drawFizzled", { remaining: n });
+    return;
+  }
   for (let i = 0; i < n; i++) {
     if (piles.hand.length >= HAND_LIMIT) {
       ctx.emit("drawFizzled", { remaining: n - i });

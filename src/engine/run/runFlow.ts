@@ -27,11 +27,12 @@ import {
   classCardPool,
   classColor,
   combatRelicTier,
+  createCardReward,
   hasRelic,
   nextRewardGroup,
   obtainRelicFromPool,
 } from "./rewards";
-import { generateShop, repriceAfterRelic } from "./shop";
+import { generateShop, repriceAfterRelic, restockShopSlot } from "./shop";
 import { setupTreasureRoom, openChestContents } from "./treasure";
 import { applyRest, applySmith, canSmith } from "./rest";
 import { getNeowOptions, applyNeowBonus, applyNeowDrawback } from "./neow";
@@ -563,7 +564,10 @@ export function restTokeResume(ctx: EffectCtx, args: unknown): void {
   const run = ctx.run;
   for (const i of [...new Set(chosen)].sort((a, b) => b - a)) {
     if (!run.deck[i]) throw new Error(`invalid deck index ${i}`);
+    const defId = run.deck[i]!.defId;
     run.deck.splice(i, 1);
+    // Necronomicurse: "there is no escape" - a removal hands back a fresh copy
+    if (ctx.bundle.cards.get(defId)?.reobtainOnRemove) run.deck.push({ defId, upgrades: 0, misc: 0, bottled: false });
   }
 }
 
@@ -773,7 +777,7 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
         run.gold -= slot.price;
         slot.sold = true;
         addCardToDeck(ctx, slot.id, false);
-        // TODO THE_COURIER restock (meta.shop.courierRestock)
+        if (hasRelic(run, "THE_COURIER")) restockShopSlot(ctx, shop, "card", cmd.idx);
       } else if (cmd.kind === "relic") {
         const slot = shop.relics[cmd.idx];
         if (!slot || slot.sold) throw new Error("relic slot unavailable");
@@ -783,6 +787,7 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
         addRelic(ctx, slot.id);
         // mid-shop reprice (Membership Card immediately halves remaining prices)
         repriceAfterRelic(ctx, shop, slot.id);
+        if (hasRelic(run, "THE_COURIER")) restockShopSlot(ctx, shop, "relic", cmd.idx);
       } else {
         const slot = shop.potions[cmd.idx];
         if (!slot || slot.sold) throw new Error("potion slot unavailable");
@@ -792,6 +797,7 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
         run.gold -= slot.price;
         slot.sold = true;
         run.potions[free] = slot.id;
+        if (hasRelic(run, "THE_COURIER")) restockShopSlot(ctx, shop, "potion", cmd.idx);
       }
       break;
     }
@@ -806,8 +812,11 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
       // a REMOVE screen never lists a bottled card (openCardSelectScreen,
       // GameContext.cpp:3802 - canTransform() && !isCardBottled)
       if (purge.bottled) throw new Error("a bottled card cannot be removed");
+      if (ctx.bundle.cards.get(purge.defId)?.unremovable) throw new Error("that card cannot be removed");
       run.gold -= shop.removalCost;
+      const purgeDef = ctx.bundle.cards.get(purge.defId);
       run.deck.splice(cmd.deckIdx, 1);
+      if (purgeDef?.reobtainOnRemove) run.deck.push({ defId: purge.defId, upgrades: 0, misc: 0, bottled: false });
       run.history.cardRemovesPurchased++;
       shop.removalUsed = true;
       break;
@@ -820,6 +829,12 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
       if (cmd.kind === "rest") {
         applyRest(ctx);
         fireHook(ctx, PLAYER, "onRest");
+        // Dream Catcher: a Rest also opens a card reward you may skip
+        if (hasRelic(run, "DREAM_CATCHER")) {
+          room.used = true;
+          run.room = { kind: "rewards", entries: cardGroupEntries(createCardReward(ctx, "monster")), source: "monster" };
+          break;
+        }
       } else if (cmd.kind === "recall") {
         // Recall: take the ruby key instead of resting (once per run)
         run.keys.ruby = true;
@@ -833,7 +848,9 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
         addRelic(ctx, obtainRelicFromPool(run, combatRelicTier(ctx)));
       } else if (cmd.kind === "toke") {
         // Peace Pipe: one card off the deck, through the same picker Neow uses
-        const indices = run.deck.map((_, i) => i);
+        const indices = run.deck
+          .map((_, i) => i)
+          .filter((i) => !ctx.bundle.cards.get(run.deck[i]!.defId)?.unremovable);
         if (indices.length === 0) throw new Error("nothing to remove");
         room.used = true; // the site is spent whichever card is picked
         ctx.requestChoice({

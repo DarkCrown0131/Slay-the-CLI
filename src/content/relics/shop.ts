@@ -30,13 +30,15 @@ export const shopRelics: RelicDef[] = [
   },
   {
     // "The effects of your cost X cards are increased by 2."
-    // ENGINE-GAP: X-cost cards read energyOnUse in their own defs; no hook can
-    // add +2 to the captured X (needs an energyOnUse fold or card-def support).
+    // Folds the X the card's effects count for; the energy paid is still the
+    // current energy (Chemical X does not spend the extra two).
     id: "CHEMICAL_X",
     name: "Chemical X",
     tier: "shop",
     pool: "shared",
-    hooks: {},
+    hooks: {
+      modifyXCost: (_ctx, x) => x + 2,
+    },
   },
   {
     // "Start each combat with 1 Artifact."
@@ -141,12 +143,13 @@ export const shopRelics: RelicDef[] = [
   },
   {
     // "Cards which Exhaust when played will instead discard 50% of the time."
-    // ENGINE-GAP: no exhaust-redirect hook in the exhaust flow.
     id: "STRANGE_SPOON",
     name: "Strange Spoon",
     tier: "shop",
     pool: "shared",
-    hooks: {},
+    hooks: {
+      redirectExhaustOnUse: () => true,
+    },
   },
   {
     // "Whenever you shuffle your draw pile, gain 6 Block."
