@@ -51,7 +51,7 @@ function potionCell(h: NonNullable<View["header"]>, theme: Theme): string {
 function headerLine(view: View, cols: number, theme: Theme): string {
   const h = view.header;
   if (!h) return ""; // the menu body carries its own banner
-  const keys = `${h.keys.emerald ? "E" : "-"}${h.keys.ruby ? "R" : "-"}${h.keys.sapphire ? "S" : "-"}`;
+  const keys = `${h.keys.emerald ? "绿" : "-"}${h.keys.ruby ? "红" : "-"}${h.keys.sapphire ? "蓝" : "-"}`;
   const parts = [
     theme.fg(C.hp, `生命 ${h.hp}/${h.maxHp}`),
     theme.fg(C.gold, `金币 ${h.gold}`),

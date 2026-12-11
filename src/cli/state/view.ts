@@ -843,7 +843,7 @@ function buildMap(g: GameState, ui: UiState, bundle: ContentBundle): MapView {
       nodeRows.push(outRow);
     });
   }
-  const keysOwned = `${g.run.keys.emerald ? "E" : "-"}${g.run.keys.ruby ? "R" : "-"}${g.run.keys.sapphire ? "S" : "-"}`;
+  const keysOwned = `${g.run.keys.emerald ? "绿" : "-"}${g.run.keys.ruby ? "红" : "-"}${g.run.keys.sapphire ? "蓝" : "-"}`;
   const rawFocus = ui.focus && ui.focus.scope === "map" ? ui.focus.idx : null;
   return {
     kind: "map",
