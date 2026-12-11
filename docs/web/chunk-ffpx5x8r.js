@@ -20497,7 +20497,16 @@ var allPotions = [
     targeted: false,
     potency: 0,
     sacredBarkDoubles: false,
-    onUse: () => {}
+    onUse: (ctx) => {
+      const run = ctx.run;
+      for (let i = 0;i < run.potions.length; i++) {
+        if (run.potions[i] !== null)
+          continue;
+        const id = returnRandomPotion(ctx);
+        if (id !== null)
+          run.potions[i] = id;
+      }
+    }
   },
   {
     id: "ESSENCE_OF_DARKNESS",
@@ -64056,5 +64065,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=B69477C7EA4A7D9064756E2164756E21
-//# sourceMappingURL=chunk-ts6rcyvg.js.map
+//# debugId=8C10647354EA376364756E2164756E21
+//# sourceMappingURL=chunk-ffpx5x8r.js.map
