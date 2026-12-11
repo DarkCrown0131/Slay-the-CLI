@@ -21,6 +21,7 @@ import {
   chestLootSummary,
   clampAscension,
   isCharacterId,
+  wordSeed,
   type UICharacterId,
 } from "./text/runlogic";
 import { zhEngineError } from "./text/engineErrors";
@@ -59,8 +60,17 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
   const noColor = options.noColor === true || prefs.color === false;
   let theme: Theme = themeFor(prefs.theme ?? "light", noColor);
   let game: GameState | null = null;
+  // A fresh word-and-date seed per launch (Burning_Blood_1211) unless a seed
+  // was pinned on the command line or in the URL.
+  const seedNames = [
+    ...bundle.cards.values(),
+    ...bundle.relics.values(),
+    ...bundle.potions.values(),
+    ...bundle.events.values(),
+    ...bundle.monsters.values(),
+  ].map((def) => def.name);
   let ui: UiState = initialUiState({
-    seed: options.seed ?? prefs.seed,
+    seed: options.seed ?? wordSeed(seedNames, new Date(), Math.random),
     character: options.character ?? prefs.character,
     ascension: options.ascension ?? prefs.ascension,
     update: deps.update ?? null,

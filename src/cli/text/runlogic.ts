@@ -51,6 +51,16 @@ export function bumpSeed(seed: string): string {
   return `${seed}-2`;
 }
 
+/** Default seed: one English content word (spaces to underscores) plus today's
+ *  month-day, e.g. "Burning_Blood_1211". The clock and the dice stay outside
+ *  the engine: the caller passes both, so tests can pin the seed exactly. */
+export function wordSeed(names: readonly string[], now: Date, roll: () => number): string {
+  const day = `${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+  const pool = names.filter((n) => /^[A-Za-z][A-Za-z' ]*$/.test(n) && n.length >= 3 && n.length <= 16);
+  const pick = pool.length > 0 ? pool[Math.floor(roll() * pool.length)]! : "SPIRE";
+  return `${pick.trim().replace(/\s+/g, "_")}_${day}`;
+}
+
 // --- save validation -----------------------------------------------------------
 
 /** Structural check on a parsed save. Returns the state or null.

@@ -75,20 +75,14 @@ fileInput.addEventListener("change", async () => {
   }, 500);
 });
 
-// A fresh seed per page load, so "new game" is not the same climb every time;
+// The default seed (a content word plus today's month-day) comes from the app;
 // ?seed=WORD pins one for sharing or reproducing a run.
-const randomSeed = (): string => {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  let out = "";
-  for (let i = 0; i < 10; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return out;
-};
 const urlSeed = new URLSearchParams(location.search).get("seed");
 
 const app = runApp({
   term,
   saves: makeWebSaveIo(),
-  options: { seed: urlSeed && urlSeed.trim() !== "" ? urlSeed : randomSeed() },
+  options: urlSeed && urlSeed.trim() !== "" ? { seed: urlSeed } : {},
 });
 void app.then(() => {
   // Quitting means the page is done. A tab the browser lets us close goes away;
