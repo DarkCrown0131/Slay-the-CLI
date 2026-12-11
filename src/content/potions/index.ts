@@ -13,6 +13,7 @@ import type { EffectCtx, PotionDef } from "../../engine/content/defs";
 import { PLAYER, monster } from "../../engine/core/ids";
 import { drawCards } from "../../engine/combat/piles";
 import { hasRelic } from "../util";
+import { returnRandomPotion } from "../../engine/run/rewards";
 import {
   aliveMonsterIdxs,
   canUpgradeInCombat,
@@ -264,8 +265,8 @@ export const allPotions: PotionDef[] = [
   },
   {
     // "Fill all your empty potion slots with random potions."
-    // RUN-LAYER: random potion generation (potionRng + rarity weights) lives in
-    // the run layer. No-op until it lands.
+    // The use site clears this potion's slot before onUse, so its own slot is
+    // refilled too - the same order the game uses.
     id: "ENTROPIC_BREW",
     name: "Entropic Brew",
     rarity: "rare",
@@ -273,7 +274,14 @@ export const allPotions: PotionDef[] = [
     targeted: false,
     potency: 0,
     sacredBarkDoubles: false,
-    onUse: () => {},
+    onUse: (ctx) => {
+      const run = ctx.run;
+      for (let i = 0; i < run.potions.length; i++) {
+        if (run.potions[i] !== null) continue;
+        const id = returnRandomPotion(ctx);
+        if (id !== null) run.potions[i] = id;
+      }
+    },
   },
   {
     // "Channel [1|2] Dark for each orb slot." DEPENDS: DARK orb def.
