@@ -547,6 +547,10 @@ function reshuffleDiscardIntoDraw(ctx) {
 }
 function drawCards(ctx, n) {
   const piles = ctx.combat.player.piles;
+  if (anyHook(ctx, PLAYER, "blocksCardDraw")) {
+    ctx.emit("drawFizzled", { remaining: n });
+    return;
+  }
   for (let i = 0;i < n; i++) {
     if (piles.hand.length >= HAND_LIMIT) {
       ctx.emit("drawFizzled", { remaining: n - i });
@@ -1104,7 +1108,8 @@ function resolveCardPlay(ctx, item) {
     autoplayed: item.autoplayed,
     via: item.via
   });
-  const cctx = cardCtx(ctx, c, item.target, item.energyOnUse);
+  const xOnUse = c.cost === -1 ? foldHook(ctx, PLAYER, "modifyXCost", item.energyOnUse) : item.energyOnUse;
+  const cctx = cardCtx(ctx, c, item.target, xOnUse);
   if (def.primitives)
     executePrimitives(cctx, def);
   def.onPlay?.(cctx);
@@ -1148,7 +1153,11 @@ function afterCardUsed(ctx, args) {
   if (def.type === "power") {
     removeCardFromCombat(ctx, iid);
   } else if (item?.exhaustOnUse) {
-    exhaustCard(ctx, iid);
+    if (anyHook(ctx, PLAYER, "redirectExhaustOnUse") && ctx.rng("cardRandomRng").random(1) === 0) {
+      moveCard(ctx, iid, "discard");
+    } else {
+      exhaustCard(ctx, iid);
+    }
   } else if (def.afterUse === "shuffleIntoDraw") {
     moveCard(ctx, iid, "draw", "random");
   } else {
@@ -1177,7 +1186,8 @@ function executePrimitives(cctx, def) {
 }
 function startScry(ctx, n) {
   const draw = ctx.combat.player.piles.draw;
-  const iids = draw.slice(0, Math.min(n, draw.length));
+  const count = foldHook(ctx, PLAYER, "modifyScryAmount", n);
+  const iids = draw.slice(0, Math.min(count, draw.length));
   if (iids.length === 0)
     return;
   ctx.requestChoice({
@@ -2407,6 +2417,30 @@ function repriceAfterRelic(ctx, shop, relicId) {
   if (!shop.removalUsed)
     shop.removalCost = apply(shop.removalCost);
 }
+function restockShopSlot(ctx, shop, kind, idx) {
+  const merchantRng = ctx.rng("merchantRng");
+  if (kind === "card") {
+    const cur = shop.cards[idx];
+    const pick = idx === 5 ? { id: rollColorlessCard(ctx, "uncommon"), rarity: "uncommon" } : idx === 6 ? { id: rollColorlessCard(ctx, "rare"), rarity: "rare" } : rollShopClassCard(ctx, idx <= 1 ? "attack" : idx <= 3 ? "skill" : "power");
+    let price = f32mul(SHOP.basePrices.cardByRarity[pick.rarity], merchantRng.randomFloatRange(SHOP.cardJitter.min, SHOP.cardJitter.max));
+    if (cur.colorless)
+      price = f32mul(price, SHOP.colorlessFactor);
+    shop.cards[idx] = { id: pick.id, rarity: pick.rarity, price: finalizePrice(ctx, Math.trunc(price)), sold: false, colorless: cur.colorless };
+    return;
+  }
+  if (kind === "relic") {
+    const tier = rollShopRelicTier(ctx);
+    const id = obtainRelicFromPool(ctx.run, tier);
+    const price = Math.round(f32mul(SHOP.basePrices.relicByTier[tier], merchantRng.randomFloatRange(SHOP.otherJitter.min, SHOP.otherJitter.max)));
+    shop.relics[idx] = { id, tier, price: finalizePrice(ctx, price), sold: false };
+    return;
+  }
+  const id = returnRandomPotion(ctx);
+  if (!id)
+    return;
+  const price = Math.round(f32mul(SHOP.basePrices.potionByRarity[ctx.bundle.potions.get(id).rarity], merchantRng.randomFloatRange(SHOP.otherJitter.min, SHOP.otherJitter.max)));
+  shop.potions[idx] = { id, price: finalizePrice(ctx, price), sold: false };
+}
 
 // src/engine/run/treasure.ts
 var CHESTS = {
@@ -3208,7 +3242,10 @@ function restTokeResume(ctx, args) {
   for (const i of [...new Set(chosen)].sort((a, b) => b - a)) {
     if (!run.deck[i])
       throw new Error(`invalid deck index ${i}`);
+    const defId = run.deck[i].defId;
     run.deck.splice(i, 1);
+    if (ctx.bundle.cards.get(defId)?.reobtainOnRemove)
+      run.deck.push({ defId, upgrades: 0, misc: 0, bottled: false });
   }
 }
 function runDeckChoiceResume(ctx, args) {
@@ -3418,6 +3455,8 @@ function handleRunCommand(state, ctx, registry, cmd) {
         run.gold -= slot.price;
         slot.sold = true;
         addCardToDeck(ctx, slot.id, false);
+        if (hasRelic(run, "THE_COURIER"))
+          restockShopSlot(ctx, shop, "card", cmd.idx);
       } else if (cmd.kind === "relic") {
         const slot = shop.relics[cmd.idx];
         if (!slot || slot.sold)
@@ -3428,6 +3467,8 @@ function handleRunCommand(state, ctx, registry, cmd) {
         slot.sold = true;
         addRelic(ctx, slot.id);
         repriceAfterRelic(ctx, shop, slot.id);
+        if (hasRelic(run, "THE_COURIER"))
+          restockShopSlot(ctx, shop, "relic", cmd.idx);
       } else {
         const slot = shop.potions[cmd.idx];
         if (!slot || slot.sold)
@@ -3440,6 +3481,8 @@ function handleRunCommand(state, ctx, registry, cmd) {
         run.gold -= slot.price;
         slot.sold = true;
         run.potions[free] = slot.id;
+        if (hasRelic(run, "THE_COURIER"))
+          restockShopSlot(ctx, shop, "potion", cmd.idx);
       }
       break;
     }
@@ -3456,8 +3499,13 @@ function handleRunCommand(state, ctx, registry, cmd) {
         throw new Error(`invalid deck index ${cmd.deckIdx}`);
       if (purge.bottled)
         throw new Error("a bottled card cannot be removed");
+      if (ctx.bundle.cards.get(purge.defId)?.unremovable)
+        throw new Error("that card cannot be removed");
       run.gold -= shop.removalCost;
+      const purgeDef = ctx.bundle.cards.get(purge.defId);
       run.deck.splice(cmd.deckIdx, 1);
+      if (purgeDef?.reobtainOnRemove)
+        run.deck.push({ defId: purge.defId, upgrades: 0, misc: 0, bottled: false });
       run.history.cardRemovesPurchased++;
       shop.removalUsed = true;
       break;
@@ -3472,6 +3520,11 @@ function handleRunCommand(state, ctx, registry, cmd) {
       if (cmd.kind === "rest") {
         applyRest(ctx);
         fireHook(ctx, PLAYER, "onRest");
+        if (hasRelic(run, "DREAM_CATCHER")) {
+          room.used = true;
+          run.room = { kind: "rewards", entries: cardGroupEntries(createCardReward(ctx, "monster")), source: "monster" };
+          break;
+        }
       } else if (cmd.kind === "recall") {
         run.keys.ruby = true;
       } else if (cmd.kind === "lift") {
@@ -3481,7 +3534,7 @@ function handleRunCommand(state, ctx, registry, cmd) {
       } else if (cmd.kind === "dig") {
         addRelic(ctx, obtainRelicFromPool(run, combatRelicTier(ctx)));
       } else if (cmd.kind === "toke") {
-        const indices = run.deck.map((_, i) => i);
+        const indices = run.deck.map((_, i) => i).filter((i) => !ctx.bundle.cards.get(run.deck[i].defId)?.unremovable);
         if (indices.length === 0)
           throw new Error("nothing to remove");
         room.used = true;
@@ -5355,7 +5408,8 @@ var curseCards = [
     target: "none",
     values: {},
     upgradeValues: {},
-    keywords: ["ethereal"]
+    keywords: ["ethereal"],
+    unremovable: true
   },
   {
     id: "CLUMSY",
@@ -5379,7 +5433,8 @@ var curseCards = [
     target: "none",
     values: {},
     upgradeValues: {},
-    keywords: []
+    keywords: [],
+    unremovable: true
   },
   {
     id: "DECAY",
@@ -5434,6 +5489,7 @@ var curseCards = [
     values: {},
     upgradeValues: {},
     keywords: [],
+    reobtainOnRemove: true,
     onExhaustThis: (ctx) => {
       ctx.queue.addToBottom({ kind: "makeTempCard", defId: "NECRONOMICURSE", upgrades: 0, dest: "hand", n: 1 });
     }
@@ -5786,6 +5842,7 @@ var ironcladPowers = [
     stacking: "none",
     turnBased: false,
     hooks: {
+      blocksCardDraw: () => true,
       modifyDrawPerTurn: () => 0,
       atEndOfTurn: (ctx, isPlayerTurn) => {
         if (isPlayerTurn)
@@ -18345,8 +18402,12 @@ var CURSE_IDS = new Set([
 function removeDeckCards(ctx, indices) {
   const sorted = [...new Set(indices)].sort((a, b) => b - a);
   for (const i of sorted) {
-    if (ctx.run.deck[i])
-      ctx.run.deck.splice(i, 1);
+    const mc = ctx.run.deck[i];
+    if (!mc)
+      continue;
+    ctx.run.deck.splice(i, 1);
+    if (ctx.bundle.cards.get(mc.defId)?.reobtainOnRemove)
+      ctx.run.deck.push({ defId: mc.defId, upgrades: 0, misc: 0, bottled: false });
   }
 }
 function transformDeckCard(ctx, deckIdx) {
@@ -19269,7 +19330,9 @@ var rareRelics = [
     name: "Golden Eye",
     tier: "rare",
     pool: "purple",
-    hooks: {}
+    hooks: {
+      modifyScryAmount: (_ctx, n) => n + 2
+    }
   },
   {
     id: "ICE_CREAM",
@@ -19849,7 +19912,9 @@ var shopRelics = [
     name: "Chemical X",
     tier: "shop",
     pool: "shared",
-    hooks: {}
+    hooks: {
+      modifyXCost: (_ctx, x) => x + 2
+    }
   },
   {
     id: "CLOCKWORK_SOUVENIR",
@@ -19945,7 +20010,9 @@ var shopRelics = [
     name: "Strange Spoon",
     tier: "shop",
     pool: "shared",
-    hooks: {}
+    hooks: {
+      redirectExhaustOnUse: () => true
+    }
   },
   {
     id: "THE_ABACUS",
@@ -30920,7 +30987,7 @@ function computeCardPreview(ctx, iid, targetIdx) {
       },
       card: cardClone,
       target: targetIdx,
-      energyOnUse: combatClone.player.energy,
+      energyOnUse: cardClone.cost === -1 ? foldHook(ctx, PLAYER, "modifyXCost", combatClone.player.energy) : combatClone.player.energy,
       upgraded: cardClone.upgrades > 0
     };
     let partial = false;
@@ -64065,5 +64132,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=8C10647354EA376364756E2164756E21
-//# sourceMappingURL=chunk-ffpx5x8r.js.map
+//# debugId=F0F77C045DF7202964756E2164756E21
+//# sourceMappingURL=chunk-cn4y7aax.js.map
