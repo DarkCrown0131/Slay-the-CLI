@@ -1,13 +1,8 @@
 // Boss relics - values audited vs data/corpus/relics.json.
 //
-// ENGINE-GAP(energy): "Gain 1 Energy at the start of your turn" on boss relics
-// means +1 energyPerTurn. PlayerCombatState.energyPerTurn is set from the
-// character at combat build and there is no hook to modify it - the engine
-// owner wires energyPerTurn from relics (per workstream agreement). Affected:
-// ECTOPLASM, SOZU, CURSED_KEY, BUSTED_CROWN, COFFEE_DRIPPER, FUSION_HAMMER,
-// RUNIC_DOME, VELVET_CHOKER, PHILOSOPHERS_STONE, MARK_OF_PAIN and the
-// conditional SLAVERS_COLLAR. Their non-energy sides are implemented below
-// where expressible.
+// "Gain 1 Energy at the start of your turn" is RelicDef.energyBonus: setup.ts
+// adds every equipped relic's energyBonus into energyPerTurn, and
+// energyBonusEliteBossOnly gates Slavers Collar to elite and boss rooms.
 
 import type { RelicDef } from "../../engine/content/defs";
 import { f32add } from "../../engine/core/math";
@@ -28,7 +23,7 @@ export const bossRelics: RelicDef[] = [
     hooks: { onVictory: (ctx) => healPlayer(ctx, 12) },
   },
   {
-    // "Gain 1 Energy... Future card rewards have 2 less cards." ENGINE-GAP(energy) + RUN-LAYER(rewards).
+    // "Gain 1 Energy... Future card rewards have 2 less cards." RUN-LAYER(rewards).
     id: "BUSTED_CROWN",
     energyBonus: 1,
     name: "Busted Crown",
@@ -37,7 +32,7 @@ export const bossRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Gain 1 Energy... You can no longer Rest at Rest Sites." ENGINE-GAP(energy) + RUN-LAYER(rest).
+    // "Gain 1 Energy... You can no longer Rest at Rest Sites." RUN-LAYER(rest).
     id: "COFFEE_DRIPPER",
     energyBonus: 1,
     name: "Coffee Dripper",
@@ -47,7 +42,7 @@ export const bossRelics: RelicDef[] = [
   },
   {
     // "Gain 1 Energy... Whenever you open a non-Boss chest, obtain a Curse."
-    // ENGINE-GAP(energy); the curse obtain needs the run layer's curse pool + relicRng.
+    // The curse obtain needs the run layer's curse pool + relicRng.
     id: "CURSED_KEY",
     energyBonus: 1,
     name: "Cursed Key",
@@ -56,7 +51,7 @@ export const bossRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Gain 1 Energy... You can no longer gain Gold." ENGINE-GAP(energy); gold zeroing implemented.
+    // "Gain 1 Energy... You can no longer gain Gold." Gold zeroing implemented.
     id: "ECTOPLASM",
     energyBonus: 1,
     name: "Ectoplasm",
@@ -84,7 +79,7 @@ export const bossRelics: RelicDef[] = [
     },
   },
   {
-    // "Gain 1 Energy... You can no longer Smith." ENGINE-GAP(energy) + RUN-LAYER(rest).
+    // "Gain 1 Energy... You can no longer Smith." RUN-LAYER(rest).
     id: "FUSION_HAMMER",
     energyBonus: 1,
     name: "Fusion Hammer",
@@ -144,7 +139,7 @@ export const bossRelics: RelicDef[] = [
   },
   {
     // "Gain 1 Energy... At the start of combat, shuffle 2 Wounds into your draw pile."
-    // ENGINE-GAP(energy); DEPENDS: WOUND card def.
+    // DEPENDS: WOUND card def.
     id: "MARK_OF_PAIN",
     energyBonus: 1,
     name: "Mark of Pain",
@@ -168,7 +163,7 @@ export const bossRelics: RelicDef[] = [
   },
   {
     // "Gain 1 Energy... ALL enemies start combat with 1 Strength."
-    // ENGINE-GAP(energy); the Strength side is implemented.
+    // The Strength side is implemented.
     id: "PHILOSOPHERS_STONE",
     energyBonus: 1,
     name: "Philosopher's Stone",
@@ -201,7 +196,7 @@ export const bossRelics: RelicDef[] = [
   },
   {
     // "Gain 1 Energy... You can no longer see enemy intents."
-    // ENGINE-GAP(energy); intent hiding is UI-side (no gameplay hook).
+    // Intent hiding is UI-side (no gameplay hook).
     id: "RUNIC_DOME",
     energyBonus: 1,
     name: "Runic Dome",
@@ -240,7 +235,7 @@ export const bossRelics: RelicDef[] = [
   },
   {
     // "During Boss and Elite combats, gain 1 Energy at the start of your turn."
-    // ENGINE-GAP(energy): conditional energyPerTurn, wired engine-side.
+    // Conditional energyPerTurn (elite and boss rooms only).
     id: "SLAVERS_COLLAR",
     energyBonus: 1,
     energyBonusEliteBossOnly: true,
@@ -262,7 +257,7 @@ export const bossRelics: RelicDef[] = [
     },
   },
   {
-    // "Gain 1 Energy... You can no longer obtain potions." ENGINE-GAP(energy) + RUN-LAYER(potion rewards).
+    // "Gain 1 Energy... You can no longer obtain potions." RUN-LAYER(potion rewards).
     id: "SOZU",
     energyBonus: 1,
     name: "Sozu",
@@ -272,7 +267,7 @@ export const bossRelics: RelicDef[] = [
   },
   {
     // "Gain 1 Energy... You cannot play more than 6 cards per turn."
-    // ENGINE-GAP(energy); the play cap is implemented.
+    // The play cap is implemented.
     id: "VELVET_CHOKER",
     energyBonus: 1,
     name: "Velvet Choker",

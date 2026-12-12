@@ -1,5 +1,6 @@
 import { test, expect, describe } from "bun:test";
 import { createCombatGame, advance, type GameState } from "../../src/engine/game";
+import { buildCombatState } from "../../src/engine/combat/setup";
 import type { CardDef, ContentBundle, EffectCtx, MonsterDef, StanceDef } from "../../src/engine/content/defs";
 import type { Stream } from "../../src/engine/core/rngRegistry";
 import { RngRegistry } from "../../src/engine/core/rngRegistry";
@@ -787,10 +788,26 @@ describe("choice relics", () => {
     expect(handNames(s)).toContain("T_COLORLESS");
   });
 
-  test("Nilry's Codex is inert (ENGINE-GAP: mid-sequence choices)", () => {
+  test("Nilry's Codex offers 1 of 3 cards and shuffles the pick into draw", () => {
     let s = game({ deck: strikes(12), relics: ["NILRYS_CODEX"] });
     s = advance(s, { cmd: "endTurn" }, B);
+    expect(s.pending).not.toBeNull();
+    const req = s.pending!.request;
+    expect(req.kind).toBe("cards");
+    if (req.kind !== "cards") return;
+    expect(req.iids.length).toBe(3);
+    expect(req.min).toBe(1);
+    expect(req.max).toBe(1);
+    const picked = s.combat!.cards[req.iids[0]!]!.defId;
+    s = advance(s, { cmd: "choose", indices: [0] }, B);
     expect(s.pending).toBeNull();
+    // the pick survives somewhere (draw, reshuffled hand or discard)
+    const kept = Object.values(s.combat!.cards).find((c) => c.iid === req.iids[0]!);
+    expect(kept?.defId).toBe(picked);
+    // the two unchosen candidates are gone
+    expect(s.combat!.cards[req.iids[1]!]).toBeUndefined();
+    expect(s.combat!.cards[req.iids[2]!]).toBeUndefined();
+    // the rest of the end-of-turn sequence still ran
     expect(s.combat!.turn).toBe(2);
   });
 });
@@ -865,5 +882,26 @@ describe("marker/paper relics feed the core power defs", () => {
     const hp0 = s.run.hp;
     s = advance(s, { cmd: "endTurn" }, B);
     expect(s.run.hp).toBe(hp0 - 12); // floor(10 * 1.25)
+  });
+});
+
+describe("boss relic energy", () => {
+  test("every energy relic raises energyPerTurn for the whole fight", () => {
+    const bonus = allRelics.filter((r) => (r.energyBonus ?? 0) > 0 && !r.energyBonusEliteBossOnly);
+    expect(bonus.length).toBe(10);
+    for (const r of bonus) {
+      const s = game({ deck: [{ defId: "T_JAB" }], relics: [r.id] });
+      expect(s.combat!.player.energyPerTurn).toBe(3 + (r.energyBonus ?? 0));
+    }
+  });
+
+  test("Slaver's Collar only pays out in elite and boss rooms", () => {
+    const base = game({ deck: [{ defId: "T_JAB" }], relics: [] });
+    base.run.relics.push({ defId: "SLAVERS_COLLAR", counter: 0 });
+    const energy = (roomKind: "monster" | "elite" | "boss") =>
+      buildCombatState(base.run, B, "TEST", ["T_DUMMY"], 3, 0, roomKind).player.energyPerTurn;
+    expect(energy("monster")).toBe(3);
+    expect(energy("elite")).toBe(4);
+    expect(energy("boss")).toBe(4);
   });
 });

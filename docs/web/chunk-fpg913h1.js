@@ -1026,6 +1026,18 @@ function exhaustCard(ctx, iid) {
 }
 function makeTempCard(ctx, defId, upgrades, dest) {
   const combat = ctx.combat;
+  const iid = createCombatCard(ctx, defId, upgrades);
+  if (dest === "hand" && combat.player.piles.hand.length >= 10) {
+    combat.player.piles.discard.push(iid);
+  } else if (dest === "draw") {
+    moveCard(ctx, iid, "draw", "random");
+  } else {
+    combat.player.piles[dest].push(iid);
+  }
+  ctx.emit("cardCreated", { iid, defId, dest });
+}
+function createCombatCard(ctx, defId, upgrades) {
+  const combat = ctx.combat;
   const def = ctx.bundle.cards.get(defId);
   if (!def)
     throw new Error(`unknown card def ${defId}`);
@@ -1043,14 +1055,7 @@ function makeTempCard(ctx, defId, upgrades, dest) {
     misc: 0,
     retainOnce: false
   };
-  if (dest === "hand" && combat.player.piles.hand.length >= 10) {
-    combat.player.piles.discard.push(iid);
-  } else if (dest === "draw") {
-    moveCard(ctx, iid, "draw", "random");
-  } else {
-    combat.player.piles[dest].push(iid);
-  }
-  ctx.emit("cardCreated", { iid, defId, dest });
+  return iid;
 }
 function cardCtx(ctx, c, target, energyOnUse) {
   return { ...ctx, card: c, target, energyOnUse, upgraded: c.upgrades > 0 };
@@ -1220,6 +1225,7 @@ function startPlayerTurn(ctx) {
   combat.turnFlags.skillsPlayedThisTurn = 0;
   combat.turnFlags.manualDiscardsThisTurn = 0;
   combat.turnFlags.endTurnQueued = false;
+  combat.turnFlags.nilrysResolved = false;
   if (combat.turn > 1) {
     combat.player.block = Math.max(0, Math.floor(foldHook(ctx, PLAYER, "modifyBlockRetention", 0)));
   }
@@ -1254,11 +1260,49 @@ function callEndOfTurnActions(ctx) {
   }
 }
 function onTurnEnding(ctx) {
+  const combat = ctx.combat;
+  if (!combat.turnFlags.nilrysResolved && ctx.run.relics.some((r) => r.defId === "NILRYS_CODEX")) {
+    combat.turnFlags.nilrysResolved = true;
+    startNilrysCodex(ctx);
+    return;
+  }
+  finishTurnEnd(ctx);
+}
+function finishTurnEnd(ctx) {
   fireHook(ctx, PLAYER, "atEndOfTurn", true);
   stanceAtEndOfTurn(ctx);
   endOfTurnDiscard(ctx);
   resetCostsForTurn(ctx);
   ctx.queue.addToBottom({ kind: "monsterTurn" });
+}
+function startNilrysCodex(ctx) {
+  const pool = [...ctx.bundle.cards.keys()].filter((id) => {
+    const d = ctx.bundle.cards.get(id);
+    return d.type !== "status" && d.type !== "curse";
+  });
+  const picked = [];
+  for (let i = 0;i < 3 && pool.length > 0; i++) {
+    const k = ctx.rng("cardRandomRng").random(pool.length - 1);
+    picked.push(pool.splice(k, 1)[0]);
+  }
+  const iids = picked.map((id) => createCombatCard(ctx, id, 0));
+  ctx.requestChoice({
+    request: { kind: "cards", pile: "custom", iids, min: 1, max: 1, canCancel: true, reason: "nilrys" },
+    resume: "__nilrysResolve",
+    resumeArgs: { iids }
+  });
+}
+function nilrysResolve(ctx, args) {
+  const { iids, chosen } = args;
+  const pick = chosen?.[0];
+  const pickIid = pick === undefined ? undefined : iids[pick];
+  for (const iid of iids) {
+    if (iid !== pickIid)
+      delete ctx.combat.cards[iid];
+  }
+  if (pickIid !== undefined)
+    moveCard(ctx, pickIid, "draw", "random");
+  finishTurnEnd(ctx);
 }
 function endOfTurnDiscard(ctx) {
   const combat = ctx.combat;
@@ -3611,6 +3655,7 @@ function registerEngineEffects(bundle) {
   bundle.effects.set("__primitives", runPrimitives);
   bundle.effects.set("__afterCardUsed", afterCardUsed);
   bundle.effects.set("__scryResolve", scryResolve);
+  bundle.effects.set("__nilrysResolve", nilrysResolve);
   bundle.effects.set("__runDeckChoice", runDeckChoiceResume);
   bundle.effects.set("__restToke", restTokeResume);
 }
@@ -24555,6 +24600,8 @@ function describeChoiceReason(reason) {
       return "选择一张技能牌";
     case "relic:bottle:power":
       return "选择一张能力牌";
+    case "nilrys":
+      return "选择一张牌洗入抽牌堆";
     default:
       return reason;
   }
@@ -64151,5 +64198,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=F2A1614FBB2B12D264756E2164756E21
-//# sourceMappingURL=chunk-g2fx3d6e.js.map
+//# debugId=AC680BE06328D81F64756E2164756E21
+//# sourceMappingURL=chunk-fpg913h1.js.map

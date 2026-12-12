@@ -388,6 +388,21 @@ export function exhaustCard(ctx: EffectCtx, iid: number): void {
 
 export function makeTempCard(ctx: EffectCtx, defId: string, upgrades: number, dest: Pile): void {
   const combat = ctx.combat!;
+  const iid = createCombatCard(ctx, defId, upgrades);
+  if (dest === "hand" && combat.player.piles.hand.length >= 10) {
+    combat.player.piles.discard.push(iid); // hand overflow goes to discard
+  } else if (dest === "draw") {
+    // shuffled into a random position
+    moveCard(ctx, iid, "draw", "random");
+  } else {
+    combat.player.piles[dest].push(iid);
+  }
+  ctx.emit("cardCreated", { iid, defId, dest });
+}
+
+/** A combat card instance that starts in no pile (Nilry's Codex candidates). */
+export function createCombatCard(ctx: EffectCtx, defId: string, upgrades: number): number {
+  const combat = ctx.combat!;
   const def = ctx.bundle.cards.get(defId);
   if (!def) throw new Error(`unknown card def ${defId}`);
   upgrades = Math.floor(foldHook(ctx, PLAYER, "modifyCreatedCardUpgrades", upgrades, defId)); // Master Reality
@@ -404,15 +419,7 @@ export function makeTempCard(ctx: EffectCtx, defId: string, upgrades: number, de
     misc: 0,
     retainOnce: false,
   };
-  if (dest === "hand" && combat.player.piles.hand.length >= 10) {
-    combat.player.piles.discard.push(iid); // hand overflow goes to discard
-  } else if (dest === "draw") {
-    // shuffled into a random position
-    moveCard(ctx, iid, "draw", "random");
-  } else {
-    combat.player.piles[dest].push(iid);
-  }
-  ctx.emit("cardCreated", { iid, defId, dest });
+  return iid;
 }
 
 function cardCtx(ctx: EffectCtx, c: CardInstance, target: number | null, energyOnUse: number): CardCtx {
@@ -622,6 +629,7 @@ export function startPlayerTurn(ctx: EffectCtx): void {
   combat.turnFlags.skillsPlayedThisTurn = 0;
   combat.turnFlags.manualDiscardsThisTurn = 0;
   combat.turnFlags.endTurnQueued = false;
+  combat.turnFlags.nilrysResolved = false;
 
   // block loss (Barricade keeps, Calipers -15, default 0)
   if (combat.turn > 1) {
@@ -670,11 +678,55 @@ function callEndOfTurnActions(ctx: EffectCtx): void {
 }
 
 function onTurnEnding(ctx: EffectCtx): void {
+  const combat = ctx.combat!;
+  // Nilry's Codex: "At the end of each turn, choose 1 of 3 cards to shuffle
+  // into your draw pile." The choice pauses the queue before the rest of the
+  // end-of-turn sequence, so the continuation resumes finishTurnEnd.
+  if (!combat.turnFlags.nilrysResolved && ctx.run.relics.some((r) => r.defId === "NILRYS_CODEX")) {
+    combat.turnFlags.nilrysResolved = true;
+    startNilrysCodex(ctx);
+    return;
+  }
+  finishTurnEnd(ctx);
+}
+
+/** The end-of-turn tail that Nilry's Codex waits for (exported for its resume). */
+export function finishTurnEnd(ctx: EffectCtx): void {
   fireHook(ctx, PLAYER, "atEndOfTurn", true);
   stanceAtEndOfTurn(ctx); // Divinity auto-exit
   endOfTurnDiscard(ctx);
   resetCostsForTurn(ctx);
   ctx.queue.addToBottom({ kind: "monsterTurn" });
+}
+
+function startNilrysCodex(ctx: EffectCtx): void {
+  const pool = [...ctx.bundle.cards.keys()].filter((id) => {
+    const d = ctx.bundle.cards.get(id)!;
+    return d.type !== "status" && d.type !== "curse";
+  });
+  const picked: string[] = [];
+  for (let i = 0; i < 3 && pool.length > 0; i++) {
+    const k = ctx.rng("cardRandomRng").random(pool.length - 1);
+    picked.push(pool.splice(k, 1)[0]!);
+  }
+  const iids = picked.map((id) => createCombatCard(ctx, id, 0));
+  ctx.requestChoice({
+    request: { kind: "cards", pile: "custom", iids, min: 1, max: 1, canCancel: true, reason: "nilrys" },
+    resume: "__nilrysResolve",
+    resumeArgs: { iids },
+  });
+}
+
+/** Registered as "__nilrysResolve": `chosen` holds indices into `iids`. */
+export function nilrysResolve(ctx: EffectCtx, args: unknown): void {
+  const { iids, chosen } = args as { iids: number[]; chosen?: number[] };
+  const pick = chosen?.[0];
+  const pickIid = pick === undefined ? undefined : iids[pick];
+  for (const iid of iids) {
+    if (iid !== pickIid) delete ctx.combat!.cards[iid];
+  }
+  if (pickIid !== undefined) moveCard(ctx, pickIid, "draw", "random");
+  finishTurnEnd(ctx);
 }
 
 /**

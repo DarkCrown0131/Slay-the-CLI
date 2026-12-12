@@ -565,6 +565,9 @@ export function describeChoiceReason(reason: string): string {
       return "选择一张技能牌";
     case "relic:bottle:power":
       return "选择一张能力牌";
+    // Nilry's Codex: "choose 1 of 3 cards to shuffle into your draw pile"
+    case "nilrys":
+      return "选择一张牌洗入抽牌堆";
     default:
       return reason;
   }

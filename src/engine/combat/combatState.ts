@@ -100,6 +100,8 @@ export interface CombatState {
     manualDiscardsThisTurn: number;
     /** Vault: the coming monster turn is skipped entirely (consumed once) */
     skipMonsterTurn?: boolean;
+    /** Nilry's Codex already offered its choice this turn */
+    nilrysResolved?: boolean;
     /** type of the last card resolved this turn (Follow-Up/Sanctity conditions) */
     lastCardPlayedType?: string | null;
   };

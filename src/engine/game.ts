@@ -14,7 +14,8 @@ import type { ContentBundle, EffectCtx } from "./content/defs";
 import { ActionQueue } from "./core/queue";
 import { RngRegistry, type RngRegistryState, type Stream } from "./core/rngRegistry";
 import { seedFromString, seedToString } from "./core/rng";
-import { runQueue, queueEndTurn, afterCardUsed, scryResolve, effectiveCost } from "./combat/interpreter";
+import { runQueue, queueEndTurn, afterCardUsed, scryResolve, effectiveCost, nilrysResolve } from "./combat/interpreter";
+
 import { buildCombatState, initializeCombat } from "./combat/setup";
 import { runPrimitives } from "./content/primitives";
 import { fireHook, vetoHook } from "./core/hooks";
@@ -66,6 +67,7 @@ export function registerEngineEffects(bundle: ContentBundle): void {
   bundle.effects.set("__primitives", runPrimitives);
   bundle.effects.set("__afterCardUsed", afterCardUsed);
   bundle.effects.set("__scryResolve", scryResolve);
+  bundle.effects.set("__nilrysResolve", nilrysResolve);
   bundle.effects.set("__runDeckChoice", runDeckChoiceResume);
   bundle.effects.set("__restToke", restTokeResume);
 }

@@ -142,10 +142,10 @@ export const eventRelics: RelicDef[] = [
   },
   {
     // "At the end of each turn, you may shuffle 1 of 3 random cards into your
-    // draw pile." ENGINE-GAP: a choice requested mid-end-turn strands the
-    // actions queued behind it (endPlayerTurn/monsterTurn are dropped at the
-    // input point - the action queue is not serialized across a pending
-    // choice). Needs engine support for mid-sequence choices.
+    // draw pile." The choice lives in onTurnEnding (engine/combat/interpreter.ts
+    // startNilrysCodex): it pauses the queue, and its resume (__nilrysResolve)
+    // continues finishTurnEnd after the pick, so endPlayerTurn/monsterTurn are
+    // no longer dropped.
     id: "NILRYS_CODEX",
     name: "Nilry's Codex",
     tier: "event",
