@@ -239,4 +239,41 @@ describe("scripted run: neow -> map -> combat -> rewards -> map", () => {
     run.position = [3, 7];
     for (const p of legalMapPicks(run)) expect(p.y).toBe(8);
   });
+
+  test("Wing Boots hops up the same column and spends one use", () => {
+    const s = createRun({ seed: "BOOTS", bundle, character: "IRONCLAD" });
+    const map = s.run.map!;
+    let start: [number, number] | null = null;
+    let hop: { x: number; y: number } | null = null;
+    for (let y = 0; y < map.rows.length - 2 && !hop; y++) {
+      for (let x = 0; x < (map.rows[y]?.length ?? 0) && !hop; x++) {
+        if (!map.rows[y]![x]) continue;
+        for (let up = y + 2; up < map.rows.length; up++) {
+          if (map.rows[up]?.[x]) {
+            start = [x, y];
+            hop = { x, y: up };
+            break;
+          }
+        }
+      }
+    }
+    expect(start).not.toBeNull();
+    expect(hop).not.toBeNull();
+
+    // without the relic the far room is not a legal pick
+    const plain = structuredClone(s.run);
+    plain.position = start!;
+    expect(legalMapPicks(plain).some((p) => p.x === hop!.x && p.y === hop!.y)).toBe(false);
+
+    // with it, the map offers the hop and mapPick charges one use
+    s.run.room = { kind: "map" };
+    s.run.position = start!;
+    s.run.relics.push({ defId: "WING_BOOTS", counter: 3 });
+    const picks = legalMapPicks(s.run);
+    expect(picks.some((p) => p.x === hop!.x && p.y === hop!.y)).toBe(true);
+    const before = s.run.floor;
+    const next = advance(s, { cmd: "mapPick", x: hop!.x, y: hop!.y }, bundle);
+    expect(next.run.floor).toBe(before + hop!.y - start![1]);
+    expect(next.run.relics.find((r) => r.defId === "WING_BOOTS")!.counter).toBe(2);
+  });
 });

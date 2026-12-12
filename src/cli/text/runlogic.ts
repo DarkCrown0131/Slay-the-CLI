@@ -315,7 +315,16 @@ export function legalMapPicks(run: RunState): MapPick[] {
   const [px, py] = run.position;
   if (py >= MAP_HEIGHT - 1) return [{ x: 3, y: BOSS_DOOR_Y }];
   const node = map.rows[py]?.[px];
-  return (node?.edges ?? []).map((ex) => ({ x: ex, y: py + 1 }));
+  const picks: MapPick[] = (node?.edges ?? []).map((ex) => ({ x: ex, y: py + 1 }));
+  // WING_BOOTS: ignore paths, so every reachable room in this column above the
+  // adjacent row is a legal pick while the counter lasts.
+  const boots = run.relics.find((r) => r.defId === "WING_BOOTS");
+  if (boots && boots.counter > 0) {
+    for (let y = py + 2; y < MAP_HEIGHT; y++) {
+      if (map.rows[y]?.[px]) picks.push({ x: px, y });
+    }
+  }
+  return picks;
 }
 
 const MAP_GLYPHS: Record<MapNode["kind"], string> = {

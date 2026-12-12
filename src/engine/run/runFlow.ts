@@ -711,15 +711,23 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
           if (cmd.y !== 0) throw new Error("must start on row 0");
         } else {
           const [px, py] = run.position;
-          if (cmd.y !== py + 1) throw new Error("can only move up one row");
-          if (!map.rows[py]![px]!.edges.includes(cmd.x)) throw new Error("no path to that room");
+          const boots = run.relics.find((r) => r.defId === "WING_BOOTS");
+          // WING_BOOTS (3 uses): ignore paths by hopping to a higher room in
+          // the same column; every other move stays adjacent and connected.
+          const jump = boots !== undefined && boots.counter > 0 && cmd.x === px && cmd.y > py + 1;
+          if (jump) boots.counter -= 1;
+          else {
+            if (cmd.y !== py + 1) throw new Error("can only move up one row");
+            if (!map.rows[py]![px]!.edges.includes(cmd.x)) throw new Error("no path to that room");
+          }
         }
         targetKind = node.kind;
         burning = node.burningElite;
       }
+      const fromY = run.position ? run.position[1] : -1;
       run.position = [cmd.x, cmd.y];
       // transitionToMapNode: ++floorNum then reseed floor streams with seed+floorNum
-      run.floor++;
+      run.floor += cmd.y === MAP_HEIGHT ? 1 : cmd.y - fromY;
       registry.reseedFloorStreams(run.floor);
       const resolved: RoomKind = targetKind === "unknown" ? resolveUnknownRoom(ctx) : targetKind;
       enterResolvedRoom(state, ctx, resolved, burning);

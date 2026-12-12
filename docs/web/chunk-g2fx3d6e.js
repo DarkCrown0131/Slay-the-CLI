@@ -3384,16 +3384,23 @@ function handleRunCommand(state, ctx, registry, cmd) {
             throw new Error("must start on row 0");
         } else {
           const [px, py] = run.position;
-          if (cmd.y !== py + 1)
-            throw new Error("can only move up one row");
-          if (!map.rows[py][px].edges.includes(cmd.x))
-            throw new Error("no path to that room");
+          const boots = run.relics.find((r) => r.defId === "WING_BOOTS");
+          const jump = boots !== undefined && boots.counter > 0 && cmd.x === px && cmd.y > py + 1;
+          if (jump)
+            boots.counter -= 1;
+          else {
+            if (cmd.y !== py + 1)
+              throw new Error("can only move up one row");
+            if (!map.rows[py][px].edges.includes(cmd.x))
+              throw new Error("no path to that room");
+          }
         }
         targetKind = node.kind;
         burning = node.burningElite;
       }
+      const fromY = run.position ? run.position[1] : -1;
       run.position = [cmd.x, cmd.y];
-      run.floor++;
+      run.floor += cmd.y === MAP_HEIGHT ? 1 : cmd.y - fromY;
       registry.reseedFloorStreams(run.floor);
       const resolved = targetKind === "unknown" ? resolveUnknownRoom(ctx) : targetKind;
       enterResolvedRoom(state, ctx, resolved, burning);
@@ -3769,7 +3776,7 @@ function advance(prev, cmd, bundle) {
       if (def.sacredBarkDoubles && hasRelic(run, "SACRED_BARK"))
         potency *= 2;
       def.onUse(ctx, cmd.target ?? null, potency);
-      fireHook(ctx, PLAYER, "onUsePotion");
+      fireHook(ctx, PLAYER, "onUsePotion", cmd.target ?? null);
       if (state.combat)
         runQueue(ctx);
       break;
@@ -17516,6 +17523,10 @@ var act34MonsterPowers = [
       onUseCard: (ctx, _card, target) => {
         if (target !== null && target !== undefined)
           ctx.power.data = { facing: target };
+      },
+      onUsePotion: (ctx, target) => {
+        if (target !== null && target !== undefined)
+          ctx.power.data = { facing: target };
       }
     }
   },
@@ -24365,7 +24376,15 @@ function legalMapPicks(run) {
   if (py >= MAP_HEIGHT - 1)
     return [{ x: 3, y: BOSS_DOOR_Y }];
   const node = map.rows[py]?.[px];
-  return (node?.edges ?? []).map((ex) => ({ x: ex, y: py + 1 }));
+  const picks = (node?.edges ?? []).map((ex) => ({ x: ex, y: py + 1 }));
+  const boots = run.relics.find((r) => r.defId === "WING_BOOTS");
+  if (boots && boots.counter > 0) {
+    for (let y = py + 2;y < MAP_HEIGHT; y++) {
+      if (map.rows[y]?.[px])
+        picks.push({ x: px, y });
+    }
+  }
+  return picks;
 }
 var MAP_GLYPHS = {
   monster: "M",
@@ -64132,5 +64151,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=F0F77C045DF7202964756E2164756E21
-//# sourceMappingURL=chunk-cn4y7aax.js.map
+//# debugId=F2A1614FBB2B12D264756E2164756E21
+//# sourceMappingURL=chunk-g2fx3d6e.js.map

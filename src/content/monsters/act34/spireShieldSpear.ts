@@ -3,16 +3,16 @@
 // Spear slot 1 (right/front).
 // Back Attack (CONFLICT HONORED: per real game, BACK_ATTACK on each elite +
 // SURROUNDED on the player): each elite's attacks deal x1.5 while the player
-// is not facing it; the player faces the monster last targeted by a card
-// (initially the Spear, slot 1). A STRENGTH-0 instance is pre-seeded BEFORE
-// Back Attack so later Strength gains merge into it and the fold order stays
-// +strength -> x1.5 back-attack -> weak (the corpus damage-order note).
+// is not facing it; the player faces the monster last targeted by a card or a
+// targeted potion (initially the Spear, slot 1). A STRENGTH-0 instance is
+// pre-seeded BEFORE Back Attack so later Strength gains merge into it and the
+// fold order stays +strength -> x1.5 back-attack -> weak (the corpus
+// damage-order note).
 // Fixed cadences: Shield SMASH on turns 3/6/9..., Spear SKEWER on 2/5/8...;
 // between them the two other moves are used once each in a 50/50 order
 // (aiRng.randomBoolean(), the accompanying aiRng.random(99) roll consumed but
 // ignored - the engine's rollMove provides exactly that consumption).
-// ENGINE-GAP: targeted potions do not update facing (no hook site); Smoke
-// Bomb's Surrounded restriction is a run-layer concern.
+// Smoke Bomb's Surrounded restriction is a run-layer concern.
 
 import type { MonsterDef, EffectCtx } from "../../../engine/content/defs";
 import type { MonsterState } from "../../../engine/combat/combatState";

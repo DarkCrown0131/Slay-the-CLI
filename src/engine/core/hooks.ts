@@ -101,7 +101,7 @@ export interface Hooks {
   onRest?(ctx: HookCtx): void;
   onSmith?(ctx: HookCtx): void;
   onChestOpen?(ctx: HookCtx, isBossChest: boolean): void;
-  onUsePotion?(ctx: HookCtx): void; // Toy Ornithopter
+  onUsePotion?(ctx: HookCtx, target: number | null): void; // Toy Ornithopter, Surrounded facing
   modifyRewards?(ctx: HookCtx, rewards: unknown): void; // Question Card, Busted Crown
   modifyPrice?(ctx: HookCtx, basePrice: number): number; // Membership Card, Courier
 }
