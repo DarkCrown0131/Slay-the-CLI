@@ -2122,6 +2122,14 @@ function colorlessCardPool(ctx, rarity) {
   }
   return out;
 }
+function anyColorCardPool(ctx, rarity) {
+  const out = [];
+  for (const c of ctx.bundle.cards.values()) {
+    if (c.rarity === rarity && c.type !== "status" && c.type !== "curse")
+      out.push(c.id);
+  }
+  return out;
+}
 function cursePool(ctx) {
   const out = [];
   for (const c of ctx.bundle.cards.values()) {
@@ -2195,6 +2203,7 @@ function createCardReward(ctx, room) {
     numCards += CARD_REWARD.questionCardModifier;
   if (hasRelic(run, "BUSTED_CROWN"))
     numCards += CARD_REWARD.bustedCrownModifier;
+  const prismatic = hasRelic(run, "PRISMATIC_SHARD");
   const chance = upgradeChance(run.act, run.ascension);
   const out = [];
   for (let i = 0;i < numCards; i++) {
@@ -2204,7 +2213,9 @@ function createCardReward(ctx, room) {
     else if (rarity === "common") {
       run.blizzard.cardRarityFactor = Math.max(run.blizzard.cardRarityFactor - 1, CARD_REWARD.pityFloor);
     }
-    const pool = classCardPool(ctx, rarity);
+    if (prismatic)
+      cardRng.randomLong();
+    const pool = prismatic ? anyColorCardPool(ctx, rarity) : classCardPool(ctx, rarity);
     if (pool.length === 0)
       throw new Error(`empty ${rarity} card pool for ${run.character}`);
     let id;
@@ -2509,6 +2520,15 @@ function setupTreasureRoom(ctx) {
   const relicTier = roll < tiers.common ? "common" : roll < tiers.common + tiers.uncommon ? "uncommon" : "rare";
   return { size, goldPresent, relicTier, sapphireKeyAvailable: !ctx.run.keys.sapphire, opened: false };
 }
+function randomCurseCard(ctx) {
+  const pool = [];
+  for (const c of ctx.bundle.cards.values())
+    if (c.type === "curse" && c.rarity === "curse")
+      pool.push(c.id);
+  if (pool.length === 0)
+    return null;
+  return pool[ctx.rng("cardRng").random(pool.length - 1)];
+}
 function openChestContents(ctx, chest, takeSapphireKey) {
   if (chest.opened)
     throw new Error("chest already opened");
@@ -2518,13 +2538,25 @@ function openChestContents(ctx, chest, takeSapphireKey) {
     const base = CHESTS.goldBaseAmount[chest.size];
     gold = Math.round(ctx.rng("treasureRng").randomFloatRange(base * CHESTS.goldJitter.min, base * CHESTS.goldJitter.max));
   }
+  const extraRelics = [];
+  const matryoshka = ctx.run.relics.find((r) => r.defId === "MATRYOSHKA" && r.counter > 0);
+  if (matryoshka) {
+    matryoshka.counter -= 1;
+    extraRelics.push(obtainRelicFromPool(ctx.run, ctx.rng("relicRng").randomBoolean(0.75) ? "common" : "uncommon"));
+  }
+  const curses = [];
+  if (hasRelic(ctx.run, "CURSED_KEY")) {
+    const curse = randomCurseCard(ctx);
+    if (curse)
+      curses.push(curse);
+  }
   const relicId = obtainRelicFromPool(ctx.run, chest.relicTier);
   if (takeSapphireKey) {
     if (!chest.sapphireKeyAvailable)
       throw new Error("sapphire key not available");
-    return { gold, relicId: null, sapphireKeyTaken: true };
+    return { gold, relicId: null, extraRelics, curses, sapphireKeyTaken: true };
   }
-  return { gold, relicId, sapphireKeyTaken: false };
+  return { gold, relicId, extraRelics, curses, sapphireKeyTaken: false };
 }
 
 // src/engine/run/rest.ts
@@ -3634,6 +3666,10 @@ function handleRunCommand(state, ctx, registry, cmd) {
         run.keys.sapphire = true;
       else if (contents.relicId)
         addRelic(ctx, contents.relicId);
+      for (const id of contents.extraRelics)
+        addRelic(ctx, id);
+      for (const id of contents.curses)
+        addCardToDeck(ctx, id, false);
       fireHook(ctx, PLAYER, "onChestOpen", false);
       break;
     }
@@ -64255,5 +64291,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=09C0F4F989443A9B64756E2164756E21
-//# sourceMappingURL=chunk-9z5t8twk.js.map
+//# debugId=319017583578A65864756E2164756E21
+//# sourceMappingURL=chunk-a1b1404s.js.map
