@@ -2,10 +2,9 @@
 // data/corpus/monsters-act1.json. SHARP_HIDE is owned by the act-3 workstream
 // (The Guardian only applies it when the bundle carries it).
 //
-// ENGINE-GAP: the interpreter's `loseHp` action on a MONSTER target does not
-// fire the wasHPLost hook (only unblocked attack damage does), so direct HP
-// loss from cards would not wake Lagavulin, tick Mode Shift, or trigger slime
-// splits. Attack damage - the overwhelmingly common path - behaves exactly.
+// Direct HP loss on a monster (poison, loseHp actions) fires wasHPLost from
+// applyHpLoss, the same hook unblocked attack damage uses, so Lagavulin wakes,
+// Mode Shift ticks and the slimes split on both paths.
 
 import type { PowerDef } from "../../engine/content/defs";
 import { replaceIntent } from "../monsters/act1/_shared";

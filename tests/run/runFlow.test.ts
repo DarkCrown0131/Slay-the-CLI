@@ -524,6 +524,26 @@ describe("rooms: rest / treasure / shop / event stubs", () => {
     expect(() => advance(s, { cmd: "shopBuy", kind: "card", idx: 0 }, bundle)).toThrow("not enough gold");
   });
 
+  test("shop: the first purchase or removal closes Maw Bank", () => {
+    const mawCounter = (s: GameState) => s.run.relics.find((r) => r.defId === "MAW_BANK")!.counter;
+    let s = forceRoom("MAWS", (ctx) => {
+      ctx.run.relics.push({ defId: "MAW_BANK", counter: 0 });
+      ctx.run.room = { kind: "shop", shop: generateShop(ctx) };
+    });
+    s.run.gold = 5000;
+    expect(mawCounter(s)).toBe(0);
+    s = advance(s, { cmd: "shopBuy", kind: "card", idx: 0 }, bundle);
+    expect(mawCounter(s)).toBe(1);
+
+    let r = forceRoom("MAWR", (ctx) => {
+      ctx.run.relics.push({ defId: "MAW_BANK", counter: 0 });
+      ctx.run.room = { kind: "shop", shop: generateShop(ctx) };
+    });
+    r.run.gold = 5000;
+    r = advance(r, { cmd: "shopRemove", deckIdx: 0 }, bundle);
+    expect(mawCounter(r)).toBe(1);
+  });
+
   // Real events live in src/content/events (tests/content/events.test.ts); the
   // run test bundle's fake event ids exercise the leave-only fallback path.
   test("event rooms with unknown event ids fall back to a single leave option (roll consumption stays exact)", () => {

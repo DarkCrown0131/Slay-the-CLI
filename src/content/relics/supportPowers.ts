@@ -4,6 +4,7 @@
 // definitions are corpus-identical, so map-merge by id is safe.
 
 import type { PowerDef } from "../../engine/content/defs";
+import { makeTempCard } from "../../engine/combat/interpreter";
 
 export const relicSupportPowers: PowerDef[] = [
   {
@@ -154,9 +155,9 @@ export const relicSupportPowers: PowerDef[] = [
   },
   {
     // "This turn, your next X cards are played twice." (Duplication Potion)
-    // KNOWN LIMIT (ENGINE-GAP): a duplicated POWER card fizzles - the original
-    // resolution deletes the instance before the duplicate drains, because the
-    // engine's card queue is id-based while the game replays the object.
+    // A POWER card is duplicated through a temp copy that purges after it
+    // resolves: re-queuing the same iid fizzles because afterCardUsed deletes
+    // the instance before the duplicate drains (same workaround as defect.ts).
     id: "DUPLICATION",
     name: "Duplication",
     kind: "buff",
@@ -171,13 +172,17 @@ export const relicSupportPowers: PowerDef[] = [
         if (ctx.power!.amount <= 0) {
           ctx.queue.addToBottom({ kind: "removePower", target: ctx.owner, powerId: "DUPLICATION" });
         }
+        const queued =
+          ctx.bundle.cards.get(card.defId)?.type === "power"
+            ? { iid: makeTempCard(ctx, card.defId, card.upgrades), purge: true }
+            : { iid: card.iid, purge: false };
         ctx.combat!.cardQueue.unshift({
-          iid: card.iid,
+          iid: queued.iid,
           target,
           energyOnUse: item.energyOnUse,
           ignoreEnergyTotal: true,
           regardlessOfCost: true,
-          purgeOnUse: false,
+          purgeOnUse: queued.purge,
           exhaustOnUse: false,
           autoplayed: true,
           via: "DUPLICATION_POTION",

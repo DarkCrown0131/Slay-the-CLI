@@ -566,6 +566,17 @@ describe("act 3 events", () => {
     expect(strike.run.deck.length).toBe(9);
   });
 
+  test("Falling: bottled cards are not offered", () => {
+    const s = forceEvent("FL2", "FALLING", {
+      mutate: (g) => {
+        for (const c of g.run.deck) if (bundle.cards.get(c.defId)?.type === "skill") c.bottled = true;
+      },
+    });
+    expect(dataOf(s).skillIdx).toBeUndefined();
+    expect(() => pick(s, 0)).toThrow("unavailable");
+    expect(dataOf(s).attackIdx).toBeDefined();
+  });
+
   test("Mindbloom: Awake upgrades everything + Mark of the Bloom; Rich/Healthy floor-gated", () => {
     let s = forceEvent("MI1", "MINDBLOOM");
     s = pick(s, 1);

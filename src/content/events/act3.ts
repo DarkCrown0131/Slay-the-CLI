@@ -53,7 +53,8 @@ const falling: EventDef = {
   pool: "act3",
   onEnter: (ctx) => {
     // one uniform miscRng pick per card type present, in option order
-    // (skill, power, attack). Bottled cards are NOT excluded (reference TODO).
+    // (skill, power, attack). Bottled cards are excluded: the chosen card is
+    // removed from the deck, and removal screens never list a bottled card.
     const d = dataOf(ctx);
     const misc = ctx.rng("miscRng");
     for (const [key, type] of [
@@ -61,7 +62,7 @@ const falling: EventDef = {
       ["powerIdx", "power"],
       ["attackIdx", "attack"],
     ] as const) {
-      const idxs = deckIndicesOfType(ctx, type);
+      const idxs = deckIndicesOfType(ctx, type).filter((i) => !ctx.run.deck[i]!.bottled);
       if (idxs.length > 0) d[key] = idxs[misc.random(idxs.length - 1)]!;
     }
   },

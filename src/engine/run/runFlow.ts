@@ -508,6 +508,12 @@ function gainGold(ctx: EffectCtx, amount: number): void {
   ctx.run.gold += Math.max(0, Math.floor(foldHook(ctx, PLAYER, "onGainGold", amount)));
 }
 
+/** Maw Bank pays out until the first Gold is spent in a shop. */
+function closeMawBank(run: RunState): void {
+  const maw = run.relics.find((r) => r.defId === "MAW_BANK");
+  if (maw && maw.counter === 0) maw.counter = 1;
+}
+
 function markGroupTaken(entries: RewardEntry[], group: number): void {
   for (const e of entries) {
     if ((e.kind === "card" || e.kind === "bossRelic") && e.group === group) e.taken = true;
@@ -807,6 +813,7 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
         run.potions[free] = slot.id;
         if (hasRelic(run, "THE_COURIER")) restockShopSlot(ctx, shop, "potion", cmd.idx);
       }
+      closeMawBank(run);
       break;
     }
 
@@ -822,6 +829,7 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
       if (purge.bottled) throw new Error("a bottled card cannot be removed");
       if (ctx.bundle.cards.get(purge.defId)?.unremovable) throw new Error("that card cannot be removed");
       run.gold -= shop.removalCost;
+      closeMawBank(run);
       const purgeDef = ctx.bundle.cards.get(purge.defId);
       run.deck.splice(cmd.deckIdx, 1);
       if (purgeDef?.reobtainOnRemove) run.deck.push({ defId: purge.defId, upgrades: 0, misc: 0, bottled: false });

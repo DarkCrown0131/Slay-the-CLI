@@ -158,7 +158,8 @@ export function bottlePickup(ctx: EffectCtx, relicId: RelicId, type: "attack" | 
 
 /** "Upon pickup, obtain a unique Curse and 3 relics." */
 export function callingBellPickup(ctx: EffectCtx): void {
-  // DEPENDS: CURSE_OF_THE_BELL card def
+  // Curse of the Bell: the curse joins the deck and the three tier relics
+  // arrive on the rewards screen.
   if (ctx.bundle.cards.has("CURSE_OF_THE_BELL")) obtainCard(ctx, "CURSE_OF_THE_BELL");
   const entries = pickupRewards(ctx);
   for (const tier of ["common", "uncommon", "rare"] as const) {

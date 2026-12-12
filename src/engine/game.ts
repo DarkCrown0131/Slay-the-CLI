@@ -318,8 +318,9 @@ export function advance(prev: GameState, cmd: Command, bundle: ContentBundle): G
       if (def.sacredBarkDoubles && hasRelic(run, "SACRED_BARK")) potency *= 2;
       def.onUse(ctx, cmd.target ?? null, potency);
       fireHook(ctx, PLAYER, "onUsePotion", cmd.target ?? null); // Toy Ornithopter, Surrounded facing
-      // TODO out-of-combat potions (Fruit Juice / Entropic Brew) must mutate run
-      // state directly in their defs; combat-action potions require combat.
+      // Out-of-combat potions (Fruit Juice, Entropic Brew, Blood Potion) mutate
+      // run state directly in their defs; one that needs a combat refuses via
+      // def.canUse before the slot is cleared.
       if (state.combat) runQueue(ctx);
       break;
     }
