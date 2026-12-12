@@ -3,8 +3,8 @@
 // powers and effects these cards create and use.
 //
 // Integration (orchestrator): merge colorlessCards / colorlessPowers /
-// colorlessEffects into src/content/index.ts; the TODO-COLORLESS guards in
-// src/engine/run/shop.ts and src/engine/run/neow.ts can then be removed.
+// colorlessEffects into src/content/index.ts. The shop and Neow pools are
+// colorless-aware already; no guard is left to remove.
 
 import type { CardDef, PowerDef, EffectFn } from "../../../engine/content/defs";
 import { colorlessUncommons } from "./uncommon";

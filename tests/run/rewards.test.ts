@@ -12,6 +12,7 @@ import {
   peekRelicFromPool,
 } from "../../src/engine/run/rewards";
 import { setupTreasureRoom, openChestContents, CHESTS } from "../../src/engine/run/treasure";
+import { buildBaseContentBundle } from "../../src/content/index";
 import { generateShop, computeRemovalCost, SHOP } from "../../src/engine/run/shop";
 
 const bundle = makeRunTestBundle();
@@ -270,6 +271,46 @@ describe("chests", () => {
     const poolSizeAfter =
       s.run.pools.commonRelics.length + s.run.pools.uncommonRelics.length + s.run.pools.rareRelics.length;
     expect(poolSizeAfter).toBe(poolSizeBefore - 1);
+  });
+
+  test("Cursed Key adds one random curse on every open", () => {
+    // the stub bundle's curse carries rarity "special" (no "curse" member in the
+    // stub), so the real content bundle is used here: its ordinary curses are
+    // rarity "curse" and the special ones (Ascender's Bane) stay out of the pool.
+    const real = buildBaseContentBundle();
+    const s = createRun({ seed: "CURSEDKEY", bundle: real, character: "IRONCLAD", ascension: 0 });
+    const { ctx } = makeTestCtx(s, real);
+    s.run.relics.push({ defId: "CURSED_KEY", counter: 0 });
+    const contents = openChestContents(ctx, setupTreasureRoom(ctx), false);
+    expect(contents.curses.length).toBe(1);
+    const def = real.cards.get(contents.curses[0]!)!;
+    expect(def.type).toBe("curse");
+    expect(def.rarity).toBe("curse");
+  });
+
+  test("Matryoshka: the next two chests hold a second relic, then stop", () => {
+    const { s, ctx } = ctxFor("MATRY");
+    s.run.relics.push({ defId: "MATRYOSHKA", counter: 2 });
+    const a = openChestContents(ctx, setupTreasureRoom(ctx), false);
+    const b = openChestContents(ctx, setupTreasureRoom(ctx), false);
+    const c = openChestContents(ctx, setupTreasureRoom(ctx), false);
+    expect(a.extraRelics.length).toBe(1);
+    expect(b.extraRelics.length).toBe(1);
+    expect(c.extraRelics.length).toBe(0);
+    expect(s.run.relics.find((r) => r.defId === "MATRYOSHKA")!.counter).toBe(0);
+  });
+
+  test("Prismatic Shard draws card rewards from any color", () => {
+    let sawColorless = false;
+    for (let i = 0; i < 40 && !sawColorless; i++) {
+      const { s, ctx } = ctxFor(`PRISM${i}`);
+      s.run.relics.push({ defId: "PRISMATIC_SHARD", counter: 0 });
+      for (const c of createCardReward(ctx, "monster")) {
+        if (bundle.cards.get(c.id)!.color === "colorless") sawColorless = true;
+        expect(bundle.cards.get(c.id)!.type).not.toBe("curse");
+      }
+    }
+    expect(sawColorless).toBe(true);
   });
 });
 

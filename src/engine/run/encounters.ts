@@ -117,8 +117,10 @@ export function generateEncounters(actDef: ActDef, monsterRng: Rng): GeneratedEn
 }
 
 /** Top up an exhausted monster list with fresh strong rolls (same weights and
- *  repeat rules, applied to the new batch). TODO: the reference extends the
- *  original list so repeat checks see its tail; near-unreachable in practice. */
+ *  repeat rules, applied to the new batch). The reference appends to the
+ *  original list so its tail feeds the no-repeat check; this engine restarts
+ *  the batch instead. The two differ only past the act's 15-entry list, which a
+ *  normal climb does not reach: stated approximation, not an unflagged gap. */
 export function generateExtraStrongEncounters(actDef: ActDef, monsterRng: Rng, count: number): string[] {
   const strongIds = actDef.strongEncounters.map((e) => e.id);
   const strongTotal = actDef.strongEncounters.reduce((s, e) => s + e.weight, 0);

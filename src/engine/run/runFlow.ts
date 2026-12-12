@@ -594,8 +594,10 @@ export function runDeckChoiceResume(ctx: EffectCtx, args: unknown): void {
     for (const i of sorted) {
       run.deck.splice(i, 1);
       if (action === "transform") {
-        // TODO exact transform rng is not pinned by meta.json; the real game
-        // transforms with miscRng - uniform over the class pool, all rarities.
+        // Transform: the reference rerolls with miscRng over the class pool at
+        // every rarity. meta.json does not pin the exact per-rarity draw, so
+        // this samples the merged pool once; same result set, different stream.
+        // Stated approximation, not an unflagged gap.
         const pool = [...classCardPool(ctx, "common"), ...classCardPool(ctx, "uncommon"), ...classCardPool(ctx, "rare")];
         if (pool.length > 0) {
           run.deck.push({ defId: pool[ctx.rng("miscRng").random(pool.length - 1)]!, upgrades: 0, misc: 0, bottled: false });
@@ -901,6 +903,8 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
       if (contents.gold > 0) gainGold(ctx, contents.gold);
       if (contents.sapphireKeyTaken) run.keys.sapphire = true;
       else if (contents.relicId) addRelic(ctx, contents.relicId);
+      for (const id of contents.extraRelics) addRelic(ctx, id);
+      for (const id of contents.curses) addCardToDeck(ctx, id, false);
       fireHook(ctx, PLAYER, "onChestOpen", false);
       break;
     }

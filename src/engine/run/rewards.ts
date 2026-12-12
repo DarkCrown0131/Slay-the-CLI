@@ -84,6 +84,17 @@ export function colorlessCardPool(ctx: EffectCtx, rarity: CardRarityRoll): CardI
   return out;
 }
 
+/** PRISMATIC_SHARD pools: colorless plus every character color at one rarity
+ *  (corpus meta "prismaticShard": getAnyColorCard). Status and curse cards
+ *  carry non-roll rarities and drop out of the rarity filter. */
+export function anyColorCardPool(ctx: EffectCtx, rarity: CardRarityRoll): CardId[] {
+  const out: CardId[] = [];
+  for (const c of ctx.bundle.cards.values()) {
+    if (c.rarity === rarity && c.type !== "status" && c.type !== "curse") out.push(c.id);
+  }
+  return out;
+}
+
 export function cursePool(ctx: EffectCtx): CardId[] {
   const out: CardId[] = [];
   for (const c of ctx.bundle.cards.values()) {
@@ -188,7 +199,9 @@ export function createCardReward(ctx: EffectCtx, room: RewardRoomKind): RolledCa
   let numCards = CARD_REWARD.baseCount;
   if (hasRelic(run, "QUESTION_CARD")) numCards += CARD_REWARD.questionCardModifier;
   if (hasRelic(run, "BUSTED_CROWN")) numCards += CARD_REWARD.bustedCrownModifier;
-  // TODO PRISMATIC_SHARD: any-color pool draws (burns an extra cardRng.randomLong per card)
+  // PRISMATIC_SHARD: cards come from the any-color pools, and getAnyColorCard
+  // burns one extra cardRng.randomLong per card (corpus meta "prismaticShard").
+  const prismatic = hasRelic(run, "PRISMATIC_SHARD");
 
   const chance = upgradeChance(run.act, run.ascension);
   const out: RolledCard[] = [];
@@ -198,7 +211,8 @@ export function createCardReward(ctx: EffectCtx, room: RewardRoomKind): RolledCa
     else if (rarity === "common") {
       run.blizzard.cardRarityFactor = Math.max(run.blizzard.cardRarityFactor - 1, CARD_REWARD.pityFloor);
     }
-    const pool = classCardPool(ctx, rarity);
+    if (prismatic) cardRng.randomLong();
+    const pool = prismatic ? anyColorCardPool(ctx, rarity) : classCardPool(ctx, rarity);
     if (pool.length === 0) throw new Error(`empty ${rarity} card pool for ${run.character}`);
     let id: CardId;
     let guard = 0;

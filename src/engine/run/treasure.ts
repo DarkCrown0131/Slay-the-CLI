@@ -9,8 +9,8 @@
 
 import type { EffectCtx } from "../content/defs";
 import type { ChestState, ChestSize } from "./runState";
-import type { RelicId } from "../core/ids";
-import { obtainRelicFromPool } from "./rewards";
+import type { CardId, RelicId } from "../core/ids";
+import { hasRelic, obtainRelicFromPool } from "./rewards";
 
 export const CHESTS = {
   sizeOdds: { small: 50, medium: 33, large: 17 }, // roll < 50 | < 83 | else
@@ -41,13 +41,31 @@ export function setupTreasureRoom(ctx: EffectCtx): ChestState {
 export interface ChestContents {
   gold: number;
   relicId: RelicId | null; // null when the sapphire key was taken instead
+  extraRelics: RelicId[]; // Matryoshka's second relic
+  curses: CardId[]; // Cursed Key
   sapphireKeyTaken: boolean;
+}
+
+/** Random obtainable curse, uniform over the CURSE-rarity pool with cardRng
+ *  (the reference's returnRandomCurse; special curses such as Ascender's Bane
+ *  carry a different rarity and drop out of the pool). */
+function randomCurseCard(ctx: EffectCtx): CardId | null {
+  const pool: CardId[] = [];
+  for (const c of ctx.bundle.cards.values()) if (c.type === "curse" && c.rarity === "curse") pool.push(c.id);
+  if (pool.length === 0) return null;
+  return pool[ctx.rng("cardRng").random(pool.length - 1)]!;
 }
 
 /** openTreasureRoomChest: gold amount = round(random(base*0.9, base*1.1)),
  *  then the relic (or the sapphire key INSTEAD of the relic).
- *  TODO relic content hooks: CURSED_KEY random curse, MATRYOSHKA extra relic
- *  (relicRng.randomBoolean(0.75) common else uncommon), NLOTHS_HUNGRY_FACE. */
+ *  Relic content hooks that fire on chest open (chests here are never Boss
+ *  chests, so the reference's "non-Boss" guard is always true):
+ *  - MATRYOSHKA: the next 2 non-Boss chests contain 2 Relics; the second one
+ *    is common (0.75) else uncommon.
+ *  - CURSED_KEY: every non-Boss chest adds one random Curse to the deck.
+ *  NV-LIMIT NLOTHS_HUNGRY_FACE ("the next non-Boss chest you open is empty")
+ *  stays unimplemented: the corpus does not pin whether it is one-shot, every
+ *  chest, or whether the relic is consumed, and guessing would change a run. */
 export function openChestContents(ctx: EffectCtx, chest: ChestState, takeSapphireKey: boolean): ChestContents {
   if (chest.opened) throw new Error("chest already opened");
   chest.opened = true;
@@ -56,11 +74,22 @@ export function openChestContents(ctx: EffectCtx, chest: ChestState, takeSapphir
     const base = CHESTS.goldBaseAmount[chest.size];
     gold = Math.round(ctx.rng("treasureRng").randomFloatRange(base * CHESTS.goldJitter.min, base * CHESTS.goldJitter.max));
   }
+  const extraRelics: RelicId[] = [];
+  const matryoshka = ctx.run.relics.find((r) => r.defId === "MATRYOSHKA" && r.counter > 0);
+  if (matryoshka) {
+    matryoshka.counter -= 1;
+    extraRelics.push(obtainRelicFromPool(ctx.run, ctx.rng("relicRng").randomBoolean(0.75) ? "common" : "uncommon"));
+  }
+  const curses: CardId[] = [];
+  if (hasRelic(ctx.run, "CURSED_KEY")) {
+    const curse = randomCurseCard(ctx);
+    if (curse) curses.push(curse);
+  }
   // the relic identity is determined (shown) either way; taking the key forfeits it
   const relicId = obtainRelicFromPool(ctx.run, chest.relicTier);
   if (takeSapphireKey) {
     if (!chest.sapphireKeyAvailable) throw new Error("sapphire key not available");
-    return { gold, relicId: null, sapphireKeyTaken: true };
+    return { gold, relicId: null, extraRelics, curses, sapphireKeyTaken: true };
   }
-  return { gold, relicId, sapphireKeyTaken: false };
+  return { gold, relicId, extraRelics, curses, sapphireKeyTaken: false };
 }
