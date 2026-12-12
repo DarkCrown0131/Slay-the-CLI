@@ -316,7 +316,7 @@ export function generateEventId(ctx: EffectCtx): EventId | null {
 function startCombat(state: GameState, ctx: EffectCtx, roomKind: "monster" | "elite" | "boss", encounterId: string, burningElite: boolean): void {
   const run = state.run;
   const bundle = ctx.bundle;
-  const monsters = resolveCombatMonsters(bundle, run, roomKind, encounterId);
+  const monsters = resolveCombatMonsters(ctx, run, roomKind, encounterId);
   const character = bundle.characters.get(run.character)!;
   const combat = buildCombatState(run, bundle, encounterId, monsters, character.startingEnergy, character.orbSlots, roomKind);
   state.combat = combat;
@@ -328,11 +328,13 @@ function startCombat(state: GameState, ctx: EffectCtx, roomKind: "monster" | "el
 }
 
 function resolveCombatMonsters(
-  bundle: EffectCtx["bundle"],
+  ctx: EffectCtx,
   run: RunState,
   roomKind: "monster" | "elite" | "boss",
   encounterId: string,
 ): string[] {
+  const bundle = ctx.bundle;
+  const rng = ctx.rng("miscRng");
   if (run.act === 4) {
     // fixed Act 4 encounters (no ActDef)
     if (encounterId === "SHIELD_AND_SPEAR") return ["SPIRE_SHIELD", "SPIRE_SPEAR"];
@@ -341,9 +343,10 @@ function resolveCombatMonsters(
   if (roomKind === "boss") {
     const actDef = getActDef(bundle.acts, run.act);
     const multi = actDef.bossEncounters?.find((b) => b.id === encounterId);
-    return multi ? [...multi.monsters] : [encounterId];
+    if (!multi) return [encounterId];
+    return typeof multi.monsters === "function" ? multi.monsters(rng) : [...multi.monsters];
   }
-  return resolveEncounter(getActDef(bundle.acts, run.act), encounterId);
+  return resolveEncounter(getActDef(bundle.acts, run.act), encounterId, rng);
 }
 
 /**

@@ -16,6 +16,7 @@ import type {
   EffectRefId,
 } from "../core/ids";
 import type { CombatState, CardInstance, MonsterState, Pile } from "../combat/combatState";
+import type { Rng } from "../core/rng";
 import type { RunState } from "../run/runState";
 import type { ActionQueue } from "../core/queue";
 import type { GameAction, DamageInfo, PendingChoice } from "../core/actions";
@@ -268,15 +269,20 @@ export interface CharacterDef {
   a14HpLoss: number;
 }
 
+/** A fixed lineup, or one rolled at battle init (the base game rolls louse colors,
+ *  slime variants, gremlin gangs and act-3 shapes with miscRng when the fight
+ *  starts). A function is called once per fight and may consume miscRng. */
+export type MonsterLineup = MonsterId[] | ((rng: Rng) => MonsterId[]);
+
 export interface ActDef {
   act: number;
-  weakEncounters: { id: string; monsters: MonsterId[] }[];
-  strongEncounters: { id: string; monsters: MonsterId[]; weight: number }[];
+  weakEncounters: { id: string; monsters: MonsterLineup }[];
+  strongEncounters: { id: string; monsters: MonsterLineup; weight: number }[];
   weakCount: number; // pre-generated weak fights: 3/2/2
-  elites: { id: string; monsters: MonsterId[] }[];
+  elites: { id: string; monsters: MonsterLineup }[];
   bosses: MonsterId[];
   /** multi-monster boss fights (Donu & Deca); bosses not listed resolve to [bossId] */
-  bossEncounters?: { id: string; monsters: MonsterId[] }[];
+  bossEncounters?: { id: string; monsters: MonsterLineup }[];
   /** ordered per-act event pool (order matters: uniform picks index into it) */
   events?: EventId[];
   /** ordered per-act shrine pool */

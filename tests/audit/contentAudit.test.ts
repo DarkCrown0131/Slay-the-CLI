@@ -1,5 +1,6 @@
 import { test, expect, describe } from "bun:test";
 import { buildBaseContentBundle } from "../../src/content/index";
+import { Rng } from "../../src/engine/core/rng";
 import cardsCorpus from "../../data/corpus/cards.json";
 import relicsCorpus from "../../data/corpus/relics.json";
 import potionsCorpus from "../../data/corpus/potions.json";
@@ -107,9 +108,15 @@ describe("acts vs bundle", () => {
   test("every act-1 encounter references only implemented monsters", () => {
     const act1 = bundle.acts.find((a) => a.act === 1)!;
     const bad: string[] = [];
+    // A lineup may be rolled at battle init; roll it under two seeds so both
+    // branches of a coin flip are covered.
+    const lineups = (enc: { monsters: string[] | ((rng: Rng) => string[]) }): string[][] =>
+      typeof enc.monsters === "function" ? [1n, 2n].map((seed) => enc.monsters(new Rng(seed))) : [enc.monsters];
     for (const pool of [act1.weakEncounters, act1.strongEncounters, act1.elites]) {
       for (const enc of pool) {
-        for (const id of enc.monsters) if (!bundle.monsters.has(id)) bad.push(`${enc.id}: ${id}`);
+        for (const lineup of lineups(enc)) {
+          for (const id of lineup) if (!bundle.monsters.has(id)) bad.push(`${enc.id}: ${id}`);
+        }
       }
     }
     for (const b of act1.bosses) if (!bundle.monsters.has(b)) bad.push(`boss: ${b}`);

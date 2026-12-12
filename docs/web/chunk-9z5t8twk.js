@@ -2036,16 +2036,17 @@ function generateExtraStrongEncounters(actDef, monsterRng, count) {
   populateMonsterList(list, strongIds, strongWeights, count, monsterRng);
   return list;
 }
-function resolveEncounter(actDef, encounterId) {
+function resolveEncounter(actDef, encounterId, rng) {
+  const lineup = (m) => typeof m === "function" ? m(rng) : [...m];
   for (const e of actDef.weakEncounters)
     if (e.id === encounterId)
-      return e.monsters;
+      return lineup(e.monsters);
   for (const e of actDef.strongEncounters)
     if (e.id === encounterId)
-      return e.monsters;
+      return lineup(e.monsters);
   for (const e of actDef.elites)
     if (e.id === encounterId)
-      return e.monsters;
+      return lineup(e.monsters);
   if (actDef.bosses.includes(encounterId))
     return [encounterId];
   throw new Error(`unknown encounter ${encounterId} in act ${actDef.act}`);
@@ -3082,7 +3083,7 @@ function generateEventId(ctx) {
 function startCombat(state, ctx, roomKind, encounterId, burningElite) {
   const run = state.run;
   const bundle = ctx.bundle;
-  const monsters = resolveCombatMonsters(bundle, run, roomKind, encounterId);
+  const monsters = resolveCombatMonsters(ctx, run, roomKind, encounterId);
   const character = bundle.characters.get(run.character);
   const combat = buildCombatState(run, bundle, encounterId, monsters, character.startingEnergy, character.orbSlots, roomKind);
   state.combat = combat;
@@ -3093,7 +3094,9 @@ function startCombat(state, ctx, roomKind, encounterId, burningElite) {
     applyBurningEliteBuff(ctx, run.map?.burningEliteBuff ?? -1, run.act);
   runQueue(ctx);
 }
-function resolveCombatMonsters(bundle, run, roomKind, encounterId) {
+function resolveCombatMonsters(ctx, run, roomKind, encounterId) {
+  const bundle = ctx.bundle;
+  const rng = ctx.rng("miscRng");
   if (run.act === 4) {
     if (encounterId === "SHIELD_AND_SPEAR")
       return ["SPIRE_SHIELD", "SPIRE_SPEAR"];
@@ -3103,9 +3106,11 @@ function resolveCombatMonsters(bundle, run, roomKind, encounterId) {
   if (roomKind === "boss") {
     const actDef = getActDef(bundle.acts, run.act);
     const multi = actDef.bossEncounters?.find((b) => b.id === encounterId);
-    return multi ? [...multi.monsters] : [encounterId];
+    if (!multi)
+      return [encounterId];
+    return typeof multi.monsters === "function" ? multi.monsters(rng) : [...multi.monsters];
   }
-  return resolveEncounter(getActDef(bundle.acts, run.act), encounterId);
+  return resolveEncounter(getActDef(bundle.acts, run.act), encounterId, rng);
 }
 function applyBurningEliteBuff(ctx, buff, act) {
   if (buff < 0 || !ctx.combat)
@@ -22465,25 +22470,69 @@ var eventChoiceResume = (ctx, args) => {
 var eventEffects = [["__eventChoice", eventChoiceResume]];
 
 // src/content/acts.ts
+var GREMLIN_POOL2 = [
+  "MAD_GREMLIN",
+  "MAD_GREMLIN",
+  "SNEAKY_GREMLIN",
+  "SNEAKY_GREMLIN",
+  "FAT_GREMLIN",
+  "FAT_GREMLIN",
+  "SHIELD_GREMLIN",
+  "GREMLIN_WIZARD"
+];
+var ANCIENT_SHAPES = ["SPIKER", "REPULSOR", "EXPLODER"];
+var SHAPE_POOL = ["REPULSOR", "REPULSOR", "EXPLODER", "EXPLODER", "SPIKER", "SPIKER"];
+var getLouse = (rng) => rng.randomBoolean() ? "RED_LOUSE" : "GREEN_LOUSE";
+var getSlaver = (rng) => rng.randomBoolean() ? "RED_SLAVER" : "BLUE_SLAVER";
+var getGremlin = (rng) => GREMLIN_POOL2[rng.random(7)];
+var getAncientShape = (rng) => ANCIENT_SHAPES[rng.random(2)];
+function drawFrom(rng, pool, count) {
+  const p = [...pool];
+  let last = p.length - 1;
+  const out = [];
+  for (let i = 0;i < count; i++) {
+    let idx = rng.random(last);
+    const picked = p[idx];
+    while (idx < last) {
+      p[idx] = p[idx + 1];
+      idx++;
+    }
+    last--;
+    out.push(picked);
+  }
+  return out;
+}
+function weakWildlife(rng) {
+  const pool = [getLouse(rng), "SPIKE_SLIME_M", "ACID_SLIME_M"];
+  return pool[rng.random(2)];
+}
+function strongHumanoid(rng) {
+  const pool = ["CULTIST", getSlaver(rng), "LOOTER"];
+  return pool[rng.random(2)];
+}
+function strongWildlife(rng) {
+  const pool = ["FUNGI_BEAST", "JAW_WORM"];
+  return pool[rng.random(1)];
+}
 var act1 = {
   act: 1,
   weakCount: 3,
   weakEncounters: [
     { id: "CULTIST", monsters: ["CULTIST"] },
     { id: "JAW_WORM", monsters: ["JAW_WORM"] },
-    { id: "TWO_LOUSE", monsters: ["RED_LOUSE", "GREEN_LOUSE"] },
-    { id: "SMALL_SLIMES", monsters: ["SPIKE_SLIME_S", "ACID_SLIME_M"] }
+    { id: "TWO_LOUSE", monsters: (rng) => [getLouse(rng), getLouse(rng)] },
+    { id: "SMALL_SLIMES", monsters: (rng) => rng.randomBoolean() ? ["SPIKE_SLIME_S", "ACID_SLIME_M"] : ["ACID_SLIME_S", "SPIKE_SLIME_M"] }
   ],
   strongEncounters: [
-    { id: "GREMLIN_GANG", weight: 2, monsters: ["MAD_GREMLIN", "SNEAKY_GREMLIN", "FAT_GREMLIN", "SHIELD_GREMLIN"] },
-    { id: "LOTS_OF_SLIMES", weight: 2, monsters: ["SPIKE_SLIME_S", "SPIKE_SLIME_S", "SPIKE_SLIME_S", "ACID_SLIME_S", "ACID_SLIME_S"] },
+    { id: "GREMLIN_GANG", weight: 2, monsters: (rng) => drawFrom(rng, GREMLIN_POOL2, 4) },
+    { id: "LOTS_OF_SLIMES", weight: 2, monsters: (rng) => drawFrom(rng, ["SPIKE_SLIME_S", "SPIKE_SLIME_S", "SPIKE_SLIME_S", "ACID_SLIME_S", "ACID_SLIME_S"], 5) },
     { id: "RED_SLAVER", weight: 2, monsters: ["RED_SLAVER"] },
-    { id: "EXORDIUM_THUGS", weight: 3, monsters: ["RED_LOUSE", "BLUE_SLAVER"] },
-    { id: "EXORDIUM_WILDLIFE", weight: 3, monsters: ["FUNGI_BEAST", "JAW_WORM"] },
+    { id: "EXORDIUM_THUGS", weight: 3, monsters: (rng) => [weakWildlife(rng), strongHumanoid(rng)] },
+    { id: "EXORDIUM_WILDLIFE", weight: 3, monsters: (rng) => [strongWildlife(rng), weakWildlife(rng)] },
     { id: "BLUE_SLAVER", weight: 4, monsters: ["BLUE_SLAVER"] },
     { id: "LOOTER", weight: 4, monsters: ["LOOTER"] },
-    { id: "LARGE_SLIME", weight: 4, monsters: ["ACID_SLIME_L"] },
-    { id: "THREE_LOUSE", weight: 4, monsters: ["RED_LOUSE", "GREEN_LOUSE", "RED_LOUSE"] },
+    { id: "LARGE_SLIME", weight: 4, monsters: (rng) => [rng.randomBoolean() ? "ACID_SLIME_L" : "SPIKE_SLIME_L"] },
+    { id: "THREE_LOUSE", weight: 4, monsters: (rng) => [getLouse(rng), getLouse(rng), getLouse(rng)] },
     { id: "TWO_FUNGI_BEASTS", weight: 4, monsters: ["FUNGI_BEAST", "FUNGI_BEAST"] }
   ],
   elites: [
@@ -22528,7 +22577,7 @@ var act2 = {
     { id: "CENTURION_AND_HEALER", weight: 6, monsters: ["CENTURION", "MYSTIC"] }
   ],
   elites: [
-    { id: "GREMLIN_LEADER", monsters: ["MAD_GREMLIN", "SNEAKY_GREMLIN", "GREMLIN_LEADER"] },
+    { id: "GREMLIN_LEADER", monsters: (rng) => [getGremlin(rng), getGremlin(rng), "GREMLIN_LEADER"] },
     { id: "SLAVERS", monsters: ["BLUE_SLAVER", "TASKMASTER", "RED_SLAVER"] },
     { id: "BOOK_OF_STABBING", monsters: ["BOOK_OF_STABBING"] }
   ],
@@ -22561,14 +22610,14 @@ var act3 = {
   weakEncounters: [
     { id: "THREE_DARKLINGS", monsters: ["DARKLING", "DARKLING", "DARKLING"] },
     { id: "ORB_WALKER", monsters: ["ORB_WALKER"] },
-    { id: "THREE_SHAPES", monsters: ["REPULSOR", "SPIKER", "EXPLODER"] }
+    { id: "THREE_SHAPES", monsters: (rng) => drawFrom(rng, SHAPE_POOL, 3) }
   ],
   strongEncounters: [
     { id: "SPIRE_GROWTH", weight: 1, monsters: ["SPIRE_GROWTH"] },
     { id: "TRANSIENT", weight: 1, monsters: ["TRANSIENT"] },
-    { id: "FOUR_SHAPES", weight: 1, monsters: ["REPULSOR", "SPIKER", "EXPLODER", "REPULSOR"] },
+    { id: "FOUR_SHAPES", weight: 1, monsters: (rng) => drawFrom(rng, SHAPE_POOL, 4) },
     { id: "MAW", weight: 1, monsters: ["THE_MAW"] },
-    { id: "SPHERE_AND_TWO_SHAPES", weight: 1, monsters: ["SPHERIC_GUARDIAN", "REPULSOR", "SPIKER"] },
+    { id: "SPHERE_AND_TWO_SHAPES", weight: 1, monsters: (rng) => [getAncientShape(rng), getAncientShape(rng), "SPHERIC_GUARDIAN"] },
     { id: "JAW_WORM_HORDE", weight: 1, monsters: ["JAW_WORM", "JAW_WORM", "JAW_WORM"] },
     { id: "THREE_DARKLINGS", weight: 1, monsters: ["DARKLING", "DARKLING", "DARKLING"] },
     { id: "WRITHING_MASS", weight: 1, monsters: ["WRITHING_MASS"] }
@@ -29134,7 +29183,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.3.1",
+  version: "0.4.0",
   private: true,
   type: "module",
   scripts: {
@@ -64206,5 +64255,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=4A5FD63151CB420264756E2164756E21
-//# sourceMappingURL=chunk-sbmef5sr.js.map
+//# debugId=09C0F4F989443A9B64756E2164756E21
+//# sourceMappingURL=chunk-9z5t8twk.js.map

@@ -129,11 +129,14 @@ export function generateExtraStrongEncounters(actDef: ActDef, monsterRng: Rng, c
 }
 
 /** Resolve an encounter id to its monster slots via the act's tables (bosses
- *  resolve to themselves: bossList stores MonsterIds directly). */
-export function resolveEncounter(actDef: ActDef, encounterId: string): MonsterId[] {
-  for (const e of actDef.weakEncounters) if (e.id === encounterId) return e.monsters;
-  for (const e of actDef.strongEncounters) if (e.id === encounterId) return e.monsters;
-  for (const e of actDef.elites) if (e.id === encounterId) return e.monsters;
+ *  resolve to themselves: bossList stores MonsterIds directly). A lineup stored
+ *  as a function is rolled here, once per fight, with the battle-init rng. */
+export function resolveEncounter(actDef: ActDef, encounterId: string, rng: Rng): MonsterId[] {
+  const lineup = (m: ActDef["weakEncounters"][number]["monsters"]): MonsterId[] =>
+    typeof m === "function" ? m(rng) : [...m];
+  for (const e of actDef.weakEncounters) if (e.id === encounterId) return lineup(e.monsters);
+  for (const e of actDef.strongEncounters) if (e.id === encounterId) return lineup(e.monsters);
+  for (const e of actDef.elites) if (e.id === encounterId) return lineup(e.monsters);
   if (actDef.bosses.includes(encounterId)) return [encounterId];
   throw new Error(`unknown encounter ${encounterId} in act ${actDef.act}`);
 }
