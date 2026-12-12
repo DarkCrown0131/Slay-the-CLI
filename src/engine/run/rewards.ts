@@ -230,6 +230,9 @@ export function createCardReward(ctx: EffectCtx, room: RewardRoomKind): RolledCa
 /** returnRandomPotion (Game.cpp:294-326): rarity d100 (<65 common, <90
  *  uncommon, else rare), then uniform pool draws until the rarity matches. */
 export function returnRandomPotion(ctx: EffectCtx): PotionId | null {
+  // Sozu: "You can no longer obtain potions." The reference refuses before the
+  // roll, so no potionRng is spent on a potion that can never appear.
+  if (hasRelic(ctx.run, "SOZU")) return null;
   const potionRng = ctx.rng("potionRng");
   const roll = potionRng.randomRange(0, 99);
   const rarity: CardRarityRoll =

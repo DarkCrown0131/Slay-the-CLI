@@ -196,6 +196,19 @@ export function pandorasBoxPickup(ctx: EffectCtx): void {
   for (let i = rolled.length - 1; i >= 0; i--) obtainCard(ctx, rolled[i]!);
 }
 
+/** "Upon pickup, obtain 5 card rewards." */
+export function orreryPickup(ctx: EffectCtx): void {
+  const entries = pickupRewards(ctx);
+  // five separate rewards, each its own 3-card group: the reference calls
+  // openCombatRewardScreen with five appended card rewards, not one big group.
+  for (let i = 0; i < 5; i++) {
+    const group = nextRewardGroup(entries);
+    for (const c of createCardReward(ctx, "event")) {
+      entries.push({ kind: "card", group, id: c.id, rarity: c.rarity, upgraded: c.upgraded, taken: false });
+    }
+  }
+}
+
 /** "Upon pickup, obtain 1 Potion. Gain 50 Gold. Raise your Max HP by 5.
  *  Obtain 1 card. Upgrade 1 random card." */
 export function tinyHousePickup(ctx: EffectCtx): void {

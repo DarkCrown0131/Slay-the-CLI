@@ -3,6 +3,7 @@
 import type { RelicDef } from "../../engine/content/defs";
 import { PLAYER, monster } from "../../engine/core/ids";
 import { cnt, colorlessPoolFilter, healPlayer, randomCardDefs, requestCardPick } from "./lib";
+import { orreryPickup } from "./pickup";
 
 export const shopRelics: RelicDef[] = [
   {
@@ -228,12 +229,13 @@ export const shopRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Upon pickup, choose and add 5 cards to your deck." RUN-LAYER: the pickup effect opens the reward.
+    // "Upon pickup, choose and add 5 cards to your deck." Five card-reward
+    // screens on the pickup (pickup.ts orreryPickup).
     id: "ORRERY",
     name: "Orrery",
     tier: "shop",
     pool: "shared",
-    hooks: {},
+    hooks: { onEquip: orreryPickup },
   },
   {
     // "Combat reward screens now contain Colorless cards and cards from other colors." RUN-LAYER: the reward roll reads it.

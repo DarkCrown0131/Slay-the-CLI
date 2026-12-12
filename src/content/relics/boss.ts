@@ -257,7 +257,9 @@ export const bossRelics: RelicDef[] = [
     },
   },
   {
-    // "Gain 1 Energy... You can no longer obtain potions." RUN-LAYER(potion rewards).
+    // "Gain 1 Energy... You can no longer obtain potions." returnRandomPotion
+    // refuses while Sozu is held, so every potion source (rewards, the
+    // merchant, events, restocks) comes up empty.
     id: "SOZU",
     energyBonus: 1,
     name: "Sozu",

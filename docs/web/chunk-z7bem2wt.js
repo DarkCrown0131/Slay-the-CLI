@@ -2229,6 +2229,8 @@ function createCardReward(ctx, room) {
   return out;
 }
 function returnRandomPotion(ctx) {
+  if (hasRelic(ctx.run, "SOZU"))
+    return null;
   const potionRng = ctx.rng("potionRng");
   const roll = potionRng.randomRange(0, 99);
   const rarity = roll < POTION_DROP.commonBelow ? "common" : roll < POTION_DROP.uncommonBelow ? "uncommon" : "rare";
@@ -18828,6 +18830,15 @@ function pandorasBoxPickup(ctx) {
   for (let i = rolled.length - 1;i >= 0; i--)
     obtainCard(ctx, rolled[i]);
 }
+function orreryPickup(ctx) {
+  const entries = pickupRewards(ctx);
+  for (let i = 0;i < 5; i++) {
+    const group = nextRewardGroup(entries);
+    for (const c of createCardReward(ctx, "event")) {
+      entries.push({ kind: "card", group, id: c.id, rarity: c.rarity, upgraded: c.upgraded, taken: false });
+    }
+  }
+}
 function tinyHousePickup(ctx) {
   const upgradeable = ctx.run.deck.map((_, i) => i).filter((i) => canSmith(ctx, i));
   javaShuffle(upgradeable, new JavaRandom(ctx.rng("miscRng").randomLong()));
@@ -20195,7 +20206,7 @@ var shopRelics = [
     name: "Orrery",
     tier: "shop",
     pool: "shared",
-    hooks: {}
+    hooks: { onEquip: orreryPickup }
   },
   {
     id: "PRISMATIC_SHARD",
@@ -64291,5 +64302,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=319017583578A65864756E2164756E21
-//# sourceMappingURL=chunk-a1b1404s.js.map
+//# debugId=1843983E5F7BC65664756E2164756E21
+//# sourceMappingURL=chunk-z7bem2wt.js.map
