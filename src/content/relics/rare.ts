@@ -260,7 +260,7 @@ export const rareRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "You can now remove cards from your deck at Rest Sites." RUN-LAYER (rest options).
+    // "You can now remove cards from your deck at Rest Sites." RUN-LAYER: the rest options include it.
     id: "PEACE_PIPE",
     name: "Peace Pipe",
     tier: "rare",
@@ -284,7 +284,7 @@ export const rareRelics: RelicDef[] = [
     },
   },
   {
-    // "Normal enemies drop an additional card reward." RUN-LAYER (modifyRewards).
+    // "Normal enemies drop an additional card reward." RUN-LAYER: the reward roll adds it.
     id: "PRAYER_WHEEL",
     name: "Prayer Wheel",
     tier: "rare",
@@ -292,7 +292,7 @@ export const rareRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "You can now Dig for relics at Rest Sites." RUN-LAYER (rest options).
+    // "You can now Dig for relics at Rest Sites." RUN-LAYER: the rest options include it.
     id: "SHOVEL",
     name: "Shovel",
     tier: "rare",
@@ -418,8 +418,7 @@ export const rareRelics: RelicDef[] = [
     },
   },
   {
-    // "You can now gain Strength at Rest Sites (up to 3 times)." RUN-LAYER: the
-    // lift action lives in the rest layer (counter = lifts); combat side applies it.
+    // "You can now gain Strength at Rest Sites (up to 3 times)." RUN-LAYER: the lift action counts it; combat applies it.
     id: "GIRYA",
     name: "Girya",
     tier: "rare",
@@ -435,7 +434,7 @@ export const rareRelics: RelicDef[] = [
   },
   {
     // "You may ignore paths when choosing the next room to travel to 3 times."
-    // RUN-LAYER: map traversal; counter initialized on pickup.
+    // RUN-LAYER: map traversal reads the counter and decrements it.
     id: "WING_BOOTS",
     name: "Wing Boots",
     countsDown: true,

@@ -1,7 +1,7 @@
 // Common relics - values audited vs data/corpus/relics.json.
 //
 // Flags used throughout:
-//   // RUN-LAYER - hook side implemented; the engine does not fire this hook yet
+//   // RUN-LAYER - the run layer owns this behavior; the combat hook only reads its flag
 //                   (run layer absent) or the behavior needs run-level systems.
 //   // ENGINE-GAP - not expressible with current hooks; def is a marker.
 //   // DEPENDS - needs content from another workstream (guarded).
@@ -51,7 +51,7 @@ export const commonRelics: RelicDef[] = [
   },
   {
     // "Whenever you enter a Rest Site, start the next combat with 2 extra Energy."
-    // RUN-LAYER: onEnterRestSite is not fired yet; combat side consumes the flag.
+    // RUN-LAYER: onEnterRestSite sets the flag; the next combat reads it for energy.
     id: "ANCIENT_TEA_SET",
     name: "Ancient Tea Set",
     tier: "common",
@@ -132,7 +132,7 @@ export const commonRelics: RelicDef[] = [
     },
   },
   {
-    // "Whenever you add a card to your deck, gain 9 Gold." RUN-LAYER site.
+    // "Whenever you add a card to your deck, gain 9 Gold." RUN-LAYER: onObtainCard adds the gold.
     id: "CERAMIC_FISH",
     name: "Ceramic Fish",
     tier: "common",
@@ -160,7 +160,7 @@ export const commonRelics: RelicDef[] = [
   },
   {
     // "Whenever you Rest, you may add a card to your deck."
-    // RUN-LAYER: needs the rest-site card-reward flow.
+    // "Whenever you Rest, you may add a card to your deck." RUN-LAYER: the rest result opens a card reward.
     id: "DREAM_CATCHER",
     name: "Dream Catcher",
     tier: "common",
@@ -186,7 +186,7 @@ export const commonRelics: RelicDef[] = [
     },
   },
   {
-    // "Regular enemy combats are no longer encountered in ? rooms." RUN-LAYER (map/event gen).
+    // "Regular enemy combats are no longer encountered in ? rooms." RUN-LAYER: the ? room roll skips fights.
     id: "JUZU_BRACELET",
     name: "Juzu Bracelet",
     tier: "common",
@@ -220,7 +220,7 @@ export const commonRelics: RelicDef[] = [
     },
   },
   {
-    // "Whenever you enter a shop, heal 15 HP." RUN-LAYER site.
+    // "Whenever you enter a shop, heal 15 HP." RUN-LAYER: entering a shop heals.
     id: "MEAL_TICKET",
     name: "Meal Ticket",
     tier: "common",
@@ -343,7 +343,7 @@ export const commonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Whenever you Rest, heal an additional 15 HP." RUN-LAYER: onRest not fired yet.
+    // "Whenever you Rest, heal an additional 15 HP." RUN-LAYER: onRest adds the heal.
     id: "REGAL_PILLOW",
     name: "Regal Pillow",
     tier: "common",
@@ -388,7 +388,7 @@ export const commonRelics: RelicDef[] = [
   },
   {
     // "The merchant's card removal service now always costs 50 Gold."
-    // RUN-LAYER: removal pricing is a shop-layer concern (modifyPrice is per-product).
+    // RUN-LAYER: the shop reads this relic when pricing a removal.
     id: "SMILING_MASK",
     name: "Smiling Mask",
     tier: "common",
@@ -440,7 +440,7 @@ export const commonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Every 4th ? room is a Treasure room." RUN-LAYER (uses history.tinyChestCounter).
+    // "Every 4th ? room is a Treasure room." RUN-LAYER: the ? room roll upgrades it (history.tinyChestCounter).
     id: "TINY_CHEST",
     name: "Tiny Chest",
     tier: "common",
@@ -448,7 +448,7 @@ export const commonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Whenever you use a potion, heal 5 HP." RUN-LAYER: onUsePotion not fired yet.
+    // "Whenever you use a potion, heal 5 HP." RUN-LAYER: onUsePotion adds the heal.
     id: "TOY_ORNITHOPTER",
     name: "Toy Ornithopter",
     tier: "common",

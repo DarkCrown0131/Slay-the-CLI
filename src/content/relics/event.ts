@@ -15,7 +15,7 @@ import {
 
 export const eventRelics: RelicDef[] = [
   {
-    // "Whenever you gain Gold, heal 5 HP." RUN-LAYER: onGainGold not fired yet.
+    // "Whenever you gain Gold, heal 5 HP." RUN-LAYER: onGainGold folds the heal.
     id: "BLOODY_IDOL",
     name: "Bloody Idol",
     tier: "event",
@@ -65,7 +65,7 @@ export const eventRelics: RelicDef[] = [
     },
   },
   {
-    // "Enemies drop 25% more Gold." RUN-LAYER (combat gold rewards).
+    // "Enemies drop 25% more Gold." RUN-LAYER: the combat reward roll scales the gold.
     id: "GOLDEN_IDOL",
     name: "Golden Idol",
     tier: "event",
@@ -172,7 +172,7 @@ export const eventRelics: RelicDef[] = [
     },
   },
   {
-    // "Triples the chance of finding Rare cards from combat rewards." RUN-LAYER.
+    // "Triples the chance of finding Rare cards from combat rewards." RUN-LAYER: the reward roll reads it.
     id: "NLOTHS_GIFT",
     name: "N'loth's Gift",
     tier: "event",
@@ -180,7 +180,7 @@ export const eventRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "The next non-Boss chest you open is empty." RUN-LAYER (treasure generation).
+    // "The next non-Boss chest you open is empty." RUN-LAYER: treasure generation empties it.
     id: "NLOTHS_HUNGRY_FACE",
     name: "N'loth's Hungry Face",
     tier: "event",
@@ -213,7 +213,7 @@ export const eventRelics: RelicDef[] = [
     },
   },
   {
-    // "Whenever you enter a ? room, gain 50 Gold." RUN-LAYER: onEnterRoom not fired yet.
+    // "Whenever you enter a ? room, gain 50 Gold." RUN-LAYER: onEnterRoom grants the gold.
     id: "SSSERPENT_HEAD",
     name: "Ssserpent Head",
     tier: "event",

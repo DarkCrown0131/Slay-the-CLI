@@ -72,7 +72,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: { atBattleStartPreDraw: (ctx) => bottledToTop(ctx, "power") },
   },
   {
-    // "Whenever you obtain a Curse, increase your Max HP by 6." RUN-LAYER site.
+    // "Whenever you obtain a Curse, increase your Max HP by 6." RUN-LAYER: onObtainCard raises max HP.
     id: "DARKSTONE_PERIAPT",
     name: "Darkstone Periapt",
     tier: "uncommon",
@@ -381,8 +381,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: { atBattleStartPreDraw: (ctx) => ctx.queue.addToBottom({ kind: "changeStance", stanceId: "CALM" }) },
   },
   {
-    // "For every 5 cards in your deck, heal 3 HP whenever you enter a Rest Site."
-    // RUN-LAYER: onEnterRestSite not fired yet.
+    // "For every 5 cards in your deck, heal 3 HP whenever you enter a Rest Site." RUN-LAYER: onEnterRestSite heals.
     id: "ETERNAL_FEATHER",
     name: "Eternal Feather",
     tier: "uncommon",
@@ -390,8 +389,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: { onEnterRestSite: (ctx) => healPlayer(ctx, Math.floor(ctx.run.deck.length / 5) * 3) },
   },
   {
-    // "Whenever you add a Power card to your deck, Upgrade it." RUN-LAYER: the
-    // obtain pipeline must apply egg upgrades when adding the MasterCard.
+    // "Whenever you add a Power card to your deck, Upgrade it." RUN-LAYER: the obtain pipeline applies the egg upgrade.
     id: "FROZEN_EGG",
     name: "Frozen Egg",
     tier: "uncommon",
@@ -399,8 +397,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "The next 2 non-boss chests you open contain 2 Relics." RUN-LAYER: relic
-    // generation lives in the treasure layer; counter initialized on pickup.
+    // "The next 2 non-boss chests you open contain 2 Relics." RUN-LAYER: treasure generation reads the counter.
     id: "MATRYOSHKA",
     name: "Matryoshka",
     countsDown: true,
@@ -413,7 +410,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Whenever you add an Attack card to your deck, Upgrade it." RUN-LAYER.
+    // "Whenever you add an Attack card to your deck, Upgrade it." RUN-LAYER: the obtain pipeline applies the egg upgrade.
     id: "MOLTEN_EGG",
     name: "Molten Egg",
     tier: "uncommon",
@@ -433,7 +430,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Future card rewards have 1 additional card to choose from." RUN-LAYER (modifyRewards).
+    // "Future card rewards have 1 additional card to choose from." RUN-LAYER: the reward roll reads it.
     id: "QUESTION_CARD",
     name: "Question Card",
     tier: "uncommon",
@@ -441,7 +438,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "When adding cards to your deck, you may raise your Max HP by 2 instead." RUN-LAYER.
+    // "When adding cards to your deck, you may raise your Max HP by 2 instead." RUN-LAYER: the reward screen offers it.
     id: "SINGING_BOWL",
     name: "Singing Bowl",
     tier: "uncommon",
@@ -450,7 +447,7 @@ export const uncommonRelics: RelicDef[] = [
   },
   {
     // "The Merchant restocks...; all prices are reduced by 20%."
-    // Price hook implemented; restocking is RUN-LAYER.
+    // Price and restock are both implemented in the shop layer.
     id: "THE_COURIER",
     name: "The Courier",
     tier: "uncommon",
@@ -458,7 +455,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: { modifyPrice: (_ctx, price) => price * 0.8 },
   },
   {
-    // "Whenever you add a Skill card to your deck, Upgrade it." RUN-LAYER.
+    // "Whenever you add a Skill card to your deck, Upgrade it." RUN-LAYER: the obtain pipeline applies the egg upgrade.
     id: "TOXIC_EGG",
     name: "Toxic Egg",
     tier: "uncommon",
@@ -466,7 +463,7 @@ export const uncommonRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Potions always appear in combat rewards." RUN-LAYER (reward generation).
+    // "Potions always appear in combat rewards." RUN-LAYER: the reward roll always adds a potion.
     id: "WHITE_BEAST_STATUE",
     name: "White Beast Statue",
     tier: "uncommon",

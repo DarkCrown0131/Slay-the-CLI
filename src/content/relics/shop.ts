@@ -200,7 +200,7 @@ export const shopRelics: RelicDef[] = [
     },
   },
   {
-    // "When obtained, brews 5 random potions." RUN-LAYER (potion generation).
+    // "When obtained, brews 5 random potions." RUN-LAYER: the pickup effect brews them.
     id: "CAULDRON",
     name: "Cauldron",
     tier: "shop",
@@ -208,7 +208,7 @@ export const shopRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Upon pickup, obtain an additional copy of a card in your deck." RUN-LAYER.
+    // "Upon pickup, obtain an additional copy of a card in your deck." RUN-LAYER: the pickup effect opens the choice.
     id: "DOLLYS_MIRROR",
     name: "Dolly's Mirror",
     tier: "shop",
@@ -228,7 +228,7 @@ export const shopRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Upon pickup, choose and add 5 cards to your deck." RUN-LAYER.
+    // "Upon pickup, choose and add 5 cards to your deck." RUN-LAYER: the pickup effect opens the reward.
     id: "ORRERY",
     name: "Orrery",
     tier: "shop",
@@ -236,7 +236,7 @@ export const shopRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Combat reward screens now contain Colorless cards and cards from other colors." RUN-LAYER.
+    // "Combat reward screens now contain Colorless cards and cards from other colors." RUN-LAYER: the reward roll reads it.
     id: "PRISMATIC_SHARD",
     name: "Prismatic Shard",
     tier: "shop",
