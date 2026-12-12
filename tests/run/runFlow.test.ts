@@ -616,7 +616,7 @@ describe("act transitions", () => {
     expect(s.run.hp).toBe(expected);
   });
 
-  test("act 3 boss victory ends the run as a victory (Act 4 TODO)", () => {
+  test("act 3 boss victory without the keys ends the run as a victory", () => {
     let s = run("WINNER");
     s = walkUntil(s, bundle, (st) => st.outcome?.kind === "victory");
     expect(s.run.act).toBe(3);

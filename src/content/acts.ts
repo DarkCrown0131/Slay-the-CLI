@@ -201,6 +201,8 @@ const act3: ActDef = {
   shrines: ["MATCH_AND_KEEP", "WHEEL_OF_CHANGE", "GOLDEN_SHRINE", "TRANSMORGRIFIER", "PURIFIER", "UPGRADE_SHRINE"],
 };
 
-// TODO act 4 (fixed SHIELD_AND_SPEAR elite + THE_HEART boss) lands with the key gate.
+// Act 4 has no ActDef: once all three keys are held the run layer swaps in the
+// fixed four-row column from buildAct4Map (SHIELD_AND_SPEAR elite, then
+// THE_HEART), so there is no act-4 entry in actDefs.
 
 export const actDefs: ActDef[] = [act1, act2, act3];
