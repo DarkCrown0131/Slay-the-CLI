@@ -33,8 +33,8 @@ import { PLAYER, monster } from "../engine/core/ids";
 // synchronously inside a single advance(), never serialized). Engine-raw channel
 // actions (Cracked Core / Nuclear Battery / Symbiotic Virus at battle start,
 // Frozen Core's empty-slot frost) can never overflow-evoke, so they are safe
-// without tracking; the one untracked overflow source (Essence of Darkness
-// channeling into full slots) would evoke a grown Dark at its base 6.
+// without tracking. Essence of Darkness goes through trackedChannel too, so a
+// grown Dark evoked by overflow keeps its accumulated amount.
 let pendingEvokeAmount: number | null = null;
 
 /** Stored amount of the orb currently being evoked (Dark growth), if known. */

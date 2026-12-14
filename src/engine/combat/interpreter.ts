@@ -154,6 +154,35 @@ export function executeAction(ctx: EffectCtx, a: GameAction): void {
     }
     case "useCard":
       break; // drain marker handled by main loop
+    case "playTopDraw": {
+      // Distilled Chaos: re-read the top of the draw pile for every card, so a
+      // draw card played first changes what comes next. Plays immediately
+      // (Havoc's PlayTopCardAction), free, with a fresh random target roll.
+      const player = ctx.combat!.player;
+      if (player.piles.draw.length === 0) {
+        if (player.piles.discard.length === 0) break;
+        reshuffleDiscardIntoDraw(ctx); // PlayTopCardAction reshuffles an empty draw pile
+        if (player.piles.draw.length === 0) break;
+      }
+      const alive = ctx.combat!.monsters.filter((m) => !m.isDead && !m.isEscaped).map((m) => m.idx);
+      if (alive.length === 0) break; // no living monster: nothing to aim at
+      const topTarget = alive[ctx.rng("cardRandomRng").random(alive.length - 1)]!;
+      const topIid = player.piles.draw[0]!;
+      moveCard(ctx, topIid, "limbo");
+      ctx.combat!.cardQueue.unshift({
+        iid: topIid,
+        target: topTarget,
+        energyOnUse: player.energy,
+        ignoreEnergyTotal: true,
+        regardlessOfCost: true,
+        purgeOnUse: false,
+        exhaustOnUse: false,
+        autoplayed: true,
+        via: a.via,
+        autoplayChain: a.remaining - 1,
+      });
+      break;
+    }
     case "monsterMove":
       executeMonsterMove(ctx, a.idx);
       break;
@@ -597,6 +626,10 @@ export function afterCardUsed(ctx: EffectCtx, args: unknown): void {
     moveCard(ctx, iid, "draw", "random"); // Tantrum
   } else {
     moveCard(ctx, iid, "discard"); // not a "manual" discard: no discard triggers
+  }
+  // Distilled Chaos continuation: the next card is whatever sits on top now.
+  if (item?.autoplayChain && item.autoplayChain > 0) {
+    ctx.queue.addToBottom({ kind: "playTopDraw", remaining: item.autoplayChain, via: item.via ?? "DISTILLED_CHAOS" });
   }
   ctx.rt.currentItem = null;
 }

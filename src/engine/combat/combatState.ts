@@ -80,6 +80,8 @@ export interface CardQueueItem {
   autoplayed: boolean; // duplicated/forced plays don't recount per-turn "cards played" triggers
   /** what forced an autoplay (card/power/relic defId), for the combat log */
   via?: string;
+  /** remaining cards of a "play the top N" chain (Distilled Chaos), 0 = last */
+  autoplayChain?: number;
 }
 
 export interface CombatState {

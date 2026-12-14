@@ -13,9 +13,9 @@ import type { EffectCtx, PotionDef } from "../../engine/content/defs";
 import { PLAYER, monster } from "../../engine/core/ids";
 import { drawCards } from "../../engine/combat/piles";
 import { hasRelic } from "../util";
+import { trackedChannel } from "../orbs";
 import { returnRandomPotion } from "../../engine/run/rewards";
 import {
-  aliveMonsterIdxs,
   canUpgradeInCombat,
   classPoolFilter,
   colorlessPoolFilter,
@@ -185,9 +185,8 @@ export const allPotions: PotionDef[] = [
   },
   {
     // "Play the top [3|6] cards of your draw pile."
-    // PARTIAL: the top cards are captured at use time; the game re-reads the top
-    // as each play resolves (differs only if a played card reorders the pile).
-    // Random targets rolled with cardRandomRng at use time.
+    // The top is re-read as each play resolves (PlayTopCardAction), free, with a
+    // fresh random-target roll per card.
     id: "DISTILLED_CHAOS",
     name: "Distilled Chaos",
     rarity: "uncommon",
@@ -196,28 +195,7 @@ export const allPotions: PotionDef[] = [
     potency: 3,
     sacredBarkDoubles: true,
     onUse: (ctx, _t, potency) => {
-      const combat = ctx.combat!;
-      const top = combat.player.piles.draw.slice(0, potency);
-      for (const iid of top) {
-        const def = ctx.bundle.cards.get(combat.cards[iid]!.defId);
-        let target: number | null = null;
-        if (def && (def.target === "enemy" || def.target === "selfandenemy")) {
-          const alive = aliveMonsterIdxs(ctx);
-          if (alive.length === 0) continue;
-          target = alive[ctx.rng("cardRandomRng").random(alive.length - 1)]!;
-        }
-        combat.cardQueue.push({
-          iid,
-          target,
-          energyOnUse: 0,
-          ignoreEnergyTotal: true,
-          regardlessOfCost: true,
-          purgeOnUse: false,
-          exhaustOnUse: false,
-          autoplayed: true,
-          via: "DISTILLED_CHAOS",
-        });
-      }
+      ctx.queue.addToBottom({ kind: "playTopDraw", remaining: potency, via: "DISTILLED_CHAOS" });
     },
   },
   {
@@ -294,7 +272,9 @@ export const allPotions: PotionDef[] = [
     sacredBarkDoubles: true,
     onUse: (ctx, _t, potency) => {
       const n = ctx.combat!.player.orbSlots * potency;
-      for (let i = 0; i < n; i++) ctx.queue.addToBottom({ kind: "channelOrb", orbId: "DARK" });
+      // trackedChannel feeds Dark's accumulated damage into an overflow evoke
+      // (content/orbs.ts pendingEvokeAmount); a raw channelOrb would evoke at base.
+      for (let i = 0; i < n; i++) trackedChannel(ctx, "DARK");
     },
   },
   {
@@ -564,9 +544,9 @@ export const allPotions: PotionDef[] = [
       for (const iid of combat.player.piles.hand) {
         const c = combat.cards[iid]!;
         if (c.cost >= 0) {
-          const newCost = ctx.rng("cardRandomRng").random(3);
-          c.cost = newCost;
-          c.costForTurn = newCost;
+          // setCostForTurn only: the base cost is never rewritten, so the next
+          // turn resets to the real cost (0..3 is this turn's roll).
+          c.costForTurn = ctx.rng("cardRandomRng").random(3);
         }
       }
     },

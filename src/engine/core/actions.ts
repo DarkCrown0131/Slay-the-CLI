@@ -56,6 +56,7 @@ export type GameAction =
   | { kind: "monsterEscape"; idx: number }
   // flow
   | { kind: "useCard"; itemIdx: "next" } // drain marker: pull next CardQueueItem
+  | { kind: "playTopDraw"; remaining: number; via: string } // play the current top of the draw pile once
   | { kind: "monsterMove"; idx: number }
   | { kind: "startPlayerTurn" }
   | { kind: "endPlayerTurn" }

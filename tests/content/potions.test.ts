@@ -272,14 +272,20 @@ describe("resource potions", () => {
     expect(s.combat!.player.orbSlots).toBe(2); // Ironclad starts at 0
   });
 
-  test("Snecko Oil: draw 5 and randomize hand costs into 0..3", () => {
+  test("Snecko Oil: draw 5 and randomize this turn's costs only (base costs kept)", () => {
     let s = game({});
     s = usePotion(s, "SNECKO_OIL");
     expect(s.combat!.player.piles.hand.length).toBe(10);
     for (const iid of s.combat!.player.piles.hand) {
       const c = s.combat!.cards[iid]!;
-      expect(c.cost).toBeGreaterThanOrEqual(0);
-      expect(c.cost).toBeLessThanOrEqual(3);
+      expect(c.costForTurn).toBeGreaterThanOrEqual(0);
+      expect(c.costForTurn).toBeLessThanOrEqual(3);
+      expect(c.cost).toBe(1); // T_STRIKE keeps its base cost
+    }
+    // next turn the costs reset to the base cost
+    s = advance(s, { cmd: "endTurn" }, B);
+    for (const iid of s.combat!.player.piles.hand) {
+      const c = s.combat!.cards[iid]!;
       expect(c.costForTurn).toBe(c.cost);
     }
   });
@@ -305,6 +311,19 @@ describe("card-manipulation potions", () => {
     expect(monsterHp(s)).toBe(Math.max(0, hp0 - 18)); // 3 strikes x 6
     expect(s.combat!.player.energy).toBe(e0);
     expect(s.combat!.player.piles.draw.length).toBe(4); // 12 - 5 hand - 3 played
+  });
+
+  test("Distilled Chaos re-reads the top of the draw pile after each play", () => {
+    let s = game({});
+    const piles = s.combat!.player.piles;
+    // Leave one card on the draw pile; the rest go to the discard pile, so the
+    // 2nd and 3rd plays can only happen by reshuffling and re-reading the top.
+    while (piles.draw.length > 1) piles.discard.push(piles.draw.pop()!);
+    const hp0 = monsterHp(s);
+    s = usePotion(s, "DISTILLED_CHAOS");
+    expect(monsterHp(s)).toBe(Math.max(0, hp0 - 18)); // 3 strikes x 6
+    expect(piles.draw.length).toBe(5);
+    expect(piles.discard.length).toBe(2);
   });
 
   test("Duplication Potion: the next card is played twice, paid once", () => {

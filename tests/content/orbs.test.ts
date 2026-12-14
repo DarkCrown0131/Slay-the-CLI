@@ -8,8 +8,11 @@
 import { test, expect, describe } from "bun:test";
 import corpus from "../../data/corpus/orbs.json";
 import { allOrbs } from "../../src/content/orbs";
+import { advance } from "../../src/engine/game";
 import {
+  bundle,
   fight,
+  fightWithInHand,
   play,
   endTurn,
   monsterHp,
@@ -293,5 +296,27 @@ describe("Frozen Core", () => {
       { id: "FROST", amount: 0 },
     ];
     expect(orbIds(endTurn(s)).length).toBe(3);
+  });
+});
+
+describe("Essence of Darkness", () => {
+  test("an overflow evoke of a grown Dark keeps its accumulated damage", () => {
+    let s = fightWithInHand(["DARKNESS", "ZAP", "COOLHEADED"], {
+      deck: ["DARKNESS", "ZAP", "COOLHEADED", "DEFEND_BLUE", "DEFEND_BLUE", "DEFEND_BLUE", "DEFEND_BLUE"],
+    });
+    s = play(s, "DARKNESS"); // Dark, amount 0
+    s = play(s, "ZAP"); // Lightning
+    s = play(s, "COOLHEADED"); // Frost: the orb row is now full
+    s = endTurn(s); // Dark grows to 6; Lightning passive hits for 3
+    expect(orbAmounts(s)).toEqual([6, 0, 0]);
+    const hp0 = monsterHp(s);
+    const block0 = block(s);
+    s.run.potions = ["ESSENCE_OF_DARKNESS"];
+    s = advance(s, { cmd: "usePotion", slot: 0 }, bundle);
+    // 3 channels into a full row: overflow evokes Dark (6+6), Lightning (8) and
+    // Frost (5 block), then the three fresh Darks fill the row.
+    expect(orbIds(s)).toEqual(["DARK", "DARK", "DARK"]);
+    expect(monsterHp(s)).toBe(hp0 - 20);
+    expect(block(s)).toBe(block0 + 5);
   });
 });
