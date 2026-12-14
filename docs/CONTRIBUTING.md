@@ -9,8 +9,8 @@ written for one, and it carries the standing decisions this file does not repeat
 ## Setup
 
 ```sh
-git clone https://github.com/anthonykrivonos/slay-the-cli.git
-cd slay-the-cli
+git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git
+cd Slay-the-CLI-zh
 bun install
 ```
 

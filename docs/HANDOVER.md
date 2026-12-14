@@ -232,7 +232,7 @@ bun run fuzz               # 引擎改动后跑
 
 ## 8. 仓库与已知陷阱
 
-- 远端：`https://github.com/DarkCrown0131/Slay-the-CLI.git`，分支 `main`。
+- 远端：`https://github.com/DarkCrown0131/Slay-the-CLI-zh.git`，分支 `main`。
   本机直连 GitHub 443 不通，推送前需要开本机代理（历史配置见
   `git config --get http.proxy`）；直连会 `Connection was reset`。
 - 提交历史里 `91a87fe` 是上游基线（无 git 历史的 zip 安装），此后才是本 fork

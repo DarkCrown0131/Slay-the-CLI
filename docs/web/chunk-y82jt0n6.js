@@ -29367,7 +29367,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 }
 // package.json
 var package_default = {
-  name: "slay-the-cli",
+  name: "slay-the-cli-zh",
   version: "0.8.2",
   private: true,
   type: "module",
@@ -64665,5 +64665,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=D791042D1F84E5B864756E2164756E21
-//# sourceMappingURL=chunk-ndpbq75t.js.map
+//# debugId=8B5C6BDD4D8863C664756E2164756E21
+//# sourceMappingURL=chunk-y82jt0n6.js.map

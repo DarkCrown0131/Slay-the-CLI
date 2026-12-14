@@ -1,13 +1,13 @@
 #!/bin/sh
 # Slay the CLI installer: the latest single-file binary for this OS and arch.
 #
-#   curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI-zh/main/install.sh | sh
 #
 # Linux and macOS. Windows: download slay-the-cli-windows-x64.zip from the
 # latest release and run the exe in Windows Terminal.
 set -eu
 
-repo="DarkCrown0131/Slay-the-CLI"
+repo="DarkCrown0131/Slay-the-CLI-zh"
 home="${SLAY_HOME:-$HOME/.slay-the-cli}"
 dest_dir="$home/app/dist"
 dest="$dest_dir/slay"

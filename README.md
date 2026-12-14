@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/shots/banner.svg" alt="Slay the CLI 中文版" width="100%">
+  <img src="docs/shots/banner.svg" alt="Slay-the-CLI-zh - Slay the CLI 中文版" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://darkcrown0131.github.io/Slay-the-CLI/"><b>在线游玩</b></a>
+  <a href="https://darkcrown0131.github.io/Slay-the-CLI-zh/"><b>在线游玩</b></a>
   &nbsp;|&nbsp;
-  <a href="https://github.com/DarkCrown0131/Slay-the-CLI/releases/latest"><b>下载终端版</b></a>
+  <a href="https://github.com/DarkCrown0131/Slay-the-CLI-zh/releases/latest"><b>下载终端版</b></a>
   &nbsp;|&nbsp;
   <a href="docs/CONTROLS.md">操作说明</a>
   &nbsp;|&nbsp;
@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://darkcrown0131.github.io/Slay-the-CLI/"><img alt="在线试玩" src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-GitHub%20Pages-d9a441?style=flat-square&labelColor=12121b"></a>
-  <img alt="version" src="https://img.shields.io/github/package-json/v/DarkCrown0131/Slay-the-CLI?style=flat-square&label=version&labelColor=12121b&color=e06a7a">
+  <a href="https://darkcrown0131.github.io/Slay-the-CLI-zh/"><img alt="在线试玩" src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-GitHub%20Pages-d9a441?style=flat-square&labelColor=12121b"></a>
+  <img alt="version" src="https://img.shields.io/github/package-json/v/DarkCrown0131/Slay-the-CLI-zh?style=flat-square&label=version&labelColor=12121b&color=e06a7a">
   <img alt="TypeScript, strict" src="https://img.shields.io/badge/TypeScript-strict-9fb8e8?style=flat-square&logo=typescript&logoColor=9fb8e8&labelColor=12121b">
   <img alt="zero runtime dependencies" src="https://img.shields.io/badge/runtime%20deps-0-ff8c3a?style=flat-square&labelColor=12121b">
   <img alt="ascension 0 to 20" src="https://img.shields.io/badge/ascension-0--20-ff8c3a?style=flat-square&labelColor=12121b">
@@ -30,7 +30,7 @@
   <img alt="51 events" src="https://img.shields.io/badge/events-51-9fb8e8?style=flat-square&labelColor=12121b">
 </p>
 
-**Slay the CLI 中文版** 是《杀戮尖塔》(Slay the Spire, V2.3.4) 的终端复刻
+**Slay-the-CLI-zh**（Slay the CLI 中文版）是《杀戮尖塔》(Slay the Spire, V2.3.4) 的终端复刻
 [slay-the-cli](https://github.com/anthonykrivonos/slay-the-cli) 的中文改造版。
 它把整座高塔搬进了命令行：四名角色、370 张卡牌、181 件遗物、42 瓶药水、
 65 种敌人、51 个事件，进阶 0 到 20，四幕流程与腐化之心。机制与数值以原版为准，
@@ -56,14 +56,14 @@
 
 ### 在线版（无需安装）
 
-打开 **[Slay the CLI 中文版在线版](https://darkcrown0131.github.io/Slay-the-CLI/)**。
+打开 **[Slay the CLI 中文版在线版](https://darkcrown0131.github.io/Slay-the-CLI-zh/)**。
 推荐使用桌面浏览器并配合键盘；页面上方的工具栏提供「导出存档」「导入存档」
 和「下载终端版」。网页版由本仓库 `docs/web/` 中的静态产物直接发布，也可以用
 同一份产物自行部署，细节见 [浏览器版说明](docs/WEB.md)。
 
 ### 终端版（下载即玩）
 
-到 [Releases](https://github.com/DarkCrown0131/Slay-the-CLI/releases/latest) 下载
+到 [Releases](https://github.com/DarkCrown0131/Slay-the-CLI-zh/releases/latest) 下载
 最新构建：
 
 | 平台 | 文件 | 用法 |
@@ -75,7 +75,7 @@
 Linux 与 macOS 也可以用一行脚本安装到 `~/.slay-the-cli/app/dist/slay`：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI-zh/main/install.sh | sh
 ```
 
 终端版需要真正的交互式终端，最小尺寸 80x24；在 Windows 上请使用 Windows
@@ -85,8 +85,8 @@ Terminal 或 PowerShell 7。单文件二进制可离线运行，升级方式是�
 ### 从源码运行
 
 ```sh
-git clone https://github.com/DarkCrown0131/Slay-the-CLI.git
-cd Slay-the-CLI
+git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git
+cd Slay-the-CLI-zh
 bun install
 bun src/cli/main.ts
 ```

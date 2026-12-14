@@ -32,7 +32,7 @@ compiles the standalone binary.
 ## Quick start
 
 ```sh
-git clone https://github.com/anthonykrivonos/slay-the-cli.git ~/.slay-the-cli/app
+git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git ~/.slay-the-cli/app
 cd ~/.slay-the-cli/app
 bun install          # or npm / pnpm / yarn install
 bun src/cli/main.ts  # or npm start
@@ -80,11 +80,11 @@ Every release carries single-file builds for Linux, macOS and Windows. Each one
 is about 95 MB because the Bun runtime is bundled, but it has no runtime
 dependencies and plays offline; saves still live in `~/.slay-the-cli`.
 
-- Any platform: [the latest release](https://github.com/DarkCrown0131/Slay-the-CLI/releases/latest).
+- Any platform: [the latest release](https://github.com/DarkCrown0131/Slay-the-CLI-zh/releases/latest).
 - Linux and macOS, one command (installs `~/.slay-the-cli/app/dist/slay`):
 
   ```sh
-  curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI/main/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI-zh/main/install.sh | sh
   ```
 
 - Windows: download `slay-the-cli-windows-x64.zip`, unpack it, and run the exe
@@ -100,7 +100,7 @@ re-running the installer or downloading the new release.
 ### Linux and macOS
 
 ```sh
-git clone https://github.com/anthonykrivonos/slay-the-cli.git ~/.slay-the-cli/app
+git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git ~/.slay-the-cli/app
 cd ~/.slay-the-cli/app && bun install && bun run build
 ```
 
@@ -133,7 +133,7 @@ Use Windows Terminal or PowerShell 7. The TUI needs ANSI and a real console, so
 Linux instructions inside it.
 
 ```powershell
-git clone https://github.com/anthonykrivonos/slay-the-cli.git $HOME\.slay-the-cli\app
+git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git $HOME\.slay-the-cli\app
 cd $HOME\.slay-the-cli\app; bun install; bun run build
 ```
 
