@@ -13,7 +13,7 @@
   2. 浏览器版：同一套游戏代码跑在 xterm.js 上，静态站点可直接玩。
   3. 亮/暗主题切换（白底为默认），选择会被记住。
   4. 存档导出/导入（网页工具栏），与终端版存档格式相同。
-- 版本：`package.json` 的 `version`（当前 `0.7.2`）是唯一版本号，标题页和
+- 版本：`package.json` 的 `version`（当前 `0.8.1`）是唯一版本号，标题页和
   README 会打印它。汉化与网页版属于玩家可见改动，bump 按 `AGENTS.md` 第 9 节走。
 - 技术栈：Bun + TypeScript，`dependencies` 保持为空（零运行时依赖），
   devDependency 只有打包/测试需要的。
@@ -104,6 +104,15 @@ $env:PORT=3040; bun run web:serve        # Windows PowerShell 换端口
   非管理员进程绑不上且报 `EADDRINUSE` 但没人监听。用
   `netsh interface ipv4 show excludedportrange protocol=tcp` 查，换一个保留段
   外的端口（如 3030、3000、4000、8080）。
+- 图标：Windows 可执行文件与网页 favicon 统一用官方 Slay the Spire 图标。
+  `assets/icon.ico` 原样取自 Steam 官方 CDN（appid 646570 的 `clienticon`：
+  `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/646570/825fd1d1d886ee62f7265d5a88c63b82423623a7.ico`，
+  SHA-256 `0F18BCD6D19C2F8CDDDCC07D0D0B4D4194658B1A7811952FCBB2AAE0365AE30C`），
+  带透明通道，含 16/24/32/48/64/128/256 七个尺寸，不加任何底色、不再加工。
+  `tools/build-web.ts` 把它原样拷成 `dist-web/favicon.ico`，发布时随
+  `docs/web/` 上线。旧的程序化图标生成器 `tools/gen-icon.ts` 已删除，
+  `bun run icon` 脚本一并移除，不要再加回来覆盖官方图标。版权归
+  Mega Crit Games LLC，仅作标识使用，详见 `docs/LEGAL.md`。
 
 ## 5. 测试与验证
 

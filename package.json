@@ -1,6 +1,6 @@
 {
   "name": "slay-the-cli",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,6 @@
     "start:bun": "bun src/cli/main.ts",
     "dev:bun": "bun --watch src/cli/main.ts",
     "build": "bun tools/build.ts",
-    "icon": "bun tools/gen-icon.ts",
     "test": "bun test",
     "audit": "bun tools/corpus/check-all.ts",
     "fuzz": "bun tools/fuzz.ts --seeds 500",

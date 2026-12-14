@@ -24,7 +24,7 @@ if (!result.success) {
   process.exit(1);
 }
 
-// The same mark the Windows build wears as its executable icon.
+// The same official icon the Windows build wears as its executable icon.
 copyFileSync(join(root, "assets", "icon.ico"), join(outdir, "favicon.ico"));
 
 const files = result.outputs.map((o) => o.path.replace(root, "").replace(/^[/\\]/, ""));

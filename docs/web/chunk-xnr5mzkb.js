@@ -29368,7 +29368,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.8.0",
+  version: "0.8.1",
   private: true,
   type: "module",
   scripts: {
@@ -29377,7 +29377,6 @@ var package_default = {
     "start:bun": "bun src/cli/main.ts",
     "dev:bun": "bun --watch src/cli/main.ts",
     build: "bun tools/build.ts",
-    icon: "bun tools/gen-icon.ts",
     test: "bun test",
     audit: "bun tools/corpus/check-all.ts",
     fuzz: "bun tools/fuzz.ts --seeds 500",
@@ -64666,5 +64665,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=9EEFD1F642D48E2B64756E2164756E21
-//# sourceMappingURL=chunk-85vtb6pe.js.map
+//# debugId=A394C29FCE69390464756E2164756E21
+//# sourceMappingURL=chunk-xnr5mzkb.js.map
