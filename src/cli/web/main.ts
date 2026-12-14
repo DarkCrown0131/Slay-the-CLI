@@ -13,6 +13,14 @@ const status = document.getElementById("status") as HTMLElement;
 const fileInput = document.getElementById("file") as HTMLInputElement;
 const term = webTerminal(screen);
 
+// The tab icon is the same mark the Windows build wears as its executable icon.
+// It is linked from script because Bun's HTML loader would try to resolve a
+// <link rel="icon"> href as a module and fail on the static file.
+const icon = document.createElement("link");
+icon.rel = "icon";
+icon.href = "./favicon.ico";
+document.head.append(icon);
+
 // Label the buttons from script: Bun's HTML loader re-encodes text nodes as
 // latin1, so non-ASCII copy written straight into index.html comes out as
 // mojibake in the built file.

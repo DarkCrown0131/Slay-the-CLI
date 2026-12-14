@@ -3,7 +3,7 @@
 // The HTML entry pulls in main.ts, page.css and xterm.css; Bun writes the
 // hashed assets next to a ready index.html.
 
-import { rmSync } from "node:fs";
+import { copyFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -23,6 +23,9 @@ if (!result.success) {
   for (const log of result.logs) console.error(log);
   process.exit(1);
 }
+
+// The same mark the Windows build wears as its executable icon.
+copyFileSync(join(root, "assets", "icon.ico"), join(outdir, "favicon.ico"));
 
 const files = result.outputs.map((o) => o.path.replace(root, "").replace(/^[/\\]/, ""));
 console.log(`built ${files.length} files into dist-web/`);

@@ -29355,7 +29355,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.7.1",
+  version: "0.7.2",
   private: true,
   type: "module",
   scripts: {
@@ -64390,6 +64390,10 @@ var screen = document.getElementById("screen");
 var status = document.getElementById("status");
 var fileInput = document.getElementById("file");
 var term = webTerminal(screen);
+var icon = document.createElement("link");
+icon.rel = "icon";
+icon.href = "./favicon.ico";
+document.head.append(icon);
 var label = (id, text) => {
   const el2 = document.getElementById(id);
   if (el2)
@@ -64456,5 +64460,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=F6B3F473DDB33A8864756E2164756E21
-//# sourceMappingURL=chunk-xpsnbbam.js.map
+//# debugId=797526AF5AA755DA64756E2164756E21
+//# sourceMappingURL=chunk-0zvf5k62.js.map
