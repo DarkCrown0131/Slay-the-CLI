@@ -15,6 +15,7 @@ import { renderFrame } from "../src/cli/render/frame";
 import { bigWord } from "../src/cli/render/bigfont";
 import { VERSION_LABEL } from "../src/cli/version";
 import type { Theme } from "../src/cli/render/theme";
+import { strWidth } from "../src/cli/term/ansi";
 
 // ---------------------------------------------------------------- the shots
 
@@ -90,13 +91,15 @@ const SGR_RE = /\x1b\[([0-9;]*)m/g;
 function toRuns(line: string): Run[] {
   const runs: Run[] = [];
   let at: Attrs = { fg: null, bold: false, dim: false, inverse: false };
+  // Colours are anchored in terminal cells, not UTF-16 code units: a Han
+  // character is one code unit in JS but occupies two columns on screen.
   let col = 0;
   let last = 0;
 
   const push = (text: string): void => {
     if (text.length === 0) return;
     runs.push({ ...at, col, text });
-    col += text.length;
+    col += strWidth(text);
   };
 
   SGR_RE.lastIndex = 0;
@@ -132,7 +135,7 @@ function n2(x: number): string {
   return Number.isInteger(x) ? String(x) : x.toFixed(1);
 }
 
-function toSvg(lines: string[], shot: Shot): string {
+export function toSvg(lines: string[], shot: Shot): string {
   const w = shot.cols * CHAR_W + PAD_X * 2;
   const h = shot.rows * LINE_H + PAD_Y * 2 + BAR_H;
   const out: string[] = [];
@@ -159,7 +162,7 @@ function toSvg(lines: string[], shot: Shot): string {
     const spans: string[] = [];
     for (const run of toRuns(line)) {
       const x = PAD_X + run.col * CHAR_W;
-      const width = run.text.length * CHAR_W;
+      const width = strWidth(run.text) * CHAR_W;
       if (run.inverse) {
         cells.push(
           `<rect x="${n2(x)}" y="${n2(BAR_H + PAD_Y + row * LINE_H)}" width="${n2(width)}" height="${LINE_H}" fill="${run.fg ?? DEFAULT_FG}"/>`,
@@ -190,7 +193,7 @@ function toSvg(lines: string[], shot: Shot): string {
 
 /** The menu's own block-letter title, painted with a four-character gradient
  *  (Ironclad red, gold, Silent green, Defect blue, Watcher purple). */
-function bannerSvg(): string {
+export function bannerSvg(): string {
   const rows = bigWord("SLAY THE CLI");
   if (!rows) throw new Error("bigfont is missing a glyph for the title");
   // the menu prints the version under the title; the banner says the same
@@ -215,7 +218,14 @@ function bannerSvg(): string {
     );
   });
   const tagY = PAD_Y + (rows.length + 1) * LINE_H + FONT_SIZE - 2;
-  out.push(`<text x="${w / 2}" y="${n2(tagY)}" fill="#6f7a92" text-anchor="middle">${esc(tagline)}</text>`, "</svg>");
+  // The edition label sits beside the version so the banner names this fork,
+  // not just the upstream game.
+  out.push(
+    `<text x="${w / 2}" y="${n2(tagY)}" text-anchor="middle">` +
+      `<tspan fill="#ffd75e" font-size="18" font-weight="bold">中文版</tspan>` +
+      `<tspan dx="12" fill="#6f7a92">${esc(tagline)}</tspan></text>`,
+    "</svg>",
+  );
   return out.join("\n") + "\n";
 }
 
