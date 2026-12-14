@@ -45,6 +45,7 @@ export type RunCommand =
   | { cmd: "neowPick"; i: number }
   | { cmd: "mapPick"; x: number; y: number }
   | { cmd: "takeReward"; i: number }
+  | { cmd: "singingBowl"; group: number }
   | { cmd: "skipRewards" }
   | { cmd: "shopBuy"; kind: "card" | "relic" | "potion"; idx: number }
   | { cmd: "shopRemove"; deckIdx: number }
@@ -332,6 +333,7 @@ export function advance(prev: GameState, cmd: Command, bundle: ContentBundle): G
     case "neowPick":
     case "mapPick":
     case "takeReward":
+    case "singingBowl":
     case "skipRewards":
     case "shopBuy":
     case "shopRemove":

@@ -408,6 +408,34 @@ export function fxRewardsLoot(): Fixture {
   return { game: g, ui: f.ui };
 }
 
+/** Synthetic: the same card reward with Singing Bowl owned, so each card
+ *  group carries its +2 Max HP row under the card boxes. */
+export function fxRewardsBowl(): Fixture {
+  const f = fxRewards();
+  const g = structuredClone(f.game!);
+  g.run.relics.push({ defId: "SINGING_BOWL", counter: 0 });
+  return { game: g, ui: f.ui };
+}
+
+/** Synthetic: the Cauldron's five-potion page, as a shop purchase opens it. */
+export function fxRewardsCauldron(): Fixture {
+  const f = fxRewards();
+  const g = structuredClone(f.game!);
+  g.run.relics.push({ defId: "CAULDRON", counter: 0 });
+  g.run.room = {
+    kind: "rewards",
+    source: "cauldron",
+    entries: [
+      { kind: "potion", id: "FIRE_POTION", taken: false },
+      { kind: "potion", id: "BLOCK_POTION", taken: false },
+      { kind: "potion", id: "ENERGY_POTION", taken: false },
+      { kind: "potion", id: "STRENGTH_POTION", taken: false },
+      { kind: "potion", id: "SWIFT_POTION", taken: false },
+    ],
+  };
+  return { game: g, ui: f.ui };
+}
+
 /** Info panel: the first shop relic holds the selection cursor (item 7). */
 export function fxShopTooltip(): Fixture {
   const f = fxShop();
@@ -485,6 +513,8 @@ export const FIXTURES: Record<string, () => Fixture> = {
   "inspect-shop": fxInspectShop,
   "shop-multiline-relic": fxShopMultilineRelic,
   "rewards-loot": fxRewardsLoot,
+  "rewards-bowl": fxRewardsBowl,
+  "rewards-cauldron": fxRewardsCauldron,
   "combat-crowd": fxCombatCrowd,
   "combat-runic-dome": fxCombatRunicDome,
   "shop-map-overlay": fxShopMapOverlay,

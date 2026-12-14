@@ -146,7 +146,7 @@ export interface ChestState {
   opened: boolean;
 }
 
-export type RewardsSource = "monster" | "elite" | "boss" | "neow" | "event" | "relic";
+export type RewardsSource = "monster" | "elite" | "boss" | "neow" | "event" | "relic" | "cauldron";
 
 /** Event-room scratch: setup rolls, screen-chain state, repeat counters. Plain JSON. */
 export type EventRoomData = Record<string, unknown>;
@@ -169,7 +169,9 @@ export type RoomState =
   | { kind: "shop"; shop: ShopState }
   | { kind: "rest"; used: boolean }
   | { kind: "treasure"; chest: ChestState }
-  | { kind: "rewards"; entries: RewardEntry[]; source: RewardsSource }
+  /** back: a pickup screen that borrows the reward list and returns to the
+   *  room it was opened over (Cauldron bought in a shop, Shop.cpp buyRelic) */
+  | { kind: "rewards"; entries: RewardEntry[]; source: RewardsSource; back?: RoomState }
   | { kind: "gameOver"; victory: boolean };
 
 export interface RunState {

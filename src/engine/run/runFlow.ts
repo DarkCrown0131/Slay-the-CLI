@@ -539,6 +539,13 @@ export function handleCombatEscape(state: GameState, ctx: EffectCtx): void {
 function leaveRewards(state: GameState, ctx: EffectCtx, registry: RngRegistry): void {
   const room = state.run.room;
   if (room?.kind !== "rewards") throw new Error("not on a rewards screen");
+  // A pickup screen opened over another room (Cauldron in a shop) hands
+  // control back when the player leaves it, exactly like the reference's
+  // regainControlAction.
+  if (room.back) {
+    state.run.room = room.back;
+    return;
+  }
   if (room.source === "boss") actTransition(state, ctx, registry);
   else state.run.room = { kind: "map" };
 }
@@ -781,6 +788,23 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
           markGroupTaken(room.entries, e.group);
           break;
       }
+      break;
+    }
+
+    case "singingBowl": {
+      if (room.kind !== "rewards") throw new Error("not on a rewards screen");
+      if (!hasRelic(run, "SINGING_BOWL")) throw new Error("no Singing Bowl");
+      const groupEntries = room.entries.filter((e) => e.kind === "card" && e.group === cmd.group);
+      if (groupEntries.length === 0 || !groupEntries.some((e) => !e.taken)) {
+        throw new Error("card reward already taken");
+      }
+      // "When adding cards into your deck, you may raise your Max HP by 2
+      // instead." The raise is playerIncreaseMaxHp: cap and current HP both
+      // move, and Mark of the Bloom still vetoes the heal (onHeal fold).
+      markGroupTaken(room.entries, cmd.group);
+      const healed = Math.max(0, Math.floor(foldHook(ctx, PLAYER, "onHeal", 2)));
+      run.maxHp += 2;
+      run.hp = Math.min(run.maxHp, run.hp + healed);
       break;
     }
 

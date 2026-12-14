@@ -3,7 +3,7 @@
 import type { RelicDef } from "../../engine/content/defs";
 import { PLAYER, monster } from "../../engine/core/ids";
 import { cnt, colorlessPoolFilter, healPlayer, randomCardDefs, requestCardPick } from "./lib";
-import { orreryPickup } from "./pickup";
+import { cauldronPickup, dollysMirrorPickup, orreryPickup } from "./pickup";
 
 export const shopRelics: RelicDef[] = [
   {
@@ -201,19 +201,21 @@ export const shopRelics: RelicDef[] = [
     },
   },
   {
-    // "When obtained, brews 5 random potions." RUN-LAYER: the pickup effect brews them.
+    // "When obtained, brews 5 random potions."
     id: "CAULDRON",
     name: "Cauldron",
     tier: "shop",
     pool: "shared",
+    onEquip: cauldronPickup,
     hooks: {},
   },
   {
-    // "Upon pickup, obtain an additional copy of a card in your deck." RUN-LAYER: the pickup effect opens the choice.
+    // "Upon pickup, obtain an additional copy of a card in your deck."
     id: "DOLLYS_MIRROR",
     name: "Dolly's Mirror",
     tier: "shop",
     pool: "shared",
+    onEquip: dollysMirrorPickup,
     hooks: {},
   },
   {

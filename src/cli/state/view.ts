@@ -1025,11 +1025,6 @@ function buildRewards(g: GameState, room: Extract<RoomState, { kind: "rewards" }
       action: cmd({ cmd: "takeReward", i }),
     };
   });
-  items.push({
-    label: room.source === "boss" ? "进入下一幕" : "继续",
-    action: cmd({ cmd: "skipRewards" }),
-  });
-
   const rows: RewardRowView[] = rewardRows(room.entries).map((row) => {
     if (row.type === "single") {
       const e = row.entry;
@@ -1078,12 +1073,48 @@ function buildRewards(g: GameState, room: Extract<RoomState, { kind: "rewards" }
     };
   });
 
+  // Singing Bowl: one extra row per untaken card reward group, after the
+  // groups and before Continue. Picking it swaps the group for Max HP.
+  if (g.run.relics.some((r) => r.defId === "SINGING_BOWL")) {
+    const seen = new Set<number>();
+    for (const e of room.entries) {
+      if (e.kind !== "card" || e.taken || seen.has(e.group)) continue;
+      seen.add(e.group);
+      const i = items.length;
+      items.push({ label: "颂钵  最大生命 +2", action: cmd({ cmd: "singingBowl", group: e.group }) });
+      rows.push({
+        type: "single",
+        i,
+        icon: "(+)",
+        label: toAscii("颂钵  最大生命 +2"),
+        text: toAscii("不领取这张牌，最大生命 +2。"),
+        enabled: true,
+        note: null,
+      });
+    }
+  }
+
+  items.push({
+    label: room.source === "boss" ? "进入下一幕" : "继续",
+    action: cmd({ cmd: "skipRewards" }),
+  });
+
   return {
     kind: "rewards",
     // the game says enemy, not monster
-    title: `战利品 - ${room.source === "monster" ? "敌人" : room.source === "elite" ? "精英" : room.source === "boss" ? "首领" : room.source}`,
+    title: `战利品 - ${
+      room.source === "monster"
+        ? "敌人"
+        : room.source === "elite"
+          ? "精英"
+          : room.source === "boss"
+            ? "首领"
+            : room.source === "cauldron"
+              ? "大锅"
+              : room.source
+    }`,
     rows,
-    continueI: room.entries.length,
+    continueI: items.length - 1,
     list: makeList(items, page, focusI),
   };
 }

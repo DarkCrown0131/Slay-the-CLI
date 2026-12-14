@@ -115,6 +115,14 @@ const relicPickupChoice: EffectFn = (ctx, args) => {
     if (mc) mc.bottled = true;
     return;
   }
+  // Dolly's Mirror adds a copy of the picked card and touches nothing else
+  // (the reference clones the CardGroup instance). The copy is a fresh card,
+  // so it is not bottled.
+  if (relicId === "DOLLYS_MIRROR") {
+    const mc = ctx.run.deck[picked[0]!];
+    if (mc) ctx.run.deck.push({ ...mc, bottled: false });
+    return;
+  }
   removeDeckCards(ctx, picked);
   // Astrolabe transforms what it removed, upgraded (chooseSelectCardScreenOption,
   // TRANSFORM_UPGRADE); Empty Cage just removes.
@@ -234,4 +242,31 @@ export function tinyHousePickup(ctx: EffectCtx): void {
   for (const c of createCardReward(ctx, "event")) {
     entries.push({ kind: "card", group, id: c.id, rarity: c.rarity, upgraded: c.upgraded, taken: false });
   }
+}
+
+/** "Upon pickup, obtain 5 random Potions." GameContext.cpp:1340-1347 opens a
+ *  reward screen holding five getRandomPotion draws; getRandomPotion is a
+ *  uniform pick over the class potion pool (no rarity roll). The player takes
+ *  what fits in the belt and leaves the rest, and the screen returns to the
+ *  room that opened it (Shop.cpp buyRelic's regainControlAction). */
+export function cauldronPickup(ctx: EffectCtx): void {
+  const pool = potionPool(ctx);
+  if (pool.length === 0) return;
+  const potionRng = ctx.rng("potionRng");
+  const entries: RewardEntry[] = [];
+  for (let i = 0; i < 5; i++) {
+    const id = pool[potionRng.random(pool.length - 1)];
+    if (id) entries.push({ kind: "potion", id, taken: false });
+  }
+  ctx.run.room = { kind: "rewards", entries, source: "cauldron", back: ctx.run.room };
+}
+
+/** "Upon pickup, obtain an additional copy of a card in your deck." */
+export function dollysMirrorPickup(ctx: EffectCtx): void {
+  requestPickupChoice(ctx, {
+    relicId: "DOLLYS_MIRROR",
+    indices: ctx.run.deck.map((_, i) => i),
+    count: 1,
+    reason: "relic:duplicate",
+  });
 }
