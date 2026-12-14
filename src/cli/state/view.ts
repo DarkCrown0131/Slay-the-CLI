@@ -1059,7 +1059,7 @@ function buildRewards(g: GameState, room: Extract<RoomState, { kind: "rewards" }
         const def = entry.kind === "card" ? bundle.cards.get(entry.id) : undefined;
         return {
           i: idx,
-          name: toAscii(rewardLabel(entry, bundle)),
+          name: toAscii(entry.kind === "card" ? cardName(bundle, entry.id, up) : rewardLabel(entry, bundle)),
           cost: entry.kind === "card" && def ? masterCostLabel(masterCardCost(def, up)) : "",
           cardType: entry.kind === "card" ? (def?.type ?? "?") : "relic",
           rules:
@@ -1097,8 +1097,9 @@ function buildShop(g: GameState, room: Extract<RoomState, { kind: "shop" }>, pag
   const potions: ShopRowView[] = [];
   shop.cards.forEach((slot, idx) => {
     const def = bundle.cards.get(slot.id);
+    const up = slot.upgraded ? 1 : 0;
     items.push({
-      label: `卡牌   ${cardName(bundle, slot.id)} (${def ? masterCostLabel(def.cost) : "?"})  ${slot.price} 金`,
+      label: `卡牌   ${cardName(bundle, slot.id, up)} (${def ? masterCostLabel(masterCardCost(def, up)) : "?"})  ${slot.price} 金`,
       sub: null,
       enabled: !slot.sold,
       note: slot.sold ? "已售出" : gold < slot.price ? `需要 ${slot.price} 金` : null,
@@ -1106,10 +1107,10 @@ function buildShop(g: GameState, room: Extract<RoomState, { kind: "shop" }>, pag
     });
     cards.push({
       i: items.length - 1,
-      name: toAscii(cardName(bundle, slot.id)),
-      cost: def ? masterCostLabel(def.cost) : "?",
+      name: toAscii(cardName(bundle, slot.id, up)),
+      cost: def ? masterCostLabel(masterCardCost(def, up)) : "?",
       cardType: def?.type ?? "?",
-      rules: cardRulesText(slot.id, 0)
+      rules: cardRulesText(slot.id, up)
         .split("\n")
         .filter((l) => l.trim().length > 0)
         .map(toAscii),

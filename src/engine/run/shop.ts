@@ -14,7 +14,7 @@ import type { CardId } from "../core/ids";
 import { PLAYER } from "../core/ids";
 import { foldHook } from "../core/hooks";
 import { f32mul } from "../core/math";
-import { classCardPool, colorlessCardPool, hasRelic, obtainRelicFromPool, returnRandomPotion } from "./rewards";
+import { classCardPool, colorlessCardPool, eggUpgradesCard, hasRelic, obtainRelicFromPool, returnRandomPotion } from "./rewards";
 
 // --- constants (audited against meta.json) -----------------------------------------
 
@@ -190,7 +190,17 @@ export function restockShopSlot(ctx: EffectCtx, shop: ShopState, kind: "card" | 
           : rollShopClassCard(ctx, idx <= 1 ? "attack" : idx <= 3 ? "skill" : "power");
     let price = f32mul(SHOP.basePrices.cardByRarity[pick.rarity], merchantRng.randomFloatRange(SHOP.cardJitter.min, SHOP.cardJitter.max));
     if (cur.colorless) price = f32mul(price, SHOP.colorlessFactor);
-    shop.cards[idx] = { id: pick.id, rarity: pick.rarity, price: finalizePrice(ctx, Math.trunc(price)), sold: false, colorless: cur.colorless };
+    // A Courier restock previews the egg upgrade (Shop.cpp:86-106); the initial
+    // shop display stays raw and the egg applies when the card is bought.
+    const upgraded = eggUpgradesCard(ctx, pick.id);
+    shop.cards[idx] = {
+      id: pick.id,
+      rarity: pick.rarity,
+      price: finalizePrice(ctx, Math.trunc(price)),
+      sold: false,
+      colorless: cur.colorless,
+      upgraded,
+    };
     return;
   }
   if (kind === "relic") {

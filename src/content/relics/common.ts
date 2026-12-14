@@ -431,8 +431,8 @@ export const commonRelics: RelicDef[] = [
   },
   {
     // "Whenever you would deal 4 or less unblocked Attack damage, increase it to 5."
-    // ENGINE-GAP: needs a relic-stage atDamageFinalGive fold (the damage calc only
-    // folds relics at the pre-Strength atDamageGive stage).
+    // Implemented in applyDamage (interpreter.ts), after block removal, because
+    // the reference checks unblocked damage (Monster.cpp:339-341).
     id: "THE_BOOT",
     name: "The Boot",
     tier: "common",

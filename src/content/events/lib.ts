@@ -26,6 +26,7 @@ import {
   colorlessCardPool,
   combatRelicTier,
   createCardReward,
+  eggUpgradesCard,
   hasRelic,
   nextRewardGroup,
   obtainRelicFromPool,
@@ -139,7 +140,9 @@ export const UNREMOVABLE_CURSES: readonly CardId[] = ["ASCENDERS_BANE", "NECRONO
 
 export function obtainCard(ctx: EffectCtx, defId: CardId, upgrades = 0, misc = 0): void {
   if (!vetoHook(ctx, PLAYER, "onObtainCard", defId)) return; // Omamori veto
-  ctx.run.deck.push({ defId, upgrades, misc, bottled: false });
+  // eggs upgrade by type at every deck door (Deck::obtain, src_game_Deck.cpp:122)
+  const up = upgrades > 0 || eggUpgradesCard(ctx, defId) ? 1 : 0;
+  ctx.run.deck.push({ defId, upgrades: up, misc, bottled: false });
 }
 
 /** Curse card ids (corpus-stable) - canSpawn(run) has no bundle access. */

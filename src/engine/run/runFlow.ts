@@ -28,6 +28,7 @@ import {
   classColor,
   combatRelicTier,
   createCardReward,
+  eggUpgradesCard,
   hasRelic,
   nextRewardGroup,
   obtainRelicFromPool,
@@ -503,8 +504,9 @@ function addRelic(ctx: EffectCtx, id: string): void {
 
 function addCardToDeck(ctx: EffectCtx, defId: string, upgraded: boolean): void {
   if (!vetoHook(ctx, PLAYER, "onObtainCard", defId)) return; // Omamori-style veto
-  ctx.run.deck.push({ defId, upgrades: upgraded ? 1 : 0, misc: 0, bottled: false });
-  ctx.emit("deckCardObtained", { defId, upgrades: upgraded ? 1 : 0 });
+  const up = upgraded || eggUpgradesCard(ctx, defId); // eggs upgrade by type (Deck::obtain)
+  ctx.run.deck.push({ defId, upgrades: up ? 1 : 0, misc: 0, bottled: false });
+  ctx.emit("deckCardObtained", { defId, upgrades: up ? 1 : 0 });
 }
 
 function gainGold(ctx: EffectCtx, amount: number): void {

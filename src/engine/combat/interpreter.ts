@@ -188,6 +188,18 @@ function applyDamage(ctx: EffectCtx, target: ActorRef, info: DamageInfo): void {
       m.block -= blocked;
       d -= blocked;
     }
+    // The Boot (attackedUnblockedHelper, Monster.cpp:339-341): 1-4 unblocked
+    // attack damage from the player becomes 5. It sits after block and before
+    // the onAttackedToChangeDamage fold, matching the reference order.
+    if (
+      info.type === "attack" &&
+      info.source?.kind === "player" &&
+      d > 0 &&
+      d < 5 &&
+      ctx.run.relics.some((r) => r.defId === "THE_BOOT")
+    ) {
+      d = 5;
+    }
     d = foldHookScoped(ctx, target, "powers", "onAttackedToChangeDamage", d, info);
     d = Math.max(0, Math.floor(foldHookScoped(ctx, target, "powers", "onLoseHp", d))); // Invincible cap
     if (d > 0) {
@@ -333,7 +345,14 @@ export function spawnMonster(
 }
 
 function playerDeath(ctx: EffectCtx): void {
-  // Fairy in a Bottle / Lizard Tail resurrections hook in here later (Phase 2+)
+  // Lizard Tail (GameContext.cpp:2146-2153): the first lethal hit leaves you at
+  // half max HP instead, once per run. Fairy in a Bottle still waits.
+  const tail = ctx.run.relics.find((r) => r.defId === "LIZARD_TAIL");
+  if (tail && tail.counter === 0) {
+    tail.counter = 1;
+    ctx.run.hp = Math.max(1, Math.floor(ctx.run.maxHp / 2));
+    return;
+  }
   ctx.rt.combatOver = "defeat";
   ctx.emit("defeat");
 }

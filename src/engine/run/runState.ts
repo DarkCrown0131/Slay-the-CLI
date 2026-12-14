@@ -109,6 +109,8 @@ export interface ShopCardSlot {
   price: number;
   sold: boolean;
   colorless: boolean;
+  /** previewed upgraded by an egg at a Courier restock (Shop.cpp:95-99) */
+  upgraded?: boolean;
 }
 
 export interface ShopRelicSlot {

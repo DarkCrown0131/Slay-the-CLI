@@ -52,6 +52,22 @@ export function hasRelic(run: RunState, id: RelicId): boolean {
   return run.relics.some((r) => r.defId === id);
 }
 
+const EGG_BY_CARD_TYPE: Partial<Record<string, RelicId>> = {
+  attack: "MOLTEN_EGG",
+  skill: "TOXIC_EGG",
+  power: "FROZEN_EGG",
+};
+
+/** Eggs upgrade by card type at the deck door (Deck::obtain,
+ *  src_game_Deck.cpp:122-190): Molten for attacks, Toxic for skills, Frozen for
+ *  powers. The same rule drives the display preview (previewObtainCard,
+ *  GameContext.cpp:1558-1582) on reward fills and Courier restocks. */
+export function eggUpgradesCard(ctx: EffectCtx, defId: CardId): boolean {
+  const type = ctx.bundle.cards.get(defId)?.type;
+  const egg = type ? EGG_BY_CARD_TYPE[type] : undefined;
+  return egg !== undefined && hasRelic(ctx.run, egg);
+}
+
 export function classColor(character: CharacterId): "red" | "green" | "blue" | "purple" {
   switch (character) {
     case "IRONCLAD":
@@ -159,6 +175,18 @@ export function obtainRelicFromPool(run: RunState, tier: RelicPoolTier): RelicId
   return tier === "boss" ? "RED_CIRCLET" : "CIRCLET";
 }
 
+const CAMPFIRE_RELICS: ReadonlySet<RelicId> = new Set(["GIRYA", "PEACE_PIPE", "SHOVEL"]);
+
+/** returnNonCampfireRelic (GameContext.cpp:1537-1543): keep consuming the tier
+ *  pool until something other than a campfire relic comes out. */
+function takeNonCampfireRelic(run: RunState, tier: RelicPoolTier): RelicId {
+  for (let guard = 0; guard < 200; guard++) {
+    const id = obtainRelicFromPool(run, tier);
+    if (!CAMPFIRE_RELICS.has(id)) return id;
+  }
+  return obtainRelicFromPool(run, tier);
+}
+
 // --- card rewards ----------------------------------------------------------------
 
 export type RewardRoomKind = "monster" | "elite" | "boss" | "event";
@@ -219,7 +247,10 @@ export function createCardReward(ctx: EffectCtx, room: RewardRoomKind): RolledCa
     do {
       id = pool[cardRng.random(pool.length - 1)]!;
     } while (out.some((c) => c.id === id) && ++guard < 1000);
-    const upgraded = rarity !== "rare" && chance > 0 && cardRng.randomBoolean(chance);
+    // The upgrade roll comes first and the egg preview rides on top of it, so
+    // the cardRng stream is unchanged (previewObtainCard, GameContext.cpp:1558).
+    const upgraded =
+      (rarity !== "rare" && chance > 0 && cardRng.randomBoolean(chance)) || eggUpgradesCard(ctx, id);
     out.push({ id, rarity, upgraded });
   }
   return out;
@@ -338,6 +369,11 @@ export function buildCombatRewards(ctx: EffectCtx, room: "monster" | "elite" | "
 
   if (room === "elite") {
     entries.push({ kind: "relic", id: obtainRelicFromPool(run, eliteRelicTier(ctx)), taken: false });
+    if (hasRelic(run, "BLACK_STAR")) {
+      // A second elite-tier roll, then returnNonCampfireRelic
+      // (GameContext.cpp:1944-1946, 1537-1543).
+      entries.push({ kind: "relic", id: takeNonCampfireRelic(run, eliteRelicTier(ctx)), taken: false });
+    }
     if (burningElite && !run.keys.emerald) entries.push({ kind: "emeraldKey", taken: false });
   }
 

@@ -35,7 +35,9 @@ export function calcCardDamage(ctx: EffectCtx, card: CardInstance | null, target
   d = applyStanceGive(ctx, d);
   d = foldHookScoped(ctx, monster(targetIdx), "powers", "atDamageReceive", d, "attack");
   d = foldHookScoped(ctx, PLAYER, "powers", "atDamageFinalGive", d, "attack");
-  d = foldHookScoped(ctx, PLAYER, "relics", "atDamageFinalGive", d, "attack"); // The Boot
+  // Relic final-give stage. The Boot itself lives in applyDamage (after block,
+  // Monster.cpp:339-341), not here, so this fold stays open for future relics.
+  d = foldHookScoped(ctx, PLAYER, "relics", "atDamageFinalGive", d, "attack");
   d = foldHookScoped(ctx, monster(targetIdx), "powers", "atDamageFinalReceive", d, "attack");
   return Math.max(0, Math.floor(d));
 }
