@@ -212,8 +212,9 @@ bun run web:serve   # 本地预览浏览器版 http://127.0.0.1:3030
 
 Slay the CLI 中文版是一个非官方、非商业的同人重实现，与 Mega Crit Games LLC
 没有任何关联，也未获其认可、赞助或授权。仓库不包含任何游戏代码，事件文本为
-意译；唯一收录的游戏美术是用于标识程序的官方应用图标 `assets/icon.ico`，
-其版权归 Mega Crit Games LLC 所有，其余字符肖像是由生成器输出的派生作品。
+意译；唯一收录的游戏美术是标识程序用的官方应用图标 `assets/icon.ico`（旋转
+180 度以区分原版），其版权归 Mega Crit Games LLC 所有，其余字符肖像是由
+生成器输出的派生作品。
 这里不能替代拥有原版游戏：**请购买 [Slay the Spire](https://store.steampowered.com/app/646570/Slay_the_Spire/)。**
 完整声明见 [docs/LEGAL.md](docs/LEGAL.md)。
 

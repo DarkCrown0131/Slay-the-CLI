@@ -213,7 +213,9 @@ jobs:
         run: |
           bun install --frozen-lockfile
           New-Item -ItemType Directory -Force dist | Out-Null
-          bun build --compile src/cli/main.ts --windows-icon=assets/icon.ico --outfile dist/slay-the-cli-windows-x64.exe
+          # tools/build.ts embeds assets/icon.ico and repairs the icon group
+          # resources Bun 1.3.14 writes wrong (tools/fix-windows-icon.ts).
+          bun tools/build.ts --outfile dist/slay-the-cli-windows-x64.exe
           Compress-Archive -Path dist/slay-the-cli-windows-x64.exe -DestinationPath dist/slay-the-cli-windows-x64.zip -Force
           Remove-Item dist/slay-the-cli-windows-x64.exe
           Get-ChildItem dist

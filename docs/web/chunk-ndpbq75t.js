@@ -29368,7 +29368,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.8.1",
+  version: "0.8.2",
   private: true,
   type: "module",
   scripts: {
@@ -64665,5 +64665,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=A394C29FCE69390464756E2164756E21
-//# sourceMappingURL=chunk-xnr5mzkb.js.map
+//# debugId=D791042D1F84E5B864756E2164756E21
+//# sourceMappingURL=chunk-ndpbq75t.js.map

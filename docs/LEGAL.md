@@ -13,13 +13,14 @@ sponsorship, or affiliation is made or implied.
 
 - **No game code.** Nothing decompiled, translated, or transcribed from the
   original binaries.
-- **One game icon, used only to identify the game.** `assets/icon.ico` is the
-  official Slay the Spire application icon published by Steam for app 646570
-  (`clienticon` `825fd1d1d886ee62f7265d5a88c63b82423623a7`), stored
-  unmodified and used as the Windows executable icon and the website favicon.
-  It remains the property of Mega Crit Games LLC and no license to it is
-  granted by this repository. Apart from that single icon, no art, audio,
-  fonts, sprites, or data files from the game are included or redistributed.
+- **One game icon, rotated to tell a fan project apart.** `assets/icon.ico` is
+  the official Slay the Spire application icon published by Steam for app 646570
+  (`clienticon` `825fd1d1d886ee62f7265d5a88c63b82423623a7`), rotated 180
+  degrees so it is not mistaken for the original application icon, and used as
+  the Windows executable icon and the website favicon. It remains the property
+  of Mega Crit Games LLC and no license to it is granted by this repository.
+  Apart from that single rotated icon, no art, audio, fonts, sprites, or data
+  files from the game are included or redistributed.
 - **No copied prose.** Event text is deliberately paraphrased. Card, relic, and
   power text is written as functional rules description; short strings such as
   "Deal 6 damage." coincide with the original because a rule stated precisely

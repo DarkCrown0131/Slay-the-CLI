@@ -104,15 +104,27 @@ $env:PORT=3040; bun run web:serve        # Windows PowerShell 换端口
   非管理员进程绑不上且报 `EADDRINUSE` 但没人监听。用
   `netsh interface ipv4 show excludedportrange protocol=tcp` 查，换一个保留段
   外的端口（如 3030、3000、4000、8080）。
-- 图标：Windows 可执行文件与网页 favicon 统一用官方 Slay the Spire 图标。
-  `assets/icon.ico` 原样取自 Steam 官方 CDN（appid 646570 的 `clienticon`：
+- 图标：Windows 可执行文件与网页 favicon 统一用旋转 180 度的官方 Slay the
+  Spire 图标，避免与官方作品混淆。原始文件取自 Steam 官方 CDN（appid 646570
+  的 `clienticon`：
   `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/646570/825fd1d1d886ee62f7265d5a88c63b82423623a7.ico`，
-  SHA-256 `0F18BCD6D19C2F8CDDDCC07D0D0B4D4194658B1A7811952FCBB2AAE0365AE30C`），
-  带透明通道，含 16/24/32/48/64/128/256 七个尺寸，不加任何底色、不再加工。
+  原始 SHA-256 `0F18BCD6D19C2F8CDDDCC07D0D0B4D4194658B1A7811952FCBB2AAE0365AE30C`）。
+  `assets/icon.ico` 是它逐尺寸整体旋转 180 度的版本：XOR 像素与 AND 掩码都
+  精确翻转，透明通道、DIB 头、目录项与顺序不变，仍是 16/24/32/48/64/128/256
+  七个尺寸；旋转后 SHA-256
+  `55E25E9A76F395115C2C39D54013DB2BAB57E4AC504ACCE38785D9E3AEA9B9B3`。
   `tools/build-web.ts` 把它原样拷成 `dist-web/favicon.ico`，发布时随
   `docs/web/` 上线。旧的程序化图标生成器 `tools/gen-icon.ts` 已删除，
-  `bun run icon` 脚本一并移除，不要再加回来覆盖官方图标。版权归
+  `bun run icon` 脚本一并移除，不要再加回来覆盖这份图标。版权归
   Mega Crit Games LLC，仅作标识使用，详见 `docs/LEGAL.md`。
+- Windows 图标资源修复：Bun 1.3.14 的 `--windows-icon` 会把 RT_ICON 写全，但
+  RT_GROUP_ICON 写错（默认组 IDI_MYICON 只列最小的 16x16，完整组里
+  128/256 的 bytesInRes 被截成 16 位），结果资源管理器与小图标提取只拿到
+  被拉伸的 16x16。`tools/fix-windows-icon.ts` 在编译后原地修正组内
+  bytesInRes 并把不完整的组重定向到完整组的数据；`tools/build.ts`（本地
+  `bun run build`）与 `.github/workflows/release.yml` 的 Windows 构建都走
+  它。升级 Bun 后若该问题已修复，工具对合法资源是幂等的；若日志报错则在
+  发版前拦下。
 
 ## 5. 测试与验证
 
