@@ -144,6 +144,7 @@ jobs:
             gzip -9 -n "dist/slay-the-cli-$target"
           done
           bun build --compile --target=bun-windows-x64 src/cli/main.ts \
+            --windows-icon=assets/icon.ico \
             --outfile dist/slay-the-cli-windows-x64.exe
           (cd dist && zip -q -9 slay-the-cli-windows-x64.zip slay-the-cli-windows-x64.exe)
           rm dist/slay-the-cli-windows-x64.exe
