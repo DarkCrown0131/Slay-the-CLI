@@ -6,26 +6,815 @@
 <circle cx="54" cy="15" r="5" fill="#6fce87"/>
 <text x="374" y="19" fill="#6f7a92" font-size="12" text-anchor="middle">slay - 80x24</text>
 <rect x="0.5" y="0.5" width="747" height="485" rx="10" fill="none" stroke="#2f2f42"/>
-<text y="55" xml:space="preserve"><tspan x="23" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#e88a8a">生命 80/80</tspan><tspan x="113" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | </tspan><tspan x="140" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0">金币 99</tspan><tspan x="203" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | 层1 幕1 | 药水 </tspan><tspan x="365" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#6fce87">火</tspan><tspan x="383" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#6fce87">不</tspan><tspan x="401" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#6fce87">格</tspan><tspan x="419" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | 牌组 10 | 遗物 1 | </tspan><tspan x="617" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#c25454">铁甲战士</tspan></text>
-<text y="73" xml:space="preserve"><tspan x="14" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">-- 战斗 - 第1回合 --------------------------------------------------------------</tspan></text>
-<text y="91" xml:space="preserve"><tspan x="23" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">遗物</tspan><tspan x="68" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0">燃烧之血</tspan><tspan x="149" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55"> 药水</tspan><tspan x="203" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6fce87">[火]</tspan><tspan x="248" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6fce87">[不]</tspan><tspan x="293" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#6fce87">[格]</tspan><tspan x="644" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">  [l] 日志</tspan></text>
-<text y="127" xml:space="preserve"><tspan x="14" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                  +----------------------------+ +----------------------------+ </tspan></text>
-<text y="145" xml:space="preserve"><tspan x="14" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                  | </tspan><tspan x="194" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ff9e6e" font-weight="bold">/! 6</tspan><tspan x="248" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">撕咬</tspan><tspan x="401" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[1]</tspan><tspan x="428" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="473" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#e06a7a" font-weight="bold">v 虚弱 2</tspan><tspan x="563" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">吐网</tspan><tspan x="680" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[2]</tspan><tspan x="707" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | </tspan></text>
-<text y="163" xml:space="preserve"><tspan x="14" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                  | </tspan><tspan x="194" textLength="234" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">红虱虫                    </tspan><tspan x="428" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="473" textLength="234" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">绿虱虫                    </tspan><tspan x="707" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | </tspan></text>
-<text y="181" xml:space="preserve"><tspan x="14" textLength="234" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                  | 13/13 </tspan><tspan x="248" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#e88a8a">[##########]</tspan><tspan x="356" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">         | | 13/13 </tspan><tspan x="527" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#e88a8a">[##########]</tspan><tspan x="635" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">         | </tspan></text>
-<text y="199" xml:space="preserve"><tspan x="14" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                  | </tspan><tspan x="194" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#6fce87">^ 蜷身 5</tspan><tspan x="266" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                   | | </tspan><tspan x="473" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#6fce87">^ 蜷身 7</tspan><tspan x="545" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                   | </tspan></text>
-<text y="217" xml:space="preserve"><tspan x="14" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">                  +----------------------------+ +----------------------------+ </tspan></text>
-<text y="253" xml:space="preserve"><tspan x="257" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">受击</tspan><tspan x="302" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#e06a7a" font-weight="bold">6</tspan><tspan x="347" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">格挡</tspan><tspan x="392" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#6f7a92" font-weight="bold">0</tspan><tspan x="437" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">净</tspan><tspan x="464" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#e06a7a" font-weight="bold">-6</tspan></text>
-<text y="271" xml:space="preserve"><tspan x="14" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> +==</tspan><tspan x="50" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0" font-weight="bold">( E 3/3 )</tspan><tspan x="131" textLength="603" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">=======================+                                           </tspan></text>
-<text y="289" xml:space="preserve"><tspan x="14" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | </tspan><tspan x="41" textLength="288" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">铁甲战士                        </tspan><tspan x="329" textLength="405" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> |                                           </tspan></text>
-<text y="307" xml:space="preserve"><tspan x="14" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | 生命 80/80 </tspan><tspan x="140" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#e88a8a">[##########]</tspan><tspan x="248" textLength="486" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">          |                                           </tspan></text>
-<text y="325" xml:space="preserve"><tspan x="14" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> +==================================+                                           </tspan></text>
-<text y="343" xml:space="preserve"><tspan x="14" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">-- 手牌 5 ----------------------------------------------------------------------</tspan></text>
-<text y="361" xml:space="preserve"><tspan x="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">+</tspan><tspan x="23" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0">(1)</tspan><tspan x="50" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">----------+ +</tspan><tspan x="167" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0">(1)</tspan><tspan x="194" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">----------+ +</tspan><tspan x="311" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0">(1)</tspan><tspan x="338" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">----------+ +</tspan><tspan x="455" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0">(1)</tspan><tspan x="482" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">----------+ +</tspan><tspan x="599" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ffe9a0">(1)</tspan><tspan x="626" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">----------+ </tspan></text>
-<text y="379" xml:space="preserve"><tspan x="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">| </tspan><tspan x="32" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#6fce87" font-weight="bold">防御       </tspan><tspan x="131" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="176" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#6fce87" font-weight="bold">防御       </tspan><tspan x="275" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="320" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c25454" font-weight="bold">打击     </tspan><tspan x="401" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> &gt; | | </tspan><tspan x="464" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c25454" font-weight="bold">打击     </tspan><tspan x="545" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> &gt; | | </tspan><tspan x="608" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c25454" font-weight="bold">打击     </tspan><tspan x="689" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> &gt; | </tspan></text>
-<text y="397" xml:space="preserve"><tspan x="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">| </tspan><tspan x="32" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">获得 5...</tspan><tspan x="113" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">   | | </tspan><tspan x="176" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">获得 5...</tspan><tspan x="257" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">   | | </tspan><tspan x="320" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">造成 6...</tspan><tspan x="401" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">   | | </tspan><tspan x="464" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">造成 6...</tspan><tspan x="545" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">   | | </tspan><tspan x="608" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">造成 6...</tspan><tspan x="689" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">   | </tspan></text>
-<text y="415" xml:space="preserve"><tspan x="14" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">| </tspan><tspan x="32" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">       5 格</tspan><tspan x="131" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="176" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">       5 格</tspan><tspan x="275" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="320" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">       6 伤</tspan><tspan x="419" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="464" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">       6 伤</tspan><tspan x="563" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | | </tspan><tspan x="608" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">       6 伤</tspan><tspan x="707" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> | </tspan></text>
-<text y="433" xml:space="preserve"><tspan x="14" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">+-----</tspan><tspan x="68" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[1]</tspan><tspan x="95" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">-----+ +-----</tspan><tspan x="212" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[2]</tspan><tspan x="239" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">-----+ +-----</tspan><tspan x="356" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[3]</tspan><tspan x="383" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">-----+ +-----</tspan><tspan x="500" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[4]</tspan><tspan x="527" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">-----+ +-----</tspan><tspan x="644" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[5]</tspan><tspan x="671" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0">-----+ </tspan></text>
-<text y="451" xml:space="preserve"><tspan x="14" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> 抽牌堆 5</tspan><tspan x="320" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[e] 结束回合</tspan><tspan x="563" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">弃牌堆 0  消耗堆 0 </tspan></text>
-<text y="469" xml:space="preserve"><tspan x="14" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">[1-0/Enter] 打出  [e] 结束回合  [i] 查看  [s] 状态  [l] 日志  [w/x/z] 牌堆  [d/r</tspan></text>
+<text x="23" y="55" fill="#e88a8a">生</text>
+<text x="41" y="55" fill="#e88a8a">命</text>
+<text x="68" y="55" fill="#e88a8a">8</text>
+<text x="77" y="55" fill="#e88a8a">0</text>
+<text x="86" y="55" fill="#e88a8a">/</text>
+<text x="95" y="55" fill="#e88a8a">8</text>
+<text x="104" y="55" fill="#e88a8a">0</text>
+<text x="122" y="55" fill="#c9d0e0">|</text>
+<text x="140" y="55" fill="#ffe9a0">金</text>
+<text x="158" y="55" fill="#ffe9a0">币</text>
+<text x="185" y="55" fill="#ffe9a0">9</text>
+<text x="194" y="55" fill="#ffe9a0">9</text>
+<text x="212" y="55" fill="#c9d0e0">|</text>
+<text x="230" y="55" fill="#c9d0e0">层</text>
+<text x="248" y="55" fill="#c9d0e0">1</text>
+<text x="266" y="55" fill="#c9d0e0">幕</text>
+<text x="284" y="55" fill="#c9d0e0">1</text>
+<text x="302" y="55" fill="#c9d0e0">|</text>
+<text x="320" y="55" fill="#c9d0e0">药</text>
+<text x="338" y="55" fill="#c9d0e0">水</text>
+<text x="365" y="55" fill="#6fce87">火</text>
+<text x="383" y="55" fill="#6fce87">不</text>
+<text x="401" y="55" fill="#6fce87">格</text>
+<text x="428" y="55" fill="#c9d0e0">|</text>
+<text x="446" y="55" fill="#c9d0e0">牌</text>
+<text x="464" y="55" fill="#c9d0e0">组</text>
+<text x="491" y="55" fill="#c9d0e0">1</text>
+<text x="500" y="55" fill="#c9d0e0">0</text>
+<text x="518" y="55" fill="#c9d0e0">|</text>
+<text x="536" y="55" fill="#c9d0e0">遗</text>
+<text x="554" y="55" fill="#c9d0e0">物</text>
+<text x="581" y="55" fill="#c9d0e0">1</text>
+<text x="599" y="55" fill="#c9d0e0">|</text>
+<text x="617" y="55" fill="#c25454">铁</text>
+<text x="635" y="55" fill="#c25454">甲</text>
+<text x="653" y="55" fill="#c25454">战</text>
+<text x="671" y="55" fill="#c25454">士</text>
+<text x="14" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="23" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="41" y="73" fill="#c9d0e0" opacity="0.55">战</text>
+<text x="59" y="73" fill="#c9d0e0" opacity="0.55">斗</text>
+<text x="86" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="104" y="73" fill="#c9d0e0" opacity="0.55">第</text>
+<text x="122" y="73" fill="#c9d0e0" opacity="0.55">1</text>
+<text x="131" y="73" fill="#c9d0e0" opacity="0.55">回</text>
+<text x="149" y="73" fill="#c9d0e0" opacity="0.55">合</text>
+<text x="176" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="185" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="194" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="203" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="212" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="221" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="230" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="239" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="248" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="257" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="266" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="275" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="284" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="293" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="302" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="311" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="320" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="329" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="338" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="347" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="356" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="365" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="374" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="383" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="392" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="401" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="410" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="419" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="428" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="437" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="446" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="455" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="464" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="473" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="482" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="491" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="500" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="509" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="518" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="527" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="536" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="545" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="554" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="563" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="572" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="581" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="590" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="599" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="608" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="617" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="626" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="635" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="644" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="653" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="662" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="671" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="680" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="689" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="698" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="707" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="716" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="725" y="73" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="23" y="91" fill="#c9d0e0" opacity="0.55">遗</text>
+<text x="41" y="91" fill="#c9d0e0" opacity="0.55">物</text>
+<text x="68" y="91" fill="#ffe9a0">燃</text>
+<text x="86" y="91" fill="#ffe9a0">烧</text>
+<text x="104" y="91" fill="#ffe9a0">之</text>
+<text x="122" y="91" fill="#ffe9a0">血</text>
+<text x="158" y="91" fill="#c9d0e0" opacity="0.55">药</text>
+<text x="176" y="91" fill="#c9d0e0" opacity="0.55">水</text>
+<text x="203" y="91" fill="#6fce87">[</text>
+<text x="212" y="91" fill="#6fce87">火</text>
+<text x="230" y="91" fill="#6fce87">]</text>
+<text x="248" y="91" fill="#6fce87">[</text>
+<text x="257" y="91" fill="#6fce87">不</text>
+<text x="275" y="91" fill="#6fce87">]</text>
+<text x="293" y="91" fill="#6fce87">[</text>
+<text x="302" y="91" fill="#6fce87">格</text>
+<text x="320" y="91" fill="#6fce87">]</text>
+<text x="662" y="91" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="671" y="91" fill="#c9d0e0" opacity="0.55">l</text>
+<text x="680" y="91" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="698" y="91" fill="#c9d0e0" opacity="0.55">日</text>
+<text x="716" y="91" fill="#c9d0e0" opacity="0.55">志</text>
+<text x="176" y="127" fill="#c9d0e0">+</text>
+<text x="185" y="127" fill="#c9d0e0">-</text>
+<text x="194" y="127" fill="#c9d0e0">-</text>
+<text x="203" y="127" fill="#c9d0e0">-</text>
+<text x="212" y="127" fill="#c9d0e0">-</text>
+<text x="221" y="127" fill="#c9d0e0">-</text>
+<text x="230" y="127" fill="#c9d0e0">-</text>
+<text x="239" y="127" fill="#c9d0e0">-</text>
+<text x="248" y="127" fill="#c9d0e0">-</text>
+<text x="257" y="127" fill="#c9d0e0">-</text>
+<text x="266" y="127" fill="#c9d0e0">-</text>
+<text x="275" y="127" fill="#c9d0e0">-</text>
+<text x="284" y="127" fill="#c9d0e0">-</text>
+<text x="293" y="127" fill="#c9d0e0">-</text>
+<text x="302" y="127" fill="#c9d0e0">-</text>
+<text x="311" y="127" fill="#c9d0e0">-</text>
+<text x="320" y="127" fill="#c9d0e0">-</text>
+<text x="329" y="127" fill="#c9d0e0">-</text>
+<text x="338" y="127" fill="#c9d0e0">-</text>
+<text x="347" y="127" fill="#c9d0e0">-</text>
+<text x="356" y="127" fill="#c9d0e0">-</text>
+<text x="365" y="127" fill="#c9d0e0">-</text>
+<text x="374" y="127" fill="#c9d0e0">-</text>
+<text x="383" y="127" fill="#c9d0e0">-</text>
+<text x="392" y="127" fill="#c9d0e0">-</text>
+<text x="401" y="127" fill="#c9d0e0">-</text>
+<text x="410" y="127" fill="#c9d0e0">-</text>
+<text x="419" y="127" fill="#c9d0e0">-</text>
+<text x="428" y="127" fill="#c9d0e0">-</text>
+<text x="437" y="127" fill="#c9d0e0">+</text>
+<text x="455" y="127" fill="#c9d0e0">+</text>
+<text x="464" y="127" fill="#c9d0e0">-</text>
+<text x="473" y="127" fill="#c9d0e0">-</text>
+<text x="482" y="127" fill="#c9d0e0">-</text>
+<text x="491" y="127" fill="#c9d0e0">-</text>
+<text x="500" y="127" fill="#c9d0e0">-</text>
+<text x="509" y="127" fill="#c9d0e0">-</text>
+<text x="518" y="127" fill="#c9d0e0">-</text>
+<text x="527" y="127" fill="#c9d0e0">-</text>
+<text x="536" y="127" fill="#c9d0e0">-</text>
+<text x="545" y="127" fill="#c9d0e0">-</text>
+<text x="554" y="127" fill="#c9d0e0">-</text>
+<text x="563" y="127" fill="#c9d0e0">-</text>
+<text x="572" y="127" fill="#c9d0e0">-</text>
+<text x="581" y="127" fill="#c9d0e0">-</text>
+<text x="590" y="127" fill="#c9d0e0">-</text>
+<text x="599" y="127" fill="#c9d0e0">-</text>
+<text x="608" y="127" fill="#c9d0e0">-</text>
+<text x="617" y="127" fill="#c9d0e0">-</text>
+<text x="626" y="127" fill="#c9d0e0">-</text>
+<text x="635" y="127" fill="#c9d0e0">-</text>
+<text x="644" y="127" fill="#c9d0e0">-</text>
+<text x="653" y="127" fill="#c9d0e0">-</text>
+<text x="662" y="127" fill="#c9d0e0">-</text>
+<text x="671" y="127" fill="#c9d0e0">-</text>
+<text x="680" y="127" fill="#c9d0e0">-</text>
+<text x="689" y="127" fill="#c9d0e0">-</text>
+<text x="698" y="127" fill="#c9d0e0">-</text>
+<text x="707" y="127" fill="#c9d0e0">-</text>
+<text x="716" y="127" fill="#c9d0e0">+</text>
+<text x="176" y="145" fill="#c9d0e0">|</text>
+<text x="194" y="145" fill="#ff9e6e" font-weight="bold">/</text>
+<text x="203" y="145" fill="#ff9e6e" font-weight="bold">!</text>
+<text x="221" y="145" fill="#ff9e6e" font-weight="bold">6</text>
+<text x="248" y="145" fill="#c9d0e0" opacity="0.55">撕</text>
+<text x="266" y="145" fill="#c9d0e0" opacity="0.55">咬</text>
+<text x="401" y="145" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="410" y="145" fill="#c9d0e0" font-weight="bold">1</text>
+<text x="419" y="145" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="437" y="145" fill="#c9d0e0">|</text>
+<text x="455" y="145" fill="#c9d0e0">|</text>
+<text x="473" y="145" fill="#e06a7a" font-weight="bold">v</text>
+<text x="491" y="145" fill="#e06a7a" font-weight="bold">虚</text>
+<text x="509" y="145" fill="#e06a7a" font-weight="bold">弱</text>
+<text x="536" y="145" fill="#e06a7a" font-weight="bold">2</text>
+<text x="563" y="145" fill="#c9d0e0" opacity="0.55">吐</text>
+<text x="581" y="145" fill="#c9d0e0" opacity="0.55">网</text>
+<text x="680" y="145" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="689" y="145" fill="#c9d0e0" font-weight="bold">2</text>
+<text x="698" y="145" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="716" y="145" fill="#c9d0e0">|</text>
+<text x="176" y="163" fill="#c9d0e0">|</text>
+<text x="194" y="163" fill="#c9d0e0" font-weight="bold">红</text>
+<text x="212" y="163" fill="#c9d0e0" font-weight="bold">虱</text>
+<text x="230" y="163" fill="#c9d0e0" font-weight="bold">虫</text>
+<text x="437" y="163" fill="#c9d0e0">|</text>
+<text x="455" y="163" fill="#c9d0e0">|</text>
+<text x="473" y="163" fill="#c9d0e0" font-weight="bold">绿</text>
+<text x="491" y="163" fill="#c9d0e0" font-weight="bold">虱</text>
+<text x="509" y="163" fill="#c9d0e0" font-weight="bold">虫</text>
+<text x="716" y="163" fill="#c9d0e0">|</text>
+<text x="176" y="181" fill="#c9d0e0">|</text>
+<text x="194" y="181" fill="#c9d0e0">1</text>
+<text x="203" y="181" fill="#c9d0e0">3</text>
+<text x="212" y="181" fill="#c9d0e0">/</text>
+<text x="221" y="181" fill="#c9d0e0">1</text>
+<text x="230" y="181" fill="#c9d0e0">3</text>
+<text x="248" y="181" fill="#e88a8a">[</text>
+<text x="257" y="181" fill="#e88a8a">#</text>
+<text x="266" y="181" fill="#e88a8a">#</text>
+<text x="275" y="181" fill="#e88a8a">#</text>
+<text x="284" y="181" fill="#e88a8a">#</text>
+<text x="293" y="181" fill="#e88a8a">#</text>
+<text x="302" y="181" fill="#e88a8a">#</text>
+<text x="311" y="181" fill="#e88a8a">#</text>
+<text x="320" y="181" fill="#e88a8a">#</text>
+<text x="329" y="181" fill="#e88a8a">#</text>
+<text x="338" y="181" fill="#e88a8a">#</text>
+<text x="347" y="181" fill="#e88a8a">]</text>
+<text x="437" y="181" fill="#c9d0e0">|</text>
+<text x="455" y="181" fill="#c9d0e0">|</text>
+<text x="473" y="181" fill="#c9d0e0">1</text>
+<text x="482" y="181" fill="#c9d0e0">3</text>
+<text x="491" y="181" fill="#c9d0e0">/</text>
+<text x="500" y="181" fill="#c9d0e0">1</text>
+<text x="509" y="181" fill="#c9d0e0">3</text>
+<text x="527" y="181" fill="#e88a8a">[</text>
+<text x="536" y="181" fill="#e88a8a">#</text>
+<text x="545" y="181" fill="#e88a8a">#</text>
+<text x="554" y="181" fill="#e88a8a">#</text>
+<text x="563" y="181" fill="#e88a8a">#</text>
+<text x="572" y="181" fill="#e88a8a">#</text>
+<text x="581" y="181" fill="#e88a8a">#</text>
+<text x="590" y="181" fill="#e88a8a">#</text>
+<text x="599" y="181" fill="#e88a8a">#</text>
+<text x="608" y="181" fill="#e88a8a">#</text>
+<text x="617" y="181" fill="#e88a8a">#</text>
+<text x="626" y="181" fill="#e88a8a">]</text>
+<text x="716" y="181" fill="#c9d0e0">|</text>
+<text x="176" y="199" fill="#c9d0e0">|</text>
+<text x="194" y="199" fill="#6fce87">^</text>
+<text x="212" y="199" fill="#6fce87">蜷</text>
+<text x="230" y="199" fill="#6fce87">身</text>
+<text x="257" y="199" fill="#6fce87">5</text>
+<text x="437" y="199" fill="#c9d0e0">|</text>
+<text x="455" y="199" fill="#c9d0e0">|</text>
+<text x="473" y="199" fill="#6fce87">^</text>
+<text x="491" y="199" fill="#6fce87">蜷</text>
+<text x="509" y="199" fill="#6fce87">身</text>
+<text x="536" y="199" fill="#6fce87">7</text>
+<text x="716" y="199" fill="#c9d0e0">|</text>
+<text x="176" y="217" fill="#c9d0e0">+</text>
+<text x="185" y="217" fill="#c9d0e0">-</text>
+<text x="194" y="217" fill="#c9d0e0">-</text>
+<text x="203" y="217" fill="#c9d0e0">-</text>
+<text x="212" y="217" fill="#c9d0e0">-</text>
+<text x="221" y="217" fill="#c9d0e0">-</text>
+<text x="230" y="217" fill="#c9d0e0">-</text>
+<text x="239" y="217" fill="#c9d0e0">-</text>
+<text x="248" y="217" fill="#c9d0e0">-</text>
+<text x="257" y="217" fill="#c9d0e0">-</text>
+<text x="266" y="217" fill="#c9d0e0">-</text>
+<text x="275" y="217" fill="#c9d0e0">-</text>
+<text x="284" y="217" fill="#c9d0e0">-</text>
+<text x="293" y="217" fill="#c9d0e0">-</text>
+<text x="302" y="217" fill="#c9d0e0">-</text>
+<text x="311" y="217" fill="#c9d0e0">-</text>
+<text x="320" y="217" fill="#c9d0e0">-</text>
+<text x="329" y="217" fill="#c9d0e0">-</text>
+<text x="338" y="217" fill="#c9d0e0">-</text>
+<text x="347" y="217" fill="#c9d0e0">-</text>
+<text x="356" y="217" fill="#c9d0e0">-</text>
+<text x="365" y="217" fill="#c9d0e0">-</text>
+<text x="374" y="217" fill="#c9d0e0">-</text>
+<text x="383" y="217" fill="#c9d0e0">-</text>
+<text x="392" y="217" fill="#c9d0e0">-</text>
+<text x="401" y="217" fill="#c9d0e0">-</text>
+<text x="410" y="217" fill="#c9d0e0">-</text>
+<text x="419" y="217" fill="#c9d0e0">-</text>
+<text x="428" y="217" fill="#c9d0e0">-</text>
+<text x="437" y="217" fill="#c9d0e0">+</text>
+<text x="455" y="217" fill="#c9d0e0">+</text>
+<text x="464" y="217" fill="#c9d0e0">-</text>
+<text x="473" y="217" fill="#c9d0e0">-</text>
+<text x="482" y="217" fill="#c9d0e0">-</text>
+<text x="491" y="217" fill="#c9d0e0">-</text>
+<text x="500" y="217" fill="#c9d0e0">-</text>
+<text x="509" y="217" fill="#c9d0e0">-</text>
+<text x="518" y="217" fill="#c9d0e0">-</text>
+<text x="527" y="217" fill="#c9d0e0">-</text>
+<text x="536" y="217" fill="#c9d0e0">-</text>
+<text x="545" y="217" fill="#c9d0e0">-</text>
+<text x="554" y="217" fill="#c9d0e0">-</text>
+<text x="563" y="217" fill="#c9d0e0">-</text>
+<text x="572" y="217" fill="#c9d0e0">-</text>
+<text x="581" y="217" fill="#c9d0e0">-</text>
+<text x="590" y="217" fill="#c9d0e0">-</text>
+<text x="599" y="217" fill="#c9d0e0">-</text>
+<text x="608" y="217" fill="#c9d0e0">-</text>
+<text x="617" y="217" fill="#c9d0e0">-</text>
+<text x="626" y="217" fill="#c9d0e0">-</text>
+<text x="635" y="217" fill="#c9d0e0">-</text>
+<text x="644" y="217" fill="#c9d0e0">-</text>
+<text x="653" y="217" fill="#c9d0e0">-</text>
+<text x="662" y="217" fill="#c9d0e0">-</text>
+<text x="671" y="217" fill="#c9d0e0">-</text>
+<text x="680" y="217" fill="#c9d0e0">-</text>
+<text x="689" y="217" fill="#c9d0e0">-</text>
+<text x="698" y="217" fill="#c9d0e0">-</text>
+<text x="707" y="217" fill="#c9d0e0">-</text>
+<text x="716" y="217" fill="#c9d0e0">+</text>
+<text x="257" y="253" fill="#c9d0e0" opacity="0.55">受</text>
+<text x="275" y="253" fill="#c9d0e0" opacity="0.55">击</text>
+<text x="302" y="253" fill="#e06a7a" font-weight="bold">6</text>
+<text x="347" y="253" fill="#c9d0e0" opacity="0.55">格</text>
+<text x="365" y="253" fill="#c9d0e0" opacity="0.55">挡</text>
+<text x="392" y="253" fill="#6f7a92" font-weight="bold">0</text>
+<text x="437" y="253" fill="#c9d0e0" opacity="0.55">净</text>
+<text x="464" y="253" fill="#e06a7a" font-weight="bold">-</text>
+<text x="473" y="253" fill="#e06a7a" font-weight="bold">6</text>
+<text x="23" y="271" fill="#c9d0e0">+</text>
+<text x="32" y="271" fill="#c9d0e0">=</text>
+<text x="41" y="271" fill="#c9d0e0">=</text>
+<text x="50" y="271" fill="#ffe9a0" font-weight="bold">(</text>
+<text x="68" y="271" fill="#ffe9a0" font-weight="bold">E</text>
+<text x="86" y="271" fill="#ffe9a0" font-weight="bold">3</text>
+<text x="95" y="271" fill="#ffe9a0" font-weight="bold">/</text>
+<text x="104" y="271" fill="#ffe9a0" font-weight="bold">3</text>
+<text x="122" y="271" fill="#ffe9a0" font-weight="bold">)</text>
+<text x="131" y="271" fill="#c9d0e0">=</text>
+<text x="140" y="271" fill="#c9d0e0">=</text>
+<text x="149" y="271" fill="#c9d0e0">=</text>
+<text x="158" y="271" fill="#c9d0e0">=</text>
+<text x="167" y="271" fill="#c9d0e0">=</text>
+<text x="176" y="271" fill="#c9d0e0">=</text>
+<text x="185" y="271" fill="#c9d0e0">=</text>
+<text x="194" y="271" fill="#c9d0e0">=</text>
+<text x="203" y="271" fill="#c9d0e0">=</text>
+<text x="212" y="271" fill="#c9d0e0">=</text>
+<text x="221" y="271" fill="#c9d0e0">=</text>
+<text x="230" y="271" fill="#c9d0e0">=</text>
+<text x="239" y="271" fill="#c9d0e0">=</text>
+<text x="248" y="271" fill="#c9d0e0">=</text>
+<text x="257" y="271" fill="#c9d0e0">=</text>
+<text x="266" y="271" fill="#c9d0e0">=</text>
+<text x="275" y="271" fill="#c9d0e0">=</text>
+<text x="284" y="271" fill="#c9d0e0">=</text>
+<text x="293" y="271" fill="#c9d0e0">=</text>
+<text x="302" y="271" fill="#c9d0e0">=</text>
+<text x="311" y="271" fill="#c9d0e0">=</text>
+<text x="320" y="271" fill="#c9d0e0">=</text>
+<text x="329" y="271" fill="#c9d0e0">=</text>
+<text x="338" y="271" fill="#c9d0e0">+</text>
+<text x="23" y="289" fill="#c9d0e0">|</text>
+<text x="41" y="289" fill="#c9d0e0" font-weight="bold">铁</text>
+<text x="59" y="289" fill="#c9d0e0" font-weight="bold">甲</text>
+<text x="77" y="289" fill="#c9d0e0" font-weight="bold">战</text>
+<text x="95" y="289" fill="#c9d0e0" font-weight="bold">士</text>
+<text x="338" y="289" fill="#c9d0e0">|</text>
+<text x="23" y="307" fill="#c9d0e0">|</text>
+<text x="41" y="307" fill="#c9d0e0">生</text>
+<text x="59" y="307" fill="#c9d0e0">命</text>
+<text x="86" y="307" fill="#c9d0e0">8</text>
+<text x="95" y="307" fill="#c9d0e0">0</text>
+<text x="104" y="307" fill="#c9d0e0">/</text>
+<text x="113" y="307" fill="#c9d0e0">8</text>
+<text x="122" y="307" fill="#c9d0e0">0</text>
+<text x="140" y="307" fill="#e88a8a">[</text>
+<text x="149" y="307" fill="#e88a8a">#</text>
+<text x="158" y="307" fill="#e88a8a">#</text>
+<text x="167" y="307" fill="#e88a8a">#</text>
+<text x="176" y="307" fill="#e88a8a">#</text>
+<text x="185" y="307" fill="#e88a8a">#</text>
+<text x="194" y="307" fill="#e88a8a">#</text>
+<text x="203" y="307" fill="#e88a8a">#</text>
+<text x="212" y="307" fill="#e88a8a">#</text>
+<text x="221" y="307" fill="#e88a8a">#</text>
+<text x="230" y="307" fill="#e88a8a">#</text>
+<text x="239" y="307" fill="#e88a8a">]</text>
+<text x="338" y="307" fill="#c9d0e0">|</text>
+<text x="23" y="325" fill="#c9d0e0">+</text>
+<text x="32" y="325" fill="#c9d0e0">=</text>
+<text x="41" y="325" fill="#c9d0e0">=</text>
+<text x="50" y="325" fill="#c9d0e0">=</text>
+<text x="59" y="325" fill="#c9d0e0">=</text>
+<text x="68" y="325" fill="#c9d0e0">=</text>
+<text x="77" y="325" fill="#c9d0e0">=</text>
+<text x="86" y="325" fill="#c9d0e0">=</text>
+<text x="95" y="325" fill="#c9d0e0">=</text>
+<text x="104" y="325" fill="#c9d0e0">=</text>
+<text x="113" y="325" fill="#c9d0e0">=</text>
+<text x="122" y="325" fill="#c9d0e0">=</text>
+<text x="131" y="325" fill="#c9d0e0">=</text>
+<text x="140" y="325" fill="#c9d0e0">=</text>
+<text x="149" y="325" fill="#c9d0e0">=</text>
+<text x="158" y="325" fill="#c9d0e0">=</text>
+<text x="167" y="325" fill="#c9d0e0">=</text>
+<text x="176" y="325" fill="#c9d0e0">=</text>
+<text x="185" y="325" fill="#c9d0e0">=</text>
+<text x="194" y="325" fill="#c9d0e0">=</text>
+<text x="203" y="325" fill="#c9d0e0">=</text>
+<text x="212" y="325" fill="#c9d0e0">=</text>
+<text x="221" y="325" fill="#c9d0e0">=</text>
+<text x="230" y="325" fill="#c9d0e0">=</text>
+<text x="239" y="325" fill="#c9d0e0">=</text>
+<text x="248" y="325" fill="#c9d0e0">=</text>
+<text x="257" y="325" fill="#c9d0e0">=</text>
+<text x="266" y="325" fill="#c9d0e0">=</text>
+<text x="275" y="325" fill="#c9d0e0">=</text>
+<text x="284" y="325" fill="#c9d0e0">=</text>
+<text x="293" y="325" fill="#c9d0e0">=</text>
+<text x="302" y="325" fill="#c9d0e0">=</text>
+<text x="311" y="325" fill="#c9d0e0">=</text>
+<text x="320" y="325" fill="#c9d0e0">=</text>
+<text x="329" y="325" fill="#c9d0e0">=</text>
+<text x="338" y="325" fill="#c9d0e0">+</text>
+<text x="14" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="23" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="41" y="343" fill="#c9d0e0" opacity="0.55">手</text>
+<text x="59" y="343" fill="#c9d0e0" opacity="0.55">牌</text>
+<text x="86" y="343" fill="#c9d0e0" opacity="0.55">5</text>
+<text x="104" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="113" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="122" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="131" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="140" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="149" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="158" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="167" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="176" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="185" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="194" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="203" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="212" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="221" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="230" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="239" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="248" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="257" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="266" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="275" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="284" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="293" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="302" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="311" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="320" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="329" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="338" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="347" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="356" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="365" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="374" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="383" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="392" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="401" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="410" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="419" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="428" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="437" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="446" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="455" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="464" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="473" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="482" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="491" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="500" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="509" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="518" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="527" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="536" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="545" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="554" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="563" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="572" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="581" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="590" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="599" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="608" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="617" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="626" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="635" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="644" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="653" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="662" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="671" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="680" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="689" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="698" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="707" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="716" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="725" y="343" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="14" y="361" fill="#c9d0e0">+</text>
+<text x="23" y="361" fill="#ffe9a0">(</text>
+<text x="32" y="361" fill="#ffe9a0">1</text>
+<text x="41" y="361" fill="#ffe9a0">)</text>
+<text x="50" y="361" fill="#c9d0e0">-</text>
+<text x="59" y="361" fill="#c9d0e0">-</text>
+<text x="68" y="361" fill="#c9d0e0">-</text>
+<text x="77" y="361" fill="#c9d0e0">-</text>
+<text x="86" y="361" fill="#c9d0e0">-</text>
+<text x="95" y="361" fill="#c9d0e0">-</text>
+<text x="104" y="361" fill="#c9d0e0">-</text>
+<text x="113" y="361" fill="#c9d0e0">-</text>
+<text x="122" y="361" fill="#c9d0e0">-</text>
+<text x="131" y="361" fill="#c9d0e0">-</text>
+<text x="140" y="361" fill="#c9d0e0">+</text>
+<text x="158" y="361" fill="#c9d0e0">+</text>
+<text x="167" y="361" fill="#ffe9a0">(</text>
+<text x="176" y="361" fill="#ffe9a0">1</text>
+<text x="185" y="361" fill="#ffe9a0">)</text>
+<text x="194" y="361" fill="#c9d0e0">-</text>
+<text x="203" y="361" fill="#c9d0e0">-</text>
+<text x="212" y="361" fill="#c9d0e0">-</text>
+<text x="221" y="361" fill="#c9d0e0">-</text>
+<text x="230" y="361" fill="#c9d0e0">-</text>
+<text x="239" y="361" fill="#c9d0e0">-</text>
+<text x="248" y="361" fill="#c9d0e0">-</text>
+<text x="257" y="361" fill="#c9d0e0">-</text>
+<text x="266" y="361" fill="#c9d0e0">-</text>
+<text x="275" y="361" fill="#c9d0e0">-</text>
+<text x="284" y="361" fill="#c9d0e0">+</text>
+<text x="302" y="361" fill="#c9d0e0">+</text>
+<text x="311" y="361" fill="#ffe9a0">(</text>
+<text x="320" y="361" fill="#ffe9a0">1</text>
+<text x="329" y="361" fill="#ffe9a0">)</text>
+<text x="338" y="361" fill="#c9d0e0">-</text>
+<text x="347" y="361" fill="#c9d0e0">-</text>
+<text x="356" y="361" fill="#c9d0e0">-</text>
+<text x="365" y="361" fill="#c9d0e0">-</text>
+<text x="374" y="361" fill="#c9d0e0">-</text>
+<text x="383" y="361" fill="#c9d0e0">-</text>
+<text x="392" y="361" fill="#c9d0e0">-</text>
+<text x="401" y="361" fill="#c9d0e0">-</text>
+<text x="410" y="361" fill="#c9d0e0">-</text>
+<text x="419" y="361" fill="#c9d0e0">-</text>
+<text x="428" y="361" fill="#c9d0e0">+</text>
+<text x="446" y="361" fill="#c9d0e0">+</text>
+<text x="455" y="361" fill="#ffe9a0">(</text>
+<text x="464" y="361" fill="#ffe9a0">1</text>
+<text x="473" y="361" fill="#ffe9a0">)</text>
+<text x="482" y="361" fill="#c9d0e0">-</text>
+<text x="491" y="361" fill="#c9d0e0">-</text>
+<text x="500" y="361" fill="#c9d0e0">-</text>
+<text x="509" y="361" fill="#c9d0e0">-</text>
+<text x="518" y="361" fill="#c9d0e0">-</text>
+<text x="527" y="361" fill="#c9d0e0">-</text>
+<text x="536" y="361" fill="#c9d0e0">-</text>
+<text x="545" y="361" fill="#c9d0e0">-</text>
+<text x="554" y="361" fill="#c9d0e0">-</text>
+<text x="563" y="361" fill="#c9d0e0">-</text>
+<text x="572" y="361" fill="#c9d0e0">+</text>
+<text x="590" y="361" fill="#c9d0e0">+</text>
+<text x="599" y="361" fill="#ffe9a0">(</text>
+<text x="608" y="361" fill="#ffe9a0">1</text>
+<text x="617" y="361" fill="#ffe9a0">)</text>
+<text x="626" y="361" fill="#c9d0e0">-</text>
+<text x="635" y="361" fill="#c9d0e0">-</text>
+<text x="644" y="361" fill="#c9d0e0">-</text>
+<text x="653" y="361" fill="#c9d0e0">-</text>
+<text x="662" y="361" fill="#c9d0e0">-</text>
+<text x="671" y="361" fill="#c9d0e0">-</text>
+<text x="680" y="361" fill="#c9d0e0">-</text>
+<text x="689" y="361" fill="#c9d0e0">-</text>
+<text x="698" y="361" fill="#c9d0e0">-</text>
+<text x="707" y="361" fill="#c9d0e0">-</text>
+<text x="716" y="361" fill="#c9d0e0">+</text>
+<text x="14" y="379" fill="#c9d0e0">|</text>
+<text x="32" y="379" fill="#6fce87" font-weight="bold">防</text>
+<text x="50" y="379" fill="#6fce87" font-weight="bold">御</text>
+<text x="140" y="379" fill="#c9d0e0">|</text>
+<text x="158" y="379" fill="#c9d0e0">|</text>
+<text x="176" y="379" fill="#6fce87" font-weight="bold">防</text>
+<text x="194" y="379" fill="#6fce87" font-weight="bold">御</text>
+<text x="284" y="379" fill="#c9d0e0">|</text>
+<text x="302" y="379" fill="#c9d0e0">|</text>
+<text x="320" y="379" fill="#c25454" font-weight="bold">打</text>
+<text x="338" y="379" fill="#c25454" font-weight="bold">击</text>
+<text x="410" y="379" fill="#c9d0e0">&gt;</text>
+<text x="428" y="379" fill="#c9d0e0">|</text>
+<text x="446" y="379" fill="#c9d0e0">|</text>
+<text x="464" y="379" fill="#c25454" font-weight="bold">打</text>
+<text x="482" y="379" fill="#c25454" font-weight="bold">击</text>
+<text x="554" y="379" fill="#c9d0e0">&gt;</text>
+<text x="572" y="379" fill="#c9d0e0">|</text>
+<text x="590" y="379" fill="#c9d0e0">|</text>
+<text x="608" y="379" fill="#c25454" font-weight="bold">打</text>
+<text x="626" y="379" fill="#c25454" font-weight="bold">击</text>
+<text x="698" y="379" fill="#c9d0e0">&gt;</text>
+<text x="716" y="379" fill="#c9d0e0">|</text>
+<text x="14" y="397" fill="#c9d0e0">|</text>
+<text x="32" y="397" fill="#c9d0e0" opacity="0.55">获</text>
+<text x="50" y="397" fill="#c9d0e0" opacity="0.55">得</text>
+<text x="77" y="397" fill="#c9d0e0" opacity="0.55">5</text>
+<text x="86" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="95" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="104" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="140" y="397" fill="#c9d0e0">|</text>
+<text x="158" y="397" fill="#c9d0e0">|</text>
+<text x="176" y="397" fill="#c9d0e0" opacity="0.55">获</text>
+<text x="194" y="397" fill="#c9d0e0" opacity="0.55">得</text>
+<text x="221" y="397" fill="#c9d0e0" opacity="0.55">5</text>
+<text x="230" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="239" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="248" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="284" y="397" fill="#c9d0e0">|</text>
+<text x="302" y="397" fill="#c9d0e0">|</text>
+<text x="320" y="397" fill="#c9d0e0" opacity="0.55">造</text>
+<text x="338" y="397" fill="#c9d0e0" opacity="0.55">成</text>
+<text x="365" y="397" fill="#c9d0e0" opacity="0.55">6</text>
+<text x="374" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="383" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="392" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="428" y="397" fill="#c9d0e0">|</text>
+<text x="446" y="397" fill="#c9d0e0">|</text>
+<text x="464" y="397" fill="#c9d0e0" opacity="0.55">造</text>
+<text x="482" y="397" fill="#c9d0e0" opacity="0.55">成</text>
+<text x="509" y="397" fill="#c9d0e0" opacity="0.55">6</text>
+<text x="518" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="527" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="536" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="572" y="397" fill="#c9d0e0">|</text>
+<text x="590" y="397" fill="#c9d0e0">|</text>
+<text x="608" y="397" fill="#c9d0e0" opacity="0.55">造</text>
+<text x="626" y="397" fill="#c9d0e0" opacity="0.55">成</text>
+<text x="653" y="397" fill="#c9d0e0" opacity="0.55">6</text>
+<text x="662" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="671" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="680" y="397" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="716" y="397" fill="#c9d0e0">|</text>
+<text x="14" y="415" fill="#c9d0e0">|</text>
+<text x="95" y="415" fill="#c9d0e0" opacity="0.55">5</text>
+<text x="113" y="415" fill="#c9d0e0" opacity="0.55">格</text>
+<text x="140" y="415" fill="#c9d0e0">|</text>
+<text x="158" y="415" fill="#c9d0e0">|</text>
+<text x="239" y="415" fill="#c9d0e0" opacity="0.55">5</text>
+<text x="257" y="415" fill="#c9d0e0" opacity="0.55">格</text>
+<text x="284" y="415" fill="#c9d0e0">|</text>
+<text x="302" y="415" fill="#c9d0e0">|</text>
+<text x="383" y="415" fill="#c9d0e0" opacity="0.55">6</text>
+<text x="401" y="415" fill="#c9d0e0" opacity="0.55">伤</text>
+<text x="428" y="415" fill="#c9d0e0">|</text>
+<text x="446" y="415" fill="#c9d0e0">|</text>
+<text x="527" y="415" fill="#c9d0e0" opacity="0.55">6</text>
+<text x="545" y="415" fill="#c9d0e0" opacity="0.55">伤</text>
+<text x="572" y="415" fill="#c9d0e0">|</text>
+<text x="590" y="415" fill="#c9d0e0">|</text>
+<text x="671" y="415" fill="#c9d0e0" opacity="0.55">6</text>
+<text x="689" y="415" fill="#c9d0e0" opacity="0.55">伤</text>
+<text x="716" y="415" fill="#c9d0e0">|</text>
+<text x="14" y="433" fill="#c9d0e0">+</text>
+<text x="23" y="433" fill="#c9d0e0">-</text>
+<text x="32" y="433" fill="#c9d0e0">-</text>
+<text x="41" y="433" fill="#c9d0e0">-</text>
+<text x="50" y="433" fill="#c9d0e0">-</text>
+<text x="59" y="433" fill="#c9d0e0">-</text>
+<text x="68" y="433" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="77" y="433" fill="#c9d0e0" font-weight="bold">1</text>
+<text x="86" y="433" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="95" y="433" fill="#c9d0e0">-</text>
+<text x="104" y="433" fill="#c9d0e0">-</text>
+<text x="113" y="433" fill="#c9d0e0">-</text>
+<text x="122" y="433" fill="#c9d0e0">-</text>
+<text x="131" y="433" fill="#c9d0e0">-</text>
+<text x="140" y="433" fill="#c9d0e0">+</text>
+<text x="158" y="433" fill="#c9d0e0">+</text>
+<text x="167" y="433" fill="#c9d0e0">-</text>
+<text x="176" y="433" fill="#c9d0e0">-</text>
+<text x="185" y="433" fill="#c9d0e0">-</text>
+<text x="194" y="433" fill="#c9d0e0">-</text>
+<text x="203" y="433" fill="#c9d0e0">-</text>
+<text x="212" y="433" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="221" y="433" fill="#c9d0e0" font-weight="bold">2</text>
+<text x="230" y="433" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="239" y="433" fill="#c9d0e0">-</text>
+<text x="248" y="433" fill="#c9d0e0">-</text>
+<text x="257" y="433" fill="#c9d0e0">-</text>
+<text x="266" y="433" fill="#c9d0e0">-</text>
+<text x="275" y="433" fill="#c9d0e0">-</text>
+<text x="284" y="433" fill="#c9d0e0">+</text>
+<text x="302" y="433" fill="#c9d0e0">+</text>
+<text x="311" y="433" fill="#c9d0e0">-</text>
+<text x="320" y="433" fill="#c9d0e0">-</text>
+<text x="329" y="433" fill="#c9d0e0">-</text>
+<text x="338" y="433" fill="#c9d0e0">-</text>
+<text x="347" y="433" fill="#c9d0e0">-</text>
+<text x="356" y="433" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="365" y="433" fill="#c9d0e0" font-weight="bold">3</text>
+<text x="374" y="433" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="383" y="433" fill="#c9d0e0">-</text>
+<text x="392" y="433" fill="#c9d0e0">-</text>
+<text x="401" y="433" fill="#c9d0e0">-</text>
+<text x="410" y="433" fill="#c9d0e0">-</text>
+<text x="419" y="433" fill="#c9d0e0">-</text>
+<text x="428" y="433" fill="#c9d0e0">+</text>
+<text x="446" y="433" fill="#c9d0e0">+</text>
+<text x="455" y="433" fill="#c9d0e0">-</text>
+<text x="464" y="433" fill="#c9d0e0">-</text>
+<text x="473" y="433" fill="#c9d0e0">-</text>
+<text x="482" y="433" fill="#c9d0e0">-</text>
+<text x="491" y="433" fill="#c9d0e0">-</text>
+<text x="500" y="433" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="509" y="433" fill="#c9d0e0" font-weight="bold">4</text>
+<text x="518" y="433" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="527" y="433" fill="#c9d0e0">-</text>
+<text x="536" y="433" fill="#c9d0e0">-</text>
+<text x="545" y="433" fill="#c9d0e0">-</text>
+<text x="554" y="433" fill="#c9d0e0">-</text>
+<text x="563" y="433" fill="#c9d0e0">-</text>
+<text x="572" y="433" fill="#c9d0e0">+</text>
+<text x="590" y="433" fill="#c9d0e0">+</text>
+<text x="599" y="433" fill="#c9d0e0">-</text>
+<text x="608" y="433" fill="#c9d0e0">-</text>
+<text x="617" y="433" fill="#c9d0e0">-</text>
+<text x="626" y="433" fill="#c9d0e0">-</text>
+<text x="635" y="433" fill="#c9d0e0">-</text>
+<text x="644" y="433" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="653" y="433" fill="#c9d0e0" font-weight="bold">5</text>
+<text x="662" y="433" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="671" y="433" fill="#c9d0e0">-</text>
+<text x="680" y="433" fill="#c9d0e0">-</text>
+<text x="689" y="433" fill="#c9d0e0">-</text>
+<text x="698" y="433" fill="#c9d0e0">-</text>
+<text x="707" y="433" fill="#c9d0e0">-</text>
+<text x="716" y="433" fill="#c9d0e0">+</text>
+<text x="23" y="451" fill="#c9d0e0">抽</text>
+<text x="41" y="451" fill="#c9d0e0">牌</text>
+<text x="59" y="451" fill="#c9d0e0">堆</text>
+<text x="86" y="451" fill="#c9d0e0">5</text>
+<text x="320" y="451" fill="#c9d0e0" font-weight="bold">[</text>
+<text x="329" y="451" fill="#c9d0e0" font-weight="bold">e</text>
+<text x="338" y="451" fill="#c9d0e0" font-weight="bold">]</text>
+<text x="356" y="451" fill="#c9d0e0" font-weight="bold">结</text>
+<text x="374" y="451" fill="#c9d0e0" font-weight="bold">束</text>
+<text x="392" y="451" fill="#c9d0e0" font-weight="bold">回</text>
+<text x="410" y="451" fill="#c9d0e0" font-weight="bold">合</text>
+<text x="563" y="451" fill="#c9d0e0" opacity="0.55">弃</text>
+<text x="581" y="451" fill="#c9d0e0" opacity="0.55">牌</text>
+<text x="599" y="451" fill="#c9d0e0" opacity="0.55">堆</text>
+<text x="626" y="451" fill="#c9d0e0" opacity="0.55">0</text>
+<text x="653" y="451" fill="#c9d0e0" opacity="0.55">消</text>
+<text x="671" y="451" fill="#c9d0e0" opacity="0.55">耗</text>
+<text x="689" y="451" fill="#c9d0e0" opacity="0.55">堆</text>
+<text x="716" y="451" fill="#c9d0e0" opacity="0.55">0</text>
+<text x="14" y="469" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="23" y="469" fill="#c9d0e0" opacity="0.55">1</text>
+<text x="32" y="469" fill="#c9d0e0" opacity="0.55">-</text>
+<text x="41" y="469" fill="#c9d0e0" opacity="0.55">0</text>
+<text x="50" y="469" fill="#c9d0e0" opacity="0.55">/</text>
+<text x="59" y="469" fill="#c9d0e0" opacity="0.55">E</text>
+<text x="68" y="469" fill="#c9d0e0" opacity="0.55">n</text>
+<text x="77" y="469" fill="#c9d0e0" opacity="0.55">t</text>
+<text x="86" y="469" fill="#c9d0e0" opacity="0.55">e</text>
+<text x="95" y="469" fill="#c9d0e0" opacity="0.55">r</text>
+<text x="104" y="469" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="122" y="469" fill="#c9d0e0" opacity="0.55">打</text>
+<text x="140" y="469" fill="#c9d0e0" opacity="0.55">出</text>
+<text x="176" y="469" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="185" y="469" fill="#c9d0e0" opacity="0.55">e</text>
+<text x="194" y="469" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="212" y="469" fill="#c9d0e0" opacity="0.55">结</text>
+<text x="230" y="469" fill="#c9d0e0" opacity="0.55">束</text>
+<text x="248" y="469" fill="#c9d0e0" opacity="0.55">回</text>
+<text x="266" y="469" fill="#c9d0e0" opacity="0.55">合</text>
+<text x="302" y="469" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="311" y="469" fill="#c9d0e0" opacity="0.55">i</text>
+<text x="320" y="469" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="338" y="469" fill="#c9d0e0" opacity="0.55">查</text>
+<text x="356" y="469" fill="#c9d0e0" opacity="0.55">看</text>
+<text x="392" y="469" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="401" y="469" fill="#c9d0e0" opacity="0.55">s</text>
+<text x="410" y="469" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="428" y="469" fill="#c9d0e0" opacity="0.55">状</text>
+<text x="446" y="469" fill="#c9d0e0" opacity="0.55">态</text>
+<text x="482" y="469" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="491" y="469" fill="#c9d0e0" opacity="0.55">l</text>
+<text x="500" y="469" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="518" y="469" fill="#c9d0e0" opacity="0.55">日</text>
+<text x="536" y="469" fill="#c9d0e0" opacity="0.55">志</text>
+<text x="572" y="469" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="581" y="469" fill="#c9d0e0" opacity="0.55">w</text>
+<text x="590" y="469" fill="#c9d0e0" opacity="0.55">/</text>
+<text x="599" y="469" fill="#c9d0e0" opacity="0.55">x</text>
+<text x="608" y="469" fill="#c9d0e0" opacity="0.55">/</text>
+<text x="617" y="469" fill="#c9d0e0" opacity="0.55">z</text>
+<text x="626" y="469" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="644" y="469" fill="#c9d0e0" opacity="0.55">牌</text>
+<text x="662" y="469" fill="#c9d0e0" opacity="0.55">堆</text>
+<text x="698" y="469" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="707" y="469" fill="#c9d0e0" opacity="0.55">d</text>
+<text x="716" y="469" fill="#c9d0e0" opacity="0.55">/</text>
+<text x="725" y="469" fill="#c9d0e0" opacity="0.55">r</text>
 </svg>

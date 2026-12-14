@@ -154,12 +154,15 @@ export function toSvg(lines: string[], shot: Shot): string {
   out.push(`<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="10" fill="none" stroke="${EDGE}"/>`);
 
   // Cells first (inverse runs paint a block), then all glyphs on top.
+  // Every glyph is its own <text> pinned to its terminal cell. Browsers do
+  // not agree on `textLength` inside <tspan> (GitHub's image viewers ignored
+  // it and let Han text push the borders out of place), so alignment here
+  // relies only on plain x/y positioning and never on font metrics.
   const cells: string[] = [];
   const glyphs: string[] = [];
 
   lines.forEach((line, row) => {
     const y = BAR_H + PAD_Y + row * LINE_H + FONT_SIZE - 2;
-    const spans: string[] = [];
     for (const run of toRuns(line)) {
       const x = PAD_X + run.col * CHAR_W;
       const width = strWidth(run.text) * CHAR_W;
@@ -170,18 +173,16 @@ export function toSvg(lines: string[], shot: Shot): string {
       } else if (run.text.trim() === "") {
         continue; // blank space needs no glyph
       }
-      const attrs = [
-        `x="${n2(x)}"`,
-        `textLength="${n2(width)}"`,
-        `lengthAdjust="spacingAndGlyphs"`,
-        `fill="${run.inverse ? BG : (run.fg ?? DEFAULT_FG)}"`,
-      ];
-      if (run.bold) attrs.push(`font-weight="bold"`);
-      if (run.dim) attrs.push(`opacity="0.55"`);
-      spans.push(`<tspan ${attrs.join(" ")}>${esc(run.text)}</tspan>`);
-    }
-    if (spans.length > 0) {
-      glyphs.push(`<text y="${n2(y)}" xml:space="preserve">${spans.join("")}</text>`);
+      let col = run.col;
+      for (const ch of run.text) {
+        if (ch.trim() !== "") {
+          const attrs = [`x="${n2(PAD_X + col * CHAR_W)}"`, `y="${n2(y)}"`, `fill="${run.inverse ? BG : (run.fg ?? DEFAULT_FG)}"`];
+          if (run.bold) attrs.push(`font-weight="bold"`);
+          if (run.dim) attrs.push(`opacity="0.55"`);
+          glyphs.push(`<text ${attrs.join(" ")}>${esc(ch)}</text>`);
+        }
+        col += strWidth(ch);
+      }
     }
   });
 
