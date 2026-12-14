@@ -928,7 +928,7 @@ export function handleRunCommand(state: GameState, ctx: EffectCtx, registry: Rng
       const contents = openChestContents(ctx, room.chest, cmd.cmd === "takeSapphireKey");
       if (contents.gold > 0) gainGold(ctx, contents.gold);
       if (contents.sapphireKeyTaken) run.keys.sapphire = true;
-      else if (contents.relicId) addRelic(ctx, contents.relicId);
+      else if (contents.relicId && !contents.relicEaten) addRelic(ctx, contents.relicId);
       for (const id of contents.extraRelics) addRelic(ctx, id);
       for (const id of contents.curses) addCardToDeck(ctx, id, false);
       fireHook(ctx, PLAYER, "onChestOpen", false);

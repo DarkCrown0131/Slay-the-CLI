@@ -205,6 +205,43 @@ export function fxCombatRunicDome(): Fixture {
   return { game: g, ui: f.ui };
 }
 
+/** A known draw pile: name-sorted by default, real order with Frozen Eye. */
+function drawPileFixture(): Fixture {
+  const f = fxCombat();
+  const g = structuredClone(f.game!);
+  const c = g.combat!;
+  const cards = [
+    { iid: 9001, defId: "BASH" },
+    { iid: 9002, defId: "STRIKE_RED" },
+    { iid: 9003, defId: "DEFEND_RED" },
+  ];
+  c.player.piles.draw = cards.map((d) => d.iid);
+  for (const d of cards) {
+    c.cards[d.iid] = {
+      iid: d.iid,
+      defId: d.defId,
+      upgrades: 0,
+      cost: 1,
+      costForTurn: 1,
+      freeToPlayOnce: false,
+      masterIdx: null,
+      misc: 0,
+      retainOnce: false,
+    };
+  }
+  return { game: g, ui: { ...f.ui, overlays: [{ kind: "pile", pile: "draw", page: 0 }] } };
+}
+
+export function fxDrawPile(): Fixture {
+  return drawPileFixture();
+}
+
+export function fxDrawPileFrozenEye(): Fixture {
+  const f = drawPileFixture();
+  f.game!.run.relics.push({ defId: "FROZEN_EYE", counter: 0 });
+  return f;
+}
+
 export function fxCombatTargeting(): Fixture {
   const f = fxCombat();
   const c = f.game!.combat!;
@@ -519,6 +556,8 @@ export const FIXTURES: Record<string, () => Fixture> = {
   "combat-runic-dome": fxCombatRunicDome,
   "shop-map-overlay": fxShopMapOverlay,
   "rest-all-options": fxRestAllOptions,
+  "draw-pile": fxDrawPile,
+  "draw-pile-frozen-eye": fxDrawPileFrozenEye,
   "combat-crowd-targeting": fxCombatCrowdTargeting,
   "combat-tooltip": fxCombatTooltip,
   "shop-tooltip": fxShopTooltip,

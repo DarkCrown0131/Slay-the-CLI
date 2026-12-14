@@ -44,6 +44,8 @@ export interface ChestContents {
   extraRelics: RelicId[]; // Matryoshka's second relic
   curses: CardId[]; // Cursed Key
   sapphireKeyTaken: boolean;
+  /** N'loth's Hungry Face ate the chest relic: it left the pool, it is not kept */
+  relicEaten: boolean;
 }
 
 /** Random obtainable curse, uniform over the CURSE-rarity pool with cardRng
@@ -63,9 +65,10 @@ function randomCurseCard(ctx: EffectCtx): CardId | null {
  *  - MATRYOSHKA: the next 2 non-Boss chests contain 2 Relics; the second one
  *    is common (0.75) else uncommon.
  *  - CURSED_KEY: every non-Boss chest adds one random Curse to the deck.
- *  NV-LIMIT NLOTHS_HUNGRY_FACE ("the next non-Boss chest you open is empty")
- *  stays unimplemented: the corpus does not pin whether it is one-shot, every
- *  chest, or whether the relic is consumed, and guessing would change a run. */
+ *  - NLOTHS_HUNGRY_FACE: the chest's relic is still rolled out of the pool but
+ *    is not kept; the relic's own counter is spent (GameContext.cpp:1905-1910,
+ *    where returnRandomRelic consumes the pool entry before the counter check).
+ *    Gold and the sapphire key are unaffected. */
 export function openChestContents(ctx: EffectCtx, chest: ChestState, takeSapphireKey: boolean): ChestContents {
   if (chest.opened) throw new Error("chest already opened");
   chest.opened = true;
@@ -87,9 +90,12 @@ export function openChestContents(ctx: EffectCtx, chest: ChestState, takeSapphir
   }
   // the relic identity is determined (shown) either way; taking the key forfeits it
   const relicId = obtainRelicFromPool(ctx.run, chest.relicTier);
+  const hungryFace = ctx.run.relics.find((r) => r.defId === "NLOTHS_HUNGRY_FACE" && r.counter > 0);
+  const relicEaten = hungryFace !== undefined;
+  if (hungryFace) hungryFace.counter -= 1;
   if (takeSapphireKey) {
     if (!chest.sapphireKeyAvailable) throw new Error("sapphire key not available");
-    return { gold, relicId: null, extraRelics, curses, sapphireKeyTaken: true };
+    return { gold, relicId: null, extraRelics, curses, sapphireKeyTaken: true, relicEaten };
   }
-  return { gold, relicId, extraRelics, curses, sapphireKeyTaken: false };
+  return { gold, relicId, extraRelics, curses, sapphireKeyTaken: false, relicEaten };
 }

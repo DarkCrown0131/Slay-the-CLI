@@ -1445,14 +1445,18 @@ function buildChoiceOverlay(g: GameState, pending: PendingChoice, ui: UiState, f
   };
 }
 
-function pileTitle(pile: PileName, count: number): string {
-  const note = pile === "draw" ? "（顺序隐藏 - 已排序）" : "";
+function pileTitle(g: GameState, pile: PileName, count: number): string {
+  // Frozen Eye exposes the draw pile's real order; without it the order is
+  // hidden information and the list below is sorted by name.
+  const note =
+    pile === "draw" ? (g.run.relics.some((r) => r.defId === "FROZEN_EYE") ? "（真实顺序）" : "（顺序隐藏 - 已排序）") : "";
   return `${pileName(pile)} - ${count} 张牌${note}`;
 }
 
-/** Cards of a combat pile in DISPLAY order (draw pile sorted by name: its
- *  real order is hidden information). Shared by the overlay list builder and
- *  the focus tooltip so the two can never disagree on ordering. */
+/** Cards of a combat pile in the pile's own order. The overlay sorts the draw
+ *  pile by name (its real order is hidden information) unless Frozen Eye is
+ *  held. Shared by the overlay list builder and the focus tooltip so the two
+ *  can never disagree on ordering. */
 function pileEntries(g: GameState, pile: PileName): { iid: number; card: CardInstance }[] {
   const c = g.combat;
   if (!c) return [];
@@ -1794,6 +1798,7 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
     case "pile": {
       const c = g.combat;
       const iids = c ? c.player.piles[top.pile] : [];
+      const frozenEye = g.run.relics.some((r) => r.defId === "FROZEN_EYE");
       let rows = iids.map((iid) => {
         const card = c?.cards[iid];
         const def = card ? bundle.cards.get(card.defId) : undefined;
@@ -1803,11 +1808,12 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
           type: def?.type ?? "?",
         };
       });
-      // draw-pile order is hidden information - present it sorted
-      if (top.pile === "draw") rows = rows.sort((a, b) => a.name.localeCompare(b.name));
+      // draw-pile order is hidden information - present it sorted, unless
+      // Frozen Eye shows it for real
+      if (top.pile === "draw" && !frozenEye) rows = rows.sort((a, b) => a.name.localeCompare(b.name));
       const items: RawItem[] = rows.map((r) => ({ label: `${r.name} (${r.cost}) [${r.type}]`, action: null }));
       if (items.length === 0) items.push({ label: "(empty)", enabled: false, action: null });
-      return { kind: "list", id: "pile", title: pileTitle(top.pile, iids.length), list: makeList(items, top.page, focusI) };
+      return { kind: "list", id: "pile", title: pileTitle(g, top.pile, iids.length), list: makeList(items, top.page, focusI) };
     }
     case "potions": {
       const items: RawItem[] = g.run.potions.map((id, slot) => {

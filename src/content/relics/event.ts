@@ -180,11 +180,17 @@ export const eventRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "The next non-Boss chest you open is empty." RUN-LAYER: treasure generation empties it.
+    // "The next non-Boss chest you open is empty." RUN-LAYER: treasure
+    // generation rolls the relic out of the pool and drops it; counter set on
+    // pickup (Face Trader) and spent by the first chest.
     id: "NLOTHS_HUNGRY_FACE",
     name: "N'loth's Hungry Face",
     tier: "event",
     pool: "shared",
+    onEquip: (ctx) => {
+      const r = ctx.run.relics.find((x) => x.defId === "NLOTHS_HUNGRY_FACE");
+      if (r) r.counter = 1;
+    },
     hooks: {},
   },
   {

@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { createRun } from "../../src/engine/game";
+import { advance, createRun } from "../../src/engine/game";
 import { makeRunTestBundle } from "./runTestBundle";
 import { makeTestCtx } from "./runCtx";
 import {
@@ -298,6 +298,32 @@ describe("chests", () => {
     expect(b.extraRelics.length).toBe(1);
     expect(c.extraRelics.length).toBe(0);
     expect(s.run.relics.find((r) => r.defId === "MATRYOSHKA")!.counter).toBe(0);
+  });
+
+  test("N'loth's Hungry Face: the first chest's relic leaves the pool uneaten, the second is normal", () => {
+    const real = buildBaseContentBundle();
+    const s = createRun({ seed: "HUNGRY", bundle: real, character: "IRONCLAD" });
+    s.run.room = {
+      kind: "rewards",
+      source: "treasure",
+      entries: [{ kind: "relic", id: "NLOTHS_HUNGRY_FACE", taken: false }],
+    };
+    const picked = advance(s, { cmd: "takeReward", i: 0 }, real);
+    const face = picked.run.relics.find((r) => r.defId === "NLOTHS_HUNGRY_FACE")!;
+    expect(face.counter).toBe(1);
+    const { ctx: ctx2 } = makeTestCtx(picked, real);
+    const poolSizeBefore =
+      picked.run.pools.commonRelics.length + picked.run.pools.uncommonRelics.length + picked.run.pools.rareRelics.length;
+    const a = openChestContents(ctx2, setupTreasureRoom(ctx2), false);
+    expect(a.relicEaten).toBe(true);
+    expect(face.counter).toBe(0);
+    // the relic was still rolled out of the pool, it just is not kept
+    const poolSizeAfter =
+      picked.run.pools.commonRelics.length + picked.run.pools.uncommonRelics.length + picked.run.pools.rareRelics.length;
+    expect(poolSizeAfter).toBe(poolSizeBefore - 1);
+    const b = openChestContents(ctx2, setupTreasureRoom(ctx2), false);
+    expect(b.relicEaten).toBe(false);
+    expect(face.counter).toBe(0);
   });
 
   test("Prismatic Shard draws card rewards from any color", () => {
