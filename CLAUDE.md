@@ -1,32 +1,33 @@
 ---
-description: Use Bun instead of Node.js, npm, pnpm, or vite.
+description: 默认使用 Bun，而不是 Node.js、npm、pnpm 或 vite。
 globs: "*.ts, *.tsx, *.html, *.css, *.js, *.jsx, package.json"
 alwaysApply: false
 ---
+简体中文 | [English](CLAUDE.en.md)
 
-Default to using Bun instead of Node.js.
+默认使用 Bun，而不是 Node.js。
 
-- Use `bun <file>` instead of `node <file>` or `ts-node <file>`
-- Use `bun test` instead of `jest` or `vitest`
-- Use `bun build <file.html|file.ts|file.css>` instead of `webpack` or `esbuild`
-- Use `bun install` instead of `npm install` or `yarn install` or `pnpm install`
-- Use `bun run <script>` instead of `npm run <script>` or `yarn run <script>` or `pnpm run <script>`
-- Use `bunx <package> <command>` instead of `npx <package> <command>`
-- Bun automatically loads .env, so don't use dotenv.
+- 使用 `bun <file>`，而不是 `node <file>` 或 `ts-node <file>`
+- 使用 `bun test`，而不是 `jest` 或 `vitest`
+- 使用 `bun build <file.html|file.ts|file.css>`，而不是 `webpack` 或 `esbuild`
+- 使用 `bun install`，而不是 `npm install`、`yarn install` 或 `pnpm install`
+- 使用 `bun run <script>`，而不是 `npm run <script>`、`yarn run <script>` 或 `pnpm run <script>`
+- 使用 `bunx <package> <command>`，而不是 `npx <package> <command>`
+- Bun 会自动加载 .env，因此不要使用 dotenv。
 
-## APIs
+## API
 
-- `Bun.serve()` supports WebSockets, HTTPS, and routes. Don't use `express`.
-- `bun:sqlite` for SQLite. Don't use `better-sqlite3`.
-- `Bun.redis` for Redis. Don't use `ioredis`.
-- `Bun.sql` for Postgres. Don't use `pg` or `postgres.js`.
-- `WebSocket` is built-in. Don't use `ws`.
-- Prefer `Bun.file` over `node:fs`'s readFile/writeFile
-- Bun.$`ls` instead of execa.
+- `Bun.serve()` 支持 WebSockets、HTTPS 和路由。不要使用 `express`。
+- 使用 `bun:sqlite` 操作 SQLite。不要使用 `better-sqlite3`。
+- 使用 `Bun.redis` 操作 Redis。不要使用 `ioredis`。
+- 使用 `Bun.sql` 操作 Postgres。不要使用 `pg` 或 `postgres.js`。
+- `WebSocket` 是内置的。不要使用 `ws`。
+- 优先使用 `Bun.file`，而不是 `node:fs` 的 readFile/writeFile
+- 使用 Bun.$`ls` 代替 execa。
 
-## Testing
+## 测试
 
-Use `bun test` to run tests.
+使用 `bun test` 运行测试。
 
 ```ts#index.test.ts
 import { test, expect } from "bun:test";
@@ -36,11 +37,11 @@ test("hello world", () => {
 });
 ```
 
-## Frontend
+## 前端
 
-Use HTML imports with `Bun.serve()`. Don't use `vite`. HTML imports fully support React, CSS, Tailwind.
+配合 `Bun.serve()` 使用 HTML 导入。不要使用 `vite`。HTML 导入完全支持 React、CSS、Tailwind。
 
-Server:
+服务器：
 
 ```ts#index.ts
 import index from "./index.html"
@@ -73,7 +74,7 @@ Bun.serve({
 })
 ```
 
-HTML files can import .tsx, .jsx or .js files directly and Bun's bundler will transpile & bundle automatically. `<link>` tags can point to stylesheets and Bun's CSS bundler will bundle.
+HTML 文件可以直接导入 .tsx、.jsx 或 .js 文件，Bun 的打包器会自动转译并打包。`<link>` 标签可以指向样式表，Bun 的 CSS 打包器会进行打包。
 
 ```html#index.html
 <html>
@@ -84,7 +85,7 @@ HTML files can import .tsx, .jsx or .js files directly and Bun's bundler will tr
 </html>
 ```
 
-With the following `frontend.tsx`:
+`frontend.tsx` 的内容如下：
 
 ```tsx#frontend.tsx
 import React from "react";
@@ -102,34 +103,34 @@ export default function Frontend() {
 root.render(<Frontend />);
 ```
 
-Then, run index.ts
+然后运行 index.ts
 
 ```sh
 bun --hot ./index.ts
 ```
 
-For more information, read the Bun API docs in `node_modules/bun-types/docs/**.mdx`.
+更多信息请阅读 `node_modules/bun-types/docs/**.mdx` 中的 Bun API 文档。
 
-## This project (Slay the CLI)
+## 本项目（Slay the CLI）
 
-Mechanically exact Slay the Spire clone, adapted to the terminal: `bun src/cli/main.ts`.
-- AGENTS.md at the repo root is the full rulebook for agents: ground truth, the standing decisions, and when to bump the version. Read it before changing anything.
-- `package.json` `version` is the only version. `src/cli/version.ts` is its single reader; the title screen and README banner print it, so a bump regenerates fixtures and shots. Bump rules in AGENTS.md.
-- `src/engine`: pure deterministic core. No DOM/Bun APIs/randomness outside the seeded RNG (enforced by tests/architecture).
-- `src/content`: the forkable content bundle; corpus-audited against `data/corpus/*.json` (ground truth; imported by tests/tools ONLY).
-- `src/cli`: TUI. `render/ input/ state/ text/` are pure (no process/Bun./node:, enforced); only `term/ io/ app.ts main.ts` touch the OS. Frames are snapshot-tested; keep output ASCII-only.
-- Exactness rule: game numbers/behavior come from the corpus, never from memory. Deviations get a flagging comment (`ENGINE-GAP`, `VERIFY-JAR`, etc.).
-- Copy rule: no em dashes or other typographic punctuation in copy or comments; UI copy stays in the game's own terse voice.
-- Portraits (`src/cli/render/{heroPortraits,monsterPortraits}.ts`) are GENERATED: edit `tools/gen-hero-portraits.ts` / `tools/gen-monster-portraits.ts` and rerun them against a local image directory, never the generated files. Source images are deliberately not committed.
-- Screenshots (`docs/shots/*.svg`) are GENERATED from the real snapshot fixtures: edit `tools/gen-readme-shots.ts` and rerun it (`bun run shots`), never the SVGs. They are real `renderFrame` output in truecolor, so they cannot drift from the UI.
-- Docs: README stays short and links out. Detail lives in `docs/INSTALL.md` (install, package managers, updating, flags, troubleshooting), `docs/CONTROLS.md` (keys, layout, saves), `docs/CONTRIBUTING.md` (setup, scripts, the PR rules), `docs/LEGAL.md`. Put new prose in the right doc rather than growing the README.
-- Update checks (`src/cli/io/update.ts`): startup reads ONLY local git refs (no network, ~15ms); the `git fetch` that refreshes them is detached/unref'd, so the notice is one launch stale by design. Never make the startup path await the network or print while the TUI owns the screen. Off via `--no-update-check` / `SLAY_NO_UPDATE_CHECK=1`; silent when repo-less.
-- Full suite: `bun test`. Corpus audit: `bun tools/corpus/check-all.ts`.
+在机制上精确还原《Slay the Spire》的克隆版，适配终端：`bun src/cli/main.ts`。
+- 仓库根目录下的 AGENTS.md 是面向智能体的完整规则手册：事实基准、既定决策，以及何时提升版本号。修改任何内容之前请先阅读它。
+- `package.json` 的 `version` 是唯一的版本号。`src/cli/version.ts` 是它唯一的读取方；标题界面和 README 横幅会打印它，因此每次提升版本号都要重新生成快照夹具和截图。提升规则见 AGENTS.md。
+- `src/engine`：纯确定性核心。不使用 DOM、Bun API，且除带种子的 RNG 外不使用随机性（由 tests/architecture 强制执行）。
+- `src/content`：可分叉的内容包；对照 `data/corpus/*.json` 进行语料审计（事实基准；仅由 tests/tools 导入）。
+- `src/cli`：TUI。`render/ input/ state/ text/` 都是纯模块（不使用 process、Bun.、node:，由检查强制执行）；只有 `term/ io/ app.ts main.ts` 会接触操作系统。帧采用快照测试；输出必须只含 ASCII 字符。
+- 精确性规则：游戏数值与行为来自语料，绝不凭记忆。偏差处要用标记注释标出（`ENGINE-GAP`、`VERIFY-JAR` 等）。
+- 文案规则：文案或注释中不得使用长破折号或其他排版标点；UI 文案保持游戏自身简洁凝练的语气。
+- 字符肖像（`src/cli/render/{heroPortraits,monsterPortraits}.ts`）属于生成物：请编辑 `tools/gen-hero-portraits.ts` / `tools/gen-monster-portraits.ts`，并针对本地图片目录重新运行它们，绝不要直接编辑生成文件。源图片有意不提交。
+- 截图（`docs/shots/*.svg`）由真实的快照夹具生成，属于生成物：请编辑 `tools/gen-readme-shots.ts` 并重新运行它（`bun run shots`），绝不要直接编辑这些 SVG 文件。它们是 `renderFrame` 在真彩色下的真实输出，因此不会与 UI 产生偏差。
+- 文档：README 保持简短，并通过链接指向其他文档。详细内容位于 `docs/INSTALL.md`（安装、包管理器、更新、命令行开关、故障排查）、`docs/CONTROLS.md`（按键、布局、存档）、`docs/CONTRIBUTING.md`（环境配置、脚本、PR 规则）、`docs/LEGAL.md`。请将新增的说明文字放入对应的文档，而不是不断扩充 README。
+- 更新检查（`src/cli/io/update.ts`）：启动时仅读取本地 git 引用（不访问网络，约 15ms）；用于刷新这些引用的 `git fetch` 以分离、未引用（detached/unref'd）的方式运行，因此按设计，提示信息会滞后一次启动。绝不要让启动路径等待网络，也不要在 TUI 占用屏幕时打印任何内容。可通过 `--no-update-check` / `SLAY_NO_UPDATE_CHECK=1` 关闭；不在仓库中时保持静默。
+- 完整测试套件：`bun test`。语料审计：`bun tools/corpus/check-all.ts`。
 
-## TUI snapshots
+## TUI 快照
 
-The files under `tests/cli/fixtures/*.txt` ARE the expected UI. Never edit
-them by hand: change the renderer, run `bun tests/cli/gen-fixtures.ts`, and
-review the diff like a screenshot before committing. Frames are pure ASCII
-(<0x80), exactly rows x cols at every size; layout math lives in
-`src/cli/render/layout.ts` and must stay total (clamped) at all sizes.
+`tests/cli/fixtures/*.txt` 下的文件就是预期的 UI。绝不要手动编辑
+它们：应修改渲染器，运行 `bun tests/cli/gen-fixtures.ts`，并在提交前
+像审阅截图一样审阅差异。帧是纯 ASCII（<0x80），在每种尺寸下都恰好为
+rows x cols；布局计算位于 `src/cli/render/layout.ts`，并且必须在所有
+尺寸下保持全定义（经钳制）。

@@ -1,3 +1,5 @@
+简体中文 | [English](HANDOVER.en.md)
+
 # Slay the CLI 中文版 交接文档
 
 这份文档给接手的人（或智能体）用：项目是什么、怎么跑、汉化怎么改、

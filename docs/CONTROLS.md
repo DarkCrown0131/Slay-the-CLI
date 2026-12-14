@@ -1,184 +1,186 @@
-# Playing
+简体中文 | [English](CONTROLS.en.md)
 
-Keys, the fluid layout, and where your run is kept.
+# 游玩
 
-## Keys
+按键、流式布局，以及你的对局保存在哪里。
 
-Number keys select, letters act.
+## 按键
 
-| key | does |
+数字键用于选择，字母键用于执行操作。
+
+| 按键 | 作用 |
 | --- | --- |
-| `1`-`0` | pick the numbered thing: a card, a reward, a shop item, a path |
-| `Enter` | activate whatever the cursor is on |
-| `Esc` | clear the cursor, or close the top overlay |
-| `Tab` / `Shift-Tab` | move the hover cursor forward and back |
-| arrows | move the hover cursor; on the map, scroll and change path |
-| `e` | end turn |
-| `i` | inspect what the cursor is on, in full |
-| `j` / `k` | while inspecting, step to the next and previous thing; arrows work too |
-| `l` | combat log |
-| `m` | the act map, read-only, from anywhere in a run |
-| `d` / `r` / `p` | deck, relics, potions |
-| `w` / `x` / `z` | draw, discard and exhaust piles |
-| `n` / `p` | next and previous page, on any list that has more than one |
-| `n` / `c` | new run, continue (on the menu) |
-| `a` / `A` | ascension up and down (on the menu); `+` and `-` also work |
-| `s` | edit the seed (on the menu); status effects (in combat) |
-| `S` | settings, from the menu or from anywhere in a run |
-| `q` | quit: instant on the menu, `[y]`/`[n]` confirmation mid-run |
-| `Ctrl+C` | quit immediately from anywhere, still safely |
+| `1`-`0` | 选择对应编号的对象：卡牌、奖励、商品、路径 |
+| `Enter` | 激活光标当前所指的对象 |
+| `Esc` | 清除光标，或关闭最上层的浮层 |
+| `Tab` / `Shift-Tab` | 向前或向后移动悬停光标 |
+| 方向键 | 移动悬停光标；在地图上滚动并切换路径 |
+| `e` | 结束回合 |
+| `i` | 完整查看光标当前所指的内容 |
+| `j` / `k` | 查看时，切换到下一项或上一项；方向键同样有效 |
+| `l` | 战斗日志 |
+| `m` | 当前幕的地图，只读，在一局游戏中的任何位置均可打开 |
+| `d` / `r` / `p` | 牌组、遗物、药水 |
+| `w` / `x` / `z` | 抽牌堆、弃牌堆和消耗堆 |
+| `n` / `p` | 下一页和上一页，适用于任何多页列表 |
+| `n` / `c` | 新开一局、继续（在主菜单） |
+| `a` / `A` | 调高或调低进阶等级（在主菜单）；`+` 和 `-` 同样有效 |
+| `s` | 编辑种子（在主菜单）；状态效果（在战斗中） |
+| `S` | 设置，可从主菜单或一局游戏中的任何位置打开 |
+| `q` | 退出：在主菜单立即退出，对局中会显示 `[y]`/`[n]` 确认 |
+| `Ctrl+C` | 从任何位置立即退出，同样会安全存档 |
 
-Every screen prints its own key hints along the bottom row, so this table is a
-reference rather than something to memorize.
+每个界面的底部都会显示自己的按键提示，因此这张表
+供查阅，无需死记硬背。
 
-The hover cursor is read-only: moving it never commits anything. Whatever it
-points at is explained in the INFO panel at the bottom. On menus and lists the
-cursor doubles as the selection, so `Enter` activates it and `Esc` clears it.
+悬停光标是只读的：移动它绝不会提交任何操作。光标所指的内容
+会在底部的 INFO 面板中说明。在菜单和列表中，光标同时充当选中项，
+因此 `Enter` 会激活它，`Esc` 会清除它。
 
-## Vim keys
+## Vim 键位
 
-Off by default. `S` opens settings from the menu or from anywhere in a run, and
-`Enter` or `[1]` flips them. The answer is kept in `prefs.json`, so it survives
-quitting.
+默认关闭。`S` 可从主菜单或一局游戏中的任何位置打开设置，
+`Enter` 或 `[1]` 会切换该选项。选择保存在 `prefs.json` 中，
+因此退出后仍然保留。
 
-With them on, `h` `j` `k` `l` are the arrow keys on every screen: they move the
-hover cursor, choose between paths on the map, and step through an inspected
-collection. Exactly one thing has to move out of the way, the combat log, which
-answers to `L` instead. Every other letter keeps its job: `e` end turn, `i`
-inspect, `s` status effects, `d` `r` `p` deck, relics and potions, `w` `x` `z`
-piles.
+开启后，`h` `j` `k` `l` 在每个界面都等同于方向键：它们会移动
+悬停光标、在地图上选择路径，并在一组被查看的对象中逐步切换。
+只有一项必须让出原来的键位，即战斗日志，它改用 `L` 打开。
+其余字母各司其职：`e` 结束回合，`i` 查看详情，`s` 状态效果，
+`d` `r` `p` 分别对应牌组、遗物和药水，`w` `x` `z` 分别对应
+三种牌堆。
 
-Two things deliberately do not change. `j` and `k` already stepped through
-inspected cards and scrolled the map, so they mean the same thing either way.
-And typing a seed is still typing, so `s` then `hjkl` spells HJKL.
+有两点刻意保持不变。`j` 和 `k` 原本就会在查看卡牌时逐步切换，
+并在滚动地图，所以开启与否含义相同。
+而输入种子仍然是在输入文字，因此 `s` 之后再按 `hjkl` 打出的就是 HJKL。
 
-Whichever way the setting sits, the hint line along the bottom prints the keys
-that are actually live, so a fight reads `[L] log` under vim bindings and
-`[l] log` without them.
+无论该设置处于哪种状态，底部提示行显示的都是当前实际生效的按键，
+因此战斗中开启 Vim 键位时显示 `[L] log`，
+关闭时显示 `[l] log`。
 
-![The settings overlay with vim keys switched on](shots/settings.svg)
+![已开启 Vim 键位的设置浮层](shots/settings.svg)
 
-`m` opens the act map over whatever room you are standing in: a shop, a
-campfire, a fight. It is read-only, so it answers "what is coming" without
-letting you leave the room you are in. `up`/`down` scroll it, `Esc` or `m`
-again puts it away.
+`m` 会在你当前所在的任何房间上方打开当前幕的地图：商店、
+营火或战斗。它是只读的，因此只回答“接下来是什么”，
+不会让你离开当前房间。`up`/`down` 用于滚动地图，`Esc` 或 `m`
+再次按下即可关闭。
 
-## Nothing is hidden from you
+## 没有任何内容被隐藏
 
-`i` opens whatever the cursor is on at full size: any card, any relic, any
-potion, from any screen. The merchant's stock, a card in your draw pile, a
-reward you have not taken, a card the smith is about to upgrade, the relics you
-are already carrying. Card boxes are narrow and the INFO panel is short, so both
-cut long text; `i` is the copy that never does.
+`i` 会以完整尺寸打开光标所指的任何对象：任何卡牌、任何遗物、
+任何药水，从任何界面都可以。商人的存货、抽牌堆中的一张牌、
+尚未领取的奖励、即将由锻造升级的一张牌、你已携带的遗物。
+卡牌框较窄，INFO 面板也很短，因此两者都会截断较长的文本；
+`i` 打开的副本则永远不会截断。
 
-![The Blue Candle inspected: full rules text plus what Unplayable and Exhaust mean](shots/inspect.svg)
+![查看蓝蜡烛：完整规则文本，以及不能被打出和消耗的含义](shots/inspect.svg)
 
-A card shows both of its states side by side, captioned: unupgraded on the left,
-upgraded on the right, the one you are actually holding in full color and the
-other dim. So the smith, the merchant and every card reward answer "what does
-the `+` buy me" before you spend anything.
+卡牌会并排显示两种状态，并分别标注：左侧为未升级，
+右侧为已升级；你实际持有的那张以全彩显示，另一张则变暗。
+因此，锻造、商人和每次卡牌奖励都会在你花费任何东西之前回答
+“`+` 能给我换来什么”。
 
-It also explains itself. Under the rules text, every keyword the item names gets
-a one-line definition, so you do not have to already know what Vulnerable,
-Plated Armor or Evoke do. `j` and `k` walk the rest of the collection without
-closing the box, and `Enter` still does the obvious thing: play the card, take
-the reward, buy the item, drink the potion. `Esc` puts you back exactly where
-you were, list and page intact.
+它还会自我解释。在规则文本下方，该物品提到的每个关键词都会
+得到一行定义，因此你不必事先知道易伤、多层护甲或激发的作用。
+`j` 和 `k` 可在不关闭窗口的情况下浏览集合中的其余项目，
+而 `Enter` 仍会执行显而易见的操作：打出卡牌、领取奖励、
+购买商品、饮用药水。`Esc` 会把你送回原来的位置，
+列表和页码都保持不变。
 
-In a fight, `s` opens the status viewer. It has three layers. The first lists
-your hero and every living enemy with life, Block and how many status effects
-each one carries. Pick an actor with a number or `Enter`; the second layer
-lists that actor's status effects, each with its stack count and whether it is
-a buff or a debuff. Pick one and the third layer prints its full rule text,
-filling in the stack count you are actually looking at. Relic modifiers show
-up there too: Paper Phrog's Vulnerable reads 75% instead of 50%, Odd Mushroom
-turns your own Vulnerable into 25%, and Paper Krane makes Weak on enemies cost
-them 40%. `n` and `p` page any list, the arrows move the cursor, and `Esc`
-steps back one layer at a time.
+战斗中，`s` 会打开状态查看器。它分为三层。
+第一层列出你的英雄和所有存活的敌人，以及各自的生命、格挡和
+携带的状态效果数量。用数字或 `Enter` 选择一个角色；
+第二层列出该角色的状态效果，包括每项的层数，以及它是
+增益还是减益。选中一项后，第三层会显示其完整规则文本，
+并填入你当前实际面对的具体层数。
+遗物修正也会在那里体现：纸蛙的易伤显示为 75% 而不是 50%，
+奇怪蘑菇会把你自己的易伤变为 25%，纸鹤则使敌人在虚弱状态下
+损失 40%。`n` 和 `p` 可翻阅任何列表，方向键移动光标，
+`Esc` 每次后退一层。
 
-## The layout is fluid
+## 布局是流式的
 
-The game uses every column and row you give it, and degrades in steps rather
-than clipping.
+游戏会利用你提供给它的每一列和每一行，
+并在空间不足时逐级降级，而不是直接裁切。
 
-**At 80x24**, the minimum, every screen compacts to dense one-liners. Nothing
-important is dropped, it just gets terser.
+**在 80x24 下**，即最小尺寸，每个界面都会压缩成紧凑的单行。
+重要的内容不会丢失，只是表达更简洁。
 
-![The same combat at 80x24, compacted to dense one-liners](shots/combat-80x24.svg)
+![同一场战斗在 80x24 下压缩为紧凑单行](shots/combat-80x24.svg)
 
-**At 120x36 and up**, enemy panels, card-shaped boxes, scene art and the bottom
-INFO panel appear, and every monster and your hero are drawn as ASCII portraits
-inside their panels, each creature tinted with the average color of its own
-sprite.
+**在 120x36 及以上**，会出现敌人面板、卡牌形状的框、
+场景插画以及底部的 INFO 面板，每只怪物和你的英雄都会
+在各自面板内绘制成 ASCII 肖像，每个生物使用自身精灵的
+平均颜色着色。
 
-![Combat: the Ironclad against a red and a green Louse, five cards in hand](shots/combat.svg)
+![战斗：铁甲战士对战红色和绿色各一只虱虫，手牌五张](shots/combat.svg)
 
-**At 132x45**, a crowded room still gives all five monsters a full portrait, and
-the cards in hand grow taller.
+**在 132x45 下**，即使房间拥挤，五只怪物也都能获得完整肖像，
+手牌也会变得更高。
 
-![Five Louses at 132x45, each with a full ASCII portrait](shots/crowd.svg)
+![132x45 下的五只虱虫，每只都有完整的 ASCII 肖像](shots/crowd.svg)
 
-Resizing mid-run is fine. The frame is recomputed from the terminal's current
-size on every repaint, and the layout math is clamped at every size, so there is
-no size that breaks it.
+对局中调整窗口大小完全没问题。每次重绘时，画面都会根据终端的
+当前尺寸重新计算，布局计算在任何尺寸下都会做限幅处理，
+因此没有哪个尺寸会让布局崩坏。
 
-## Reading a fight
+## 读懂一场战斗
 
-Cards print what they will really do, not what they were printed with. The last
-row of every card box carries the live number: `9 dmg` on a Strike under
-Strength 3, `3 blk` on a Defend under Frail, `5 dmg x2` on Twin Strike. It goes
-green when a power raised it and red when Weak or Frail cut it, so a bad turn is
-visible before you commit to it. Aiming a card prices every enemy in the
-targeting strip (`[1] Cultist (9)`), which is where Vulnerable shows up.
+卡牌显示的是它实际将要做的事，而不是牌面上原本写的内容。
+每个卡牌框的最后一行都带有实时数值：力量为 3 时，打击显示 `9 dmg`；
+脆弱状态下，防御显示 `3 blk`；双重打击显示 `5 dmg x2`。
+数值被某个增益提高时会变绿，被虚弱或脆弱削减时会变红，
+因此一个糟糕的回合在你做出决定之前就清晰可见。瞄准一张卡牌时，
+目标栏会为每个敌人标出数值（`[1] Cultist (9)`），易伤的效果就在这里体现。
 
-Between the enemies and your panel, one line says how the turn ends:
+在敌人和你自己的面板之间，有一行文字说明本回合将如何结束：
 
 ```
 INCOMING 16    BLOCK 5    NET -11
 ```
 
-That is every living attacker's damage added up against the block you are
-holding, in one place, because they used to sit at opposite ends of the screen.
+这一行把所有存活攻击者的伤害汇总，并与你当前持有的格挡对比，
+集中显示在一处，而它们过去分别位于屏幕的两端。
 
-The header carries a potion slot per character, always: `POT F-B` is a Fire
-Potion, an empty slot and a Block Potion. The log names the card that was
-played, including the ones you did not choose: `Havoc plays Immolate`.
+顶部栏始终以每个字符一个栏位的方式显示药水：`POT F-B` 分别是
+火焰药水、空栏位和格挡药水。日志会写出被打出的卡牌名称，
+包括你没有选择打出的那些：`Havoc plays Immolate`。
 
-## Screens
+## 界面
 
-**The map** scrolls, remembers where you have been, and carries a legend for
-every glyph.
+**地图**可以滚动，会记住你去过的地方，并为每个字形
+附有图例。
 
-![The Act 1 map with a burning elite, a legend, and three reachable paths](shots/map.svg)
+![第一幕地图，带有一个燃烧的精英、图例和三条可到达的路径](shots/map.svg)
 
-**The merchant** pages through cards, relics, potions and card removal, with
-prices and what you cannot yet afford.
+**商人**以分页方式出售卡牌、遗物、药水并提供卡牌移除服务，
+同时显示价格以及你目前还买不起的东西。
 
-![The shop, showing seven cards for sale with prices, three relics, three potions and card removal](shots/shop.svg)
+![商店，展示七张带有价格的待售卡牌、三件遗物、三瓶药水和卡牌移除服务](shots/shop.svg)
 
-## Saves
+## 存档
 
-The run is written to `~/.slay-the-cli/save.json` after **every action**, so
-quitting is always safe: `q` and Ctrl+C both exit cleanly, and `c` on the menu
-resumes exactly where you left off. There is no save slot to manage and no
-confirmation to sit through.
+在**每个操作**之后，对局都会写入 `~/.slay-the-cli/save.json`，
+因此退出始终是安全的：`q` 和 Ctrl+C 都会干净地退出，
+而在菜单按 `c` 会从你离开的确切位置继续。没有需要管理的
+存档槽位，也没有需要等待的确认提示。
 
-`prefs.json` beside it remembers your last character, seed, ascension, color
-setting and whether vim keys are on, so the menu comes back the way you left it.
+与它同目录的 `prefs.json` 会记住你上次选择的角色、种子、进阶
+等级、颜色设置以及 Vim 键位是否开启，因此菜单会恢复到你离开时的样子。
 
-`SLAY_DIR` moves both files elsewhere. See
-[INSTALL.md](INSTALL.md#where-things-live) for the full layout, and its
-[troubleshooting section](INSTALL.md#troubleshooting) if a run seems to have
-gone missing.
+`SLAY_DIR` 可将这两个文件移到其他位置。完整的目录布局见
+[INSTALL.md](INSTALL.md#文件存放位置)，
+如果一局游戏似乎丢失了，请参阅其
+[故障排除章节](INSTALL.md#故障排查)。
 
-## Color
+## 颜色
 
-Color is on by default and uses xterm-256. `--no-color` or `NO_COLOR=1` gives
-plain output, which is also what you get when the output is not a terminal.
-Every frame is pure ASCII underneath, so the game is readable either way.
+颜色默认开启，使用 xterm-256。`--no-color` 或 `NO_COLOR=1` 会输出纯文本，
+当输出目标不是终端时也会如此。
+每一帧底层都是纯 ASCII，因此无论是否着色，游戏都清晰可读。
 
-Color carries meaning rather than decoration. Map nodes wear their room: green
-rest, blue merchant, gold treasure, red elite, purple unknown, and bold for the
-rooms you can actually walk to. Cards wear their type: red attacks, green
-skills, blue powers. Nothing depends on it, and the legend spells out every
-glyph anyway.
+颜色承载的是含义而非装饰。地图节点以其房间类型着色：绿色为
+休息、蓝色为商人、金色为宝箱、红色为精英、紫色为未知，
+并且你实际可以前往的房间会以粗体显示。卡牌以其类型着色：红色为攻击牌、
+绿色为技能牌、蓝色为能力牌。没有任何功能依赖颜色，
+而且图例本来就会逐一说明每个字形。

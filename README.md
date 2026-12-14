@@ -3,6 +3,12 @@
 </p>
 
 <p align="center">
+  <b>简体中文</b>
+  &nbsp;|&nbsp;
+  <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <a href="https://darkcrown0131.github.io/Slay-the-CLI-zh/"><b>在线游玩</b></a>
   &nbsp;|&nbsp;
   <a href="https://github.com/DarkCrown0131/Slay-the-CLI-zh/releases/latest"><b>下载终端版</b></a>

@@ -1,55 +1,28 @@
-# Legal notice
+简体中文 | [English](LEGAL.en.md)
 
-Slay the CLI is an unofficial, non-commercial fan reimplementation. It is not
-affiliated with, endorsed by, sponsored by, or approved by Mega Crit Games LLC.
+# 法律声明
 
-Slay the Spire and all associated names, characters, artwork, audio, and other
-creative material are the property of their respective owners. Those names appear
-here only to identify the game whose mechanics this project reproduces, which is
-the only way to describe the project truthfully. No claim of ownership,
-sponsorship, or affiliation is made or implied.
+Slay the CLI 是一个非官方、非商业的同人重实现。它与 Mega Crit Games LLC 没有关联，也未获其认可、赞助或批准。
 
-## What this repository contains
+Slay the Spire 及所有相关名称、角色、美术、音频和其他创作素材，均为其各自所有者的财产。这些名称在此出现，仅用于指明本项目所复现其机制的那款游戏，而这是如实描述本项目的唯一方式。不作出也不暗示任何关于所有权、赞助或关联的主张。
 
-- **No game code.** Nothing decompiled, translated, or transcribed from the
-  original binaries.
-- **One game icon, rotated to tell a fan project apart.** `assets/icon.ico` is
-  the official Slay the Spire application icon published by Steam for app 646570
-  (`clienticon` `825fd1d1d886ee62f7265d5a88c63b82423623a7`), rotated 180
-  degrees so it is not mistaken for the original application icon, and used as
-  the Windows executable icon and the website favicon. It remains the property
-  of Mega Crit Games LLC and no license to it is granted by this repository.
-  Apart from that single rotated icon, no art, audio, fonts, sprites, or data
-  files from the game are included or redistributed.
-- **No copied prose.** Event text is deliberately paraphrased. Card, relic, and
-  power text is written as functional rules description; short strings such as
-  "Deal 6 damage." coincide with the original because a rule stated precisely
-  admits few other phrasings.
-- **Derived portraits, not copied art.** The ASCII portraits are low-resolution
-  derivations rendered by the generators in `tools/`. Only the ASCII output is
-  committed. The source images are not included, and the generators expect you
-  to point them at files you already have.
+## 本仓库包含的内容
 
-## On the corpus
+- **不含游戏代码。** 没有任何从原版二进制文件反编译、翻译或转录的内容。
+- **一个游戏图标，经过旋转，以便区分同人项目。** `assets/icon.ico` 是 Steam 为应用 646570 发布的官方 Slay the Spire 应用程序图标（`clienticon` `825fd1d1d886ee62f7265d5a88c63b82423623a7`），旋转 180 度，以免被误认为原版应用程序图标，并被用作 Windows 可执行文件图标和网站 favicon。它仍是 Mega Crit Games LLC 的财产，本仓库不授予对它的任何许可。除这一个旋转过的图标外，本仓库不包含也不再分发游戏中的任何美术、音频、字体、精灵图或数据文件。
+- **没有照搬的文本。** 事件文本经过有意改写。卡牌、遗物和能力的文本以功能性规则描述来撰写；诸如 "Deal 6 damage." 这样的短字符串之所以与原版重合，是因为精确陈述的规则几乎没有其他措辞可选。
+- **衍生头像，而非照搬的美术。** ASCII 头像是 `tools/` 中的生成器渲染出的低分辨率衍生图像。只有 ASCII 输出被提交。源图像不包含在内，生成器要求你将它们指向你已经拥有的文件。
 
-`data/corpus` holds numeric and behavioral game data (costs, damage values,
-intent tables, drop pools) compiled from community documentation and open-source
-reimplementations. The project treats such data as functional fact rather than
-creative expression, and stores it solely to keep this implementation honest
-about how the game actually behaves.
+## 关于语料
 
-## Buy the game
+`data/corpus` 保存数值和行为层面的游戏数据（费用、伤害数值、意图表、掉落池），这些数据汇编自社区文档和开源重实现。本项目将此类数据视为功能性事实而非创造性表达，保存它的唯一目的，是让本实现对游戏的实际行为保持诚实。
 
-Nothing here is a substitute for owning the game. **Buy Slay the Spire.** It is
-worth it, MegaCrit earned it, and this project exists because of it.
+## 购买游戏
 
-## Rights and warranty
+这里的一切都不能替代拥有这款游戏。**请购买 Slay the Spire。** 它值得购买，MegaCrit 配得上它，而这个项目正是因它而存在。
 
-No license to any third party's intellectual property is granted by this
-repository or by anything in it. The original code in this repository carries no
-license file, so default copyright applies and all rights are reserved by the
-author. Everything is provided **as is**, without warranty of any kind, express
-or implied.
+## 权利与保证
 
-This notice states the project's intent and the constraints it was built under.
-It is not legal advice and it is not a legal opinion about your jurisdiction.
+本仓库或其中的任何内容均不授予对任何第三方知识产权的许可。本仓库中的原创代码不附带许可证文件，因此适用默认版权，所有权利均由作者保留。一切内容均**按现状**提供，不附带任何形式的保证，无论明示或默示。
+
+本声明说明了本项目的意图以及构建它时所遵循的约束。它不是法律建议，也不是关于你所在司法管辖区的法律意见。

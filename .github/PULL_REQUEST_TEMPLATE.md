@@ -1,30 +1,30 @@
-## What this changes
+简体中文 | [English](PULL_REQUEST_TEMPLATE.en.md)
 
-<!-- One or two sentences. If it fixes an issue, "Fixes #123". -->
+## 这次改了什么
 
-## Checks
+<!-- 一两句话。如果修复 issue，请写 "Fixes #123"。 -->
 
-<!-- CI runs this again, plus a generated-file check and a Node load check. -->
+## 检查
 
-- [ ] `bun test` passes
+<!-- CI 会再跑一遍，并附带生成文件检查和 Node 加载检查。 -->
 
-## The rules
+- [ ] `bun test` 通过
 
-<!-- Delete any line that does not apply, but read them first: -->
-<!-- docs/CONTRIBUTING.md#the-rules-that-will-get-a-pr-sent-back -->
+## 规则
 
-- [ ] Numbers come from `data/corpus`, not from memory. Value changes cite a source.
-- [ ] Deliberate deviations from the original carry a flagging comment.
-- [ ] No snapshot in `tests/cli/fixtures/` was hand-edited. Frames changed only by
-      changing the renderer and running `bun run fixtures`.
-- [ ] Frames are still pure ASCII and exactly rows x cols at every size.
-- [ ] Layer boundaries hold: `src/engine` stays pure, and in `src/cli` only
-      `term/ io/ app.ts main.ts` touch the OS.
-- [ ] `dependencies` is still empty.
-- [ ] No em dashes or other typographic punctuation, in copy or comments.
-- [ ] No generated file edited by hand (portraits, `docs/shots/*.svg`).
+<!-- 删除不适用于本 PR 的条目，但请先逐条阅读： -->
+<!-- docs/CONTRIBUTING.md#会让-pr-被退回的规则 -->
 
-## AI assistance
+- [ ] 数值来自 `data/corpus`，不是凭记忆。改动数值时附上来源。
+- [ ] 对原版的有意偏差带有标记注释。
+- [ ] 没有手改 `tests/cli/fixtures/` 中的任何快照。帧的变化只通过修改渲染器并运行 `bun run fixtures` 产生。
+- [ ] 帧仍然是纯 ASCII，并且在每种尺寸下都恰好是 rows x cols。
+- [ ] 分层边界成立：`src/engine` 保持纯净，`src/cli` 中只有 `term/ io/ app.ts main.ts` 接触操作系统。
+- [ ] `dependencies` 仍然为空。
+- [ ] 文案和注释中没有长破折号或其他排版标点。
+- [ ] 没有手改生成文件（字符肖像、`docs/shots/*.svg`）。
 
-<!-- Most of this codebase was written by an LLM, so this is a disclosure, not
-     a confession. Say what helped and how much you checked it. -->
+## AI 参与
+
+<!-- 本仓库的大部分代码由大型语言模型写成，所以这是披露，不是忏悔。
+     请说明 AI 提供了什么帮助，以及你检查了多少。 -->

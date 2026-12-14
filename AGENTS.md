@@ -1,178 +1,116 @@
+简体中文 | [English](AGENTS.en.md)
+
 # AGENTS.md
 
-Rules for coding agents working in this repo. Most of this codebase was written
-by one, and these are the rules the ones before you were held to, including the
-ones they had to be told twice.
+本仓库中编码代理的工作规则。这个代码库的大部分内容是由其中一个代理写成的，而这些规则是之前的代理们必须遵守的，其中也包括那些不得不向他们重复两遍的规则。
 
-Read [`CLAUDE.md`](CLAUDE.md) for the layout and the commands, and
-[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for how a pull request lands.
-This file is the part that is not obvious from the code.
+阅读 [`CLAUDE.md`](CLAUDE.md) 了解目录布局和命令，阅读 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) 了解拉取请求如何合入。本文件讲的是代码中不那么显而易见的部分。
 
-## 1. What this is
+## 1. 这是什么
 
-A mechanically exact clone of Slay the Spire V2.3.4, adapted to the terminal.
-That word exact is the whole project: **"matches the original" beats "reads
-nicer" every time.** A cleaner formula that changes a number is a bug. So is a
-nicer-sounding line of copy that the game does not say.
+Slay the Spire V2.3.4 的机械级精确克隆，经改编以适配终端。exact（精确）这个词就是整个项目的全部：**“与原版一致”永远胜过“读起来更舒服”。** 一个更简洁的公式只要改变了数值，就是 bug。一句听起来更漂亮、但游戏并没有说的文案，同样是 bug。
 
-## 2. Ground truth
+## 2. 事实基准
 
-`data/corpus/*.json` is ground truth for every game number and behavior.
+`data/corpus/*.json` 是每一个游戏数值与行为的事实基准。
 
-- **Never write a number from memory.** Look it up in the corpus.
-- **Never tune a number to make a test pass.** If you think a value is wrong,
-  fix the corpus with a source and let `bun test` prove it.
-- The corpus is imported by `tests/` and `tools/` only, never by the engine.
-- Where the engine cannot yet do what the game does, **flag it in a comment**
-  (`ENGINE-GAP`, `VERIFY-JAR`) rather than quietly approximating. A flagged gap
-  is honest debt; an unflagged one is a lie in the code.
+- **绝不凭记忆写任何数值。** 请到语料中查证。
+- **绝不为让测试通过而调整数值。** 如果你认为某个值有误，请附上来源修正语料，并让 `bun test` 证明它。
+- 语料只被 `tests/` 和 `tools/` 导入，绝不被引擎导入。
+- 如果引擎尚做不到游戏所做的事，**请在注释中标记出来**（`ENGINE-GAP`、`VERIFY-JAR`），而不是悄悄做近似。被标记的差距是诚实的债务；未被标记的差距是代码中的谎言。
 
-## 3. Boundaries, enforced by tests and not by honor
+## 3. 边界，由测试强制保证，而非依赖自觉
 
-- `src/engine` is pure and deterministic: no DOM, no Bun or node APIs, no clock,
-  no randomness outside the seeded RNG, and no importing concrete content.
-- In `src/cli`, `render/ input/ state/ text/` are pure. Only `term/ io/ app.ts
-  main.ts` may touch the OS. That split is what makes `renderFrame` and
-  `buildView` snapshot-testable.
-- `render/` and `input/` see the View alone, never the content bundle at
-  runtime.
+- `src/engine` 是纯粹且确定性的：没有 DOM，没有 Bun 或 node API，没有时钟，在带种子的 RNG 之外没有任何随机性，也不导入具体内容。
+- 在 `src/cli` 中，`render/ input/ state/ text/` 是纯粹的。只有 `term/ io/ app.ts main.ts` 可以接触操作系统。正是这种划分，使得 `renderFrame` 和 `buildView` 可以做快照测试。
+- `render/` 和 `input/` 只能看到 View，在运行时绝不接触内容包。
 
-`tests/architecture/boundaries.test.ts` and `tests/cli/boundaries.test.ts` grep
-for all of it. Do not work around them; they are the design.
+`tests/architecture/boundaries.test.ts` 和 `tests/cli/boundaries.test.ts` 用 grep 检查以上所有内容。不要绕过它们；它们就是设计本身。
 
-## 4. Generated files, never hand-edited
+## 4. 生成文件，绝不手改
 
-Three sets of files are output, not source. Editing one directly is the change
-most likely to be rejected outright.
+有三组文件是输出产物，而非源文件。直接编辑其中任何一个，是最可能被直接拒绝的改动。
 
-| files | edit instead | then run |
+| 文件 | 应改为编辑 | 然后运行 |
 | --- | --- | --- |
-| `tests/cli/fixtures/*.txt` | the renderer | `bun run fixtures` |
+| `tests/cli/fixtures/*.txt` | 渲染器 | `bun run fixtures` |
 | `docs/shots/*.svg` | `tools/gen-readme-shots.ts` | `bun run shots` |
-| `src/cli/render/{heroPortraits,monsterPortraits}.ts` | `tools/gen-*-portraits.ts` | the generator, against a local image dir |
+| `src/cli/render/{heroPortraits,monsterPortraits}.ts` | `tools/gen-*-portraits.ts` | 该生成器，针对本地图像目录运行 |
 
-The fixtures **are** the expected UI. Regenerate, then **read the diff like a
-screenshot** before committing: a diff you did not intend is a UI bug you just
-found. Portrait source images are deliberately not committed, and the portraits
-are art-derived, so they are private use only.
+快照夹具**就是**预期的 UI。重新生成之后，在提交之前**像看截图一样阅读 diff**：一个你并不打算产生的 diff，就是你刚刚发现的一个 UI bug。字符肖像的源图是刻意不提交的，并且这些肖像衍生自美术作品，因此仅供私人使用。
 
-## 5. Copy rules
+## 5. 文案规则
 
-These apply to UI copy, code comments, docs, PR text, and your replies.
+这些规则适用于 UI 文案、代码注释、文档、PR 文本以及你的回复。
 
-- **ASCII only.** Every byte of a frame is under 0x80.
-- **No em dashes**, and no other typographic punctuation: no en dash, no middot,
-  no ellipsis character, no multiplication sign. The only exempt files are
-  `src/cli/text/ascii.ts` (the map itself) and `tests/cli/logfmt.test.ts` (which
-  exercises it).
-- **The game's own terse voice and vocabulary.** Enemy, not monster. Merchant,
-  not shop. One-word rest actions: REST, SMITH, RECALL, LEAVE. "Deal double
-  damage. Receive double damage." Not an explanation of it.
+- **仅使用 ASCII。** 一帧中的每个字节都小于 0x80。
+- **不使用长破折号**，也不使用任何其它排版标点：不使用短破折号，不使用间隔号，不使用省略号字符，不使用乘号。仅有的豁免文件是 `src/cli/text/ascii.ts`（映射表本身）和 `tests/cli/logfmt.test.ts`（用于检验该映射表）。
+- **使用游戏自身简洁的语态和词汇。** 用 Enemy（敌人），不用 monster（怪物）。用 Merchant（商人），不用 shop（商店）。休息操作只用一个词：REST、SMITH、RECALL、LEAVE。“造成双倍伤害。受到双倍伤害。”而不是对此的一番解释。
 
-## 6. Standing decisions, settled, do not relitigate
+## 6. 既定决策，已经敲定，不要重新争论
 
-- **`Enter` always activates whatever is highlighted, on every screen.** Hand
-  card, potion, enemy, list row, map path, overlay. An earlier read-only-hover
-  rule for combat is dead; do not restore it.
-- `hjkl` moves the cursor only when the setting is on. Off by default.
-- Own seeds. The RNG is a bit-exact `RandomXS128` port, but there is no
-  bit-exact run parity with real Slay the Spire seeds, and that is fine.
-- Everything unlocked, no progression. Standard climb only: no Daily, no Custom,
-  no Endless.
-- **Zero runtime dependencies.** `dependencies` stays empty. A devDependency
-  needs a reason.
-- **Startup never awaits the network, and nothing prints while the TUI owns the
-  screen.** `src/cli/io/update.ts` reads local git refs only (~15ms) and the
-  fetch that refreshes them is detached, so the notice is one launch stale by
-  design.
-- Saves live in `~/.slay-the-cli`, overridable with `SLAY_DIR`.
-- Minimum terminal is 80x24. Layout math in `src/cli/render/layout.ts` stays
-  total: clamped, exact rows x cols, at every size.
-- Event prose is paraphrased, never copied. Mechanics are exact.
+- **`Enter` 在每个界面上始终激活当前高亮的任何内容。** 手牌、药水、敌人、列表行、地图路径、浮层。早先那条战斗中悬停只读的规则已经作废；不要恢复它。
+- `hjkl` 仅在设置开启时才移动光标。默认关闭。
+- 自有种子。RNG 是对 `RandomXS128` 的逐位精确移植，但与真实 Slay the Spire 的种子之间不存在逐位精确的整局一致性，这没有问题。
+- 一切已解锁，没有进度系统。仅限标准攀爬：没有 Daily，没有 Custom，没有 Endless。
+- **零运行时依赖。** `dependencies` 保持为空。开发依赖需要有理由。
+- **启动时绝不等待网络，并且只要 TUI 占有屏幕，就绝不打印任何内容。** `src/cli/io/update.ts` 只读取本地 git refs（约 15ms），而刷新它们的 fetch 是分离运行的，因此按照设计，通知总是滞后一次启动。
+- 存档位于 `~/.slay-the-cli`，可用 `SLAY_DIR` 覆盖。
+- 最小终端尺寸为 80x24。`src/cli/render/layout.ts` 中的布局计算保持全域（total）：在任何尺寸下都被钳制，行数与列数精确为 rows x cols。
+- 事件文本是转述改写的，绝不照抄。机制则精确一致。
 
-## 7. Verify in this order
+## 7. 按此顺序验证
 
 ```sh
-bun test                  # the whole suite; it takes about 7s, so run it
-bun run fixtures          # then read the diff like a screenshot
-bun run shots             # if the UI moved at all
-bun run fuzz              # engine or run-layer changes
+bun test                  # 整套测试；大约耗时 7s，所以请运行它
+bun run fixtures          # 然后像看截图一样阅读 diff
+bun run shots             # 只要 UI 有任何改动
+bun run fuzz              # 引擎或运行层有改动时
 ```
 
-Then **play it in a real terminal**: `bun src/cli/main.ts`. Past sessions
-shipped interaction bugs that every test passed and one minute of real play
-caught. A pty is not a terminal, and neither is a snapshot.
+然后**在真实终端里实际玩一遍**：`bun src/cli/main.ts`。过去的会话曾交付过这样的交互 bug：所有测试都通过，但实际游玩一分钟就抓到了。pty 不是终端，快照也不是。
 
-`bun run audit` is maintainer-only: it cross-checks `data/corpus` against the
-gitignored `references/`, so it cannot run from a bare checkout. Content parity
-is still gated, by `tests/audit/contentAudit.test.ts`, from the corpus alone.
+`bun run audit` 仅供维护者使用：它会把 `data/corpus` 与被 git 忽略的 `references/` 进行交叉核对，因此无法在裸检出上运行。内容一致性仍由 `tests/audit/contentAudit.test.ts` 仅凭语料来把关。
 
-## 8. Research rules
+## 8. 研究规则
 
-- **Slay the Spire 2 contaminates every web search.** Use StS1 sources only, and
-  discard anything named `StS2_*`.
-- `slaythespire.wiki.gg` Lua data modules via `?action=raw` with a browser user
-  agent. Not Fandom. Not the Cargo tables: both are StS2-contaminated.
-- `gamerpuppy/sts_lightspeed` is the behavior spec (RNG, map gen, rewards, shop,
-  monster AI). `nkhoit/spire-archive` `data/sts1/` is the content dump.
-- Wiki file names follow the game's internal names, which often differ from the
-  displayed ones: Sneaky Gremlin is `GremlinThief.png`, Shield Gremlin is
-  `GremlinTsundere.png`, Mystic is `Healer.png`.
+- **Slay the Spire 2 会污染每一次网络搜索。** 只使用 StS1 来源，并丢弃任何名为 `StS2_*` 的内容。
+- `slaythespire.wiki.gg` 的 Lua 数据模块通过 `?action=raw` 获取，并使用浏览器 user agent。不要用 Fandom。也不要用 Cargo 表：两者都被 StS2 污染。
+- `gamerpuppy/sts_lightspeed` 是行为规范（RNG、地图生成、奖励、商店、怪物 AI）。`nkhoit/spire-archive` 的 `data/sts1/` 是内容转储。
+- Wiki 文件名遵循游戏的内部名称，这些名称常常与显示名称不同：Sneaky Gremlin 是 `GremlinThief.png`，Shield Gremlin 是 `GremlinTsundere.png`，Mystic 是 `Healer.png`。
 
-## 9. When to bump the version
+## 9. 何时升级版本号
 
-`package.json`'s `version` is the only version in the repo. `src/cli/version.ts`
-is the single reader of it, the title screen prints it, and the README banner
-says the same, so **a bump is a player-visible change** and gets treated as one.
+`package.json` 中的 `version` 是仓库中唯一的版本号。`src/cli/version.ts` 是它唯一的读取者，标题界面会打印它，README 的横幅也写着同样的内容，所以**一次版本升级就是玩家可见的改动**，并按这样的改动来对待。
 
-**Bump in the same pull request as the change it describes**, then run
-`bun run fixtures && bun run shots` and commit the result. Skip that and the
-`generated files` check fails, because the snapshots carry the version.
+**在与所描述的改动同一个拉取请求中升级版本号**，然后运行 `bun run fixtures && bun run shots` 并提交结果。跳过这一步，`generated files` 检查就会失败，因为快照中带有版本号。
 
-| bump | for |
+| 升级类型 | 适用情形 |
 | --- | --- |
-| **patch** `0.2.0 -> 0.2.1` | a bug fix, copy, docs plus code, tests, or a refactor with no new player-visible behavior |
-| **minor** `0.2.0 -> 0.3.0` | new player-visible behavior: a screen, a setting, a key, a flag, new content, or a mechanic that now matches the game where it did not |
-| **major** `0.2.0 -> 1.0.0` | a break for existing players: the save envelope version in `src/cli/text/runlogic.ts` (which discards older saves), a removed or renamed flag, a moved save directory. Reserved also for the 1.0.0 full-parity claim |
+| **patch**（补丁升级）`0.2.0 -> 0.2.1` | 修复 bug、文案、文档加代码、测试，或没有新增玩家可见行为的重构 |
+| **minor**（次版本升级）`0.2.0 -> 0.3.0` | 新增玩家可见行为：一个新界面、一项设置、一个按键、一个 flag、新内容，或某个原本与游戏不一致的机制现在与游戏一致 |
+| **major**（主版本升级）`0.2.0 -> 1.0.0` | 对现有玩家造成破坏的改动：`src/cli/text/runlogic.ts` 中的存档封装版本（它会丢弃旧存档）、移除或重命名的 flag、移动的存档目录。同时保留给 1.0.0 的完全对齐声明 |
 
-Do not bump for a docs-only, CI-only, or tools-only pull request. Nothing
-player-visible changed, so the version did not either.
+仅涉及文档、仅涉及 CI 或仅涉及工具的拉取请求，不要升级版本号。没有任何玩家可见的改动，版本号也就不会改变。
 
-One bump per pull request. If two land close together, the second rebases and
-re-bumps. **Never edit the version to make anything pass.**
+每个拉取请求只升级一次版本号。如果两个升级几乎同时合入，第二个需要变基并重新升级版本号。**绝不要为了让任何东西通过而编辑版本号。**
 
-On merge, `.github/workflows/release.yml` sees the new version, pushes tag
-`v<version>`, and cuts a GitHub release with generated notes. It never writes to
-`main`. If the version did not change, it does nothing, which is the normal case.
+合并时，`.github/workflows/release.yml` 会看到新版本号，推送标签 `v<version>`，并用生成的发布说明创建一个 GitHub 发布。它从不写入 `main`。如果版本号没有变化，它什么也不做，这是通常的情况。
 
-## 10. How work lands
+## 10. 工作如何合入
 
-- **Plan first** for anything multi-file or behavioral, and get sign-off before
-  writing code. Deliver the whole scope, then say what you did not do and why.
-- `main` is protected. Branch, then open a pull request: three required checks
-  (`test`, `generated files`, `node`), one approving review, up to date with
-  `main`, squash merge.
-- **The pull request title is the commit message**: a short imperative sentence,
-  no prefix tag. `git log` on `main` is the house style.
-- **Disclose AI assistance** in the description. Everyone here does.
-- One issue per pull request, unless asked to sweep several.
+- 任何涉及多文件或行为变更的工作都要**先制定计划**，并在写代码之前获得批准。交付完整的范围，然后说明你哪些没有做以及原因。
+- `main` 受保护。先建分支，然后开一个拉取请求：三项必需检查（`test`、`generated files`、`node`）、一份批准审查、与 `main` 保持同步、squash 合并。
+- **拉取请求标题就是提交信息**：一个简短的祈使句，不带前缀标签。`main` 上的 `git log` 就是本仓库的行文风格。
+- **在描述中披露 AI 协助。** 这里的每个人都会这么做。
+- 每个拉取请求对应一个 issue，除非被要求一次性处理多个。
 
-## 11. Multi-agent hygiene
+## 11. 多智能体卫生
 
-- **Never resume or message an old completed agent on this project.** One did
-  that on its own, kept making edits nobody asked for, and all of it had to be
-  reverted. Start a fresh agent.
-- No unrequested scope. Do not add a feature because it seemed nice while you
-  were in the file.
-- If a request mid-task collides with a standing decision in section 6, **say
-  so and ask.** Do not quietly change the decision, and do not quietly refuse
-  the request.
+- **在本项目中，绝不恢复一个已经完成任务的旧代理，也不要给它发消息。** 曾有一个代理擅自这么做了，不停做出没人要求的编辑，结果所有改动都必须回滚。请启动一个新的代理。
+- 不做未被要求的工作。不要因为你在文件里时觉得某个功能不错，就顺手加上它。
+- 如果任务进行中的某个请求与第 6 节的既定决策冲突，**请指出来并询问。** 不要悄悄改变该决策，也不要悄悄拒绝该请求。
 
-## 12. Where prose goes
+## 12. 说明文字放在哪里
 
-The README stays short and links out. Detail lives in
-[`docs/INSTALL.md`](docs/INSTALL.md) (installing, package managers, updating,
-flags, troubleshooting), [`docs/CONTROLS.md`](docs/CONTROLS.md) (keys, layout,
-saves), [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) (setup, scripts, the pull
-request rules), and [`docs/LEGAL.md`](docs/LEGAL.md). Put new prose in the right
-one rather than growing the README.
+README 保持简短并向外链接。详细内容位于 [`docs/INSTALL.md`](docs/INSTALL.md)（安装、包管理器、更新、flag、故障排查）、[`docs/CONTROLS.md`](docs/CONTROLS.md)（按键、布局、存档）、[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)（环境搭建、脚本、拉取请求规则）和 [`docs/LEGAL.md`](docs/LEGAL.md)。新增的说明文字请放进正确的那一篇，而不是让 README 越写越长。

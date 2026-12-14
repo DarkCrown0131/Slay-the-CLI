@@ -1,68 +1,57 @@
-# Web build
+简体中文 | [English](WEB.en.md)
 
-Play the same game in a browser. The browser build reuses the whole CLI
-unchanged: `runApp` is injected with an xterm.js terminal and a localStorage
-save backend, so `engine/`, `content/`, `render/`, `state/`, `text/` and
-`input/` are byte-for-byte the ones the terminal build runs.
+# 浏览器版
 
-## Build and serve
+在浏览器中游玩同一款游戏。浏览器版原样复用整个 CLI，不做任何改动：`runApp` 被注入一个 xterm.js 终端和一个 localStorage 存档后端，因此 `engine/`、`content/`、`render/`、`state/`、`text/` 和 `input/` 与终端版所运行的逐字节完全相同。
+
+## 构建与提供服务
 
 ```sh
-bun run web          # bundle src/cli/web/index.html into dist-web/
-bun run web:serve    # serve dist-web/ on http://127.0.0.1:3030
+bun run web          # 将 src/cli/web/index.html 打包到 dist-web/
+bun run web:serve    # 在 http://127.0.0.1:3030 上提供 dist-web/ 服务
 PORT=3040 bun run web:serve
 ```
 
-`bun run web` needs Bun (HTML entry bundling); the terminal build does not.
+`bun run web` 需要 Bun（HTML 入口打包）；终端版不需要。
 
-## What lives where
+## 各部分的位置
 
-| file | role |
+| 文件 | 作用 |
 | --- | --- |
-| `src/cli/web/term.ts` | `TerminalPort` on xterm.js. Key presses arrive as the same raw byte sequences a terminal sends, so `parseKeys` is reused as-is |
-| `src/cli/web/saves.ts` | `SaveIo` on localStorage, plus `exportSaveText` / `importSaveText` |
-| `src/cli/web/main.ts` | page entry: wires the toolbar to the save helpers and calls `runApp` |
-| `src/cli/web/index.html` | page shell with the export/import toolbar |
-| `src/cli/web/page.css` | page layout; the game frame itself is styled by xterm |
-| `tools/build-web.ts` | `Bun.build` of the HTML entry into `dist-web/` |
-| `tools/serve-web.ts` | static file server for `dist-web/` |
+| `src/cli/web/term.ts` | 基于 xterm.js 的 `TerminalPort`。按键以终端所发送的相同原始字节序列到达，因此 `parseKeys` 原样复用 |
+| `src/cli/web/saves.ts` | 基于 localStorage 的 `SaveIo`，外加 `exportSaveText` / `importSaveText` |
+| `src/cli/web/main.ts` | 页面入口：将工具栏接入存档辅助函数，并调用 `runApp` |
+| `src/cli/web/index.html` | 带有导出/导入工具栏的页面外壳 |
+| `src/cli/web/page.css` | 页面布局；游戏画面本身由 xterm 设置样式 |
+| `tools/build-web.ts` | 用 `Bun.build` 将 HTML 入口构建到 `dist-web/` |
+| `tools/serve-web.ts` | 为 `dist-web/` 提供服务的静态文件服务器 |
 
-Nothing under `src/cli/render`, `input`, `state`, `text` or `src/engine` knows
-this exists.
+`src/cli/render`、`input`、`state`、`text` 或 `src/engine` 下的任何内容都不知道它的存在。
 
-## Saves
+## 存档
 
-Storage keys mirror the CLI's files one for one:
+存储键与 CLI 的文件一一对应：
 
 ```text
-slay-the-cli:save       current run (same JSON as save.json)
-slay-the-cli:save.bak   previous run
+slay-the-cli:save       当前对局（与 save.json 相同的 JSON）
+slay-the-cli:save.bak   上一次对局
 slay-the-cli:prefs      seed / character / ascension / color / vimKeys
 ```
 
-localStorage is per browser and per origin, so every player keeps their own
-run on their own machine, and `http://127.0.0.1:3030` and
-`http://127.0.0.1:3040` do not share saves.
+localStorage 按浏览器和来源（origin）隔离，因此每位玩家都在自己的机器上保有自己的对局，并且 `http://127.0.0.1:3030` 与 `http://127.0.0.1:3040` 不共享存档。
 
-The toolbar exports `slay-the-cli-save-<date>.json`, which is exactly what the
-CLI writes to `~/.slay-the-cli/save.json`. Import validates the file with the
-same `validateSavedRun` the file backend uses and reloads the page.
+工具栏导出 `slay-the-cli-save-<date>.json`，其内容与 CLI 写入 `~/.slay-the-cli/save.json` 的完全一致。导入时用文件后端所用的同一个 `validateSavedRun` 校验该文件，并重新加载页面。
 
-## Ports
+## 端口
 
-On Windows, Hyper-V / WinNAT reserves blocks of ports (for example
-`3011-3110`), and a non-elevated process cannot bind inside one. If the server
-exits with `EADDRINUSE` while nothing is listening, check:
+在 Windows 上，Hyper-V / WinNAT 会预留端口块（例如 `3011-3110`），非提权进程无法在这些端口块内绑定端口。如果服务器在没有任何进程监听的情况下以 `EADDRINUSE` 退出，请检查：
 
 ```powershell
 netsh interface ipv4 show excludedportrange protocol=tcp
 ```
 
-Then pick a port outside the excluded ranges, or free the block from an
-elevated shell with `net stop winnat` (restart it afterwards).
+然后选择一个在排除范围之外的端口，或者在提权 shell 中用 `net stop winnat` 释放该端口块（之后重新启动它）。
 
-## Terminal size
+## 终端尺寸
 
-The frame is still `cols x rows`; the page asks xterm.js to fit the container.
-Below 80x24 the game shows its own "terminal too small" screen. Use a wide
-window, and a small font size if the browser window is narrow.
+画面仍是 `cols x rows`；页面会让 xterm.js 适配容器。低于 80x24 时，游戏会显示自己的 "terminal too small" 屏幕。请使用较宽的窗口；如果浏览器窗口较窄，请使用较小的字号。

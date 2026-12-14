@@ -1,35 +1,37 @@
-# Installing Slay the CLI
+简体中文 | [English](INSTALL.en.md)
 
-Everything about getting it running, keeping it updated, and taking it off
-again. If you just want to play once, the [quick start](#quick-start) is four
-lines and you can stop there.
+# 安装 Slay the CLI
 
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
-- [Choosing a package manager](#choosing-a-package-manager)
-- [Installing it for good](#installing-it-for-good)
-  - [Linux and macOS](#linux-and-macos)
+这里涵盖让它运行起来、保持更新，以及将它卸载的全部内容。
+如果你只想玩一次，[快速开始](#快速开始) 只需四行，
+读到这里就可以停下。
+
+- [环境要求](#环境要求)
+- [快速开始](#快速开始)
+- [选择包管理器](#选择包管理器)
+- [正式安装](#正式安装)
+  - [Linux 和 macOS](#linux-和-macos)
   - [Windows](#windows)
-  - [Without Bun](#without-bun)
-- [Where things live](#where-things-live)
-- [Updating](#updating)
-- [Command-line flags and environment](#command-line-flags-and-environment)
-- [Troubleshooting](#troubleshooting)
-- [Uninstalling](#uninstalling)
+  - [不使用 Bun](#不使用-bun)
+- [文件存放位置](#文件存放位置)
+- [更新](#更新)
+- [命令行参数与环境变量](#命令行参数与环境变量)
+- [故障排查](#故障排查)
+- [卸载](#卸载)
 
-## Requirements
+## 环境要求
 
 - `git`
-- Either [Bun](https://bun.sh) or Node 18 or newer. Bun runs the TypeScript
-  directly; Node runs it through [tsx](https://tsx.is).
-- A terminal at least 80x24 that understands ANSI. Bigger is better: at 120x36
-  and up, every creature gets an ASCII portrait.
+- [Bun](https://bun.sh) 与 Node 18 及以上版本任选其一。Bun 直接运行 TypeScript；
+  Node 则通过 [tsx](https://tsx.is) 运行它。
+- 终端至少为 80x24，并支持 ANSI。越大越好：达到 120x36
+  及以上时，每个生物都会有一幅 ASCII 肖像。
 
-Bun is optional for playing. Two things do want it, and neither is playing: the
-test suite (every test file imports `bun:test`) and `bun run build`, which
-compiles the standalone binary.
+Bun 并非游玩所必需。不过有两件事确实需要它，且都与游玩无关：
+测试套件（每个测试文件都会导入 `bun:test`）以及 `bun run build`，后者负责编译
+独立二进制文件。
 
-## Quick start
+## 快速开始
 
 ```sh
 git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git ~/.slay-the-cli/app
@@ -38,73 +40,73 @@ bun install          # or npm / pnpm / yarn install
 bun src/cli/main.ts  # or npm start
 ```
 
-That is enough to play forever. Everything below is convenience.
+这已足以让你一直玩下去。下面的一切都只是为了更方便。
 
-## Choosing a package manager
+## 选择包管理器
 
-Use whichever you already have. All four are tested.
+你已有哪个就用哪个。四种方式均已测试。
 
-| | install | play |
+| | 安装 | 游玩 |
 | --- | --- | --- |
 | **Bun** | `bun install` | `bun src/cli/main.ts` |
 | **npm** | `npm install` | `npm start` |
 | **pnpm** | `pnpm install` | `pnpm start` |
 | **Yarn** | `yarn install` | `yarn start` |
 
-Bun needs nothing installed at all, since it runs TypeScript natively and the
-project has no runtime dependencies. The other three go through `tsx`, the only
-devDependency, which is what `npm start` invokes.
+Bun 本身无需安装任何东西，因为它原生运行 TypeScript，且项目没有
+运行时依赖。其余三种方式都要经过 `tsx`，它是唯一的开发依赖，
+也就是 `npm start` 所调用的程序。
 
-Flags reach the game the same way in every case, except that npm needs `--`
-first so it does not eat them itself:
+无论哪种方式，参数传给游戏的方式都相同，只有 npm 需要先加 `--`，
+以免它自己把参数吞掉：
 
 ```sh
 bun src/cli/main.ts --seed SPIRE --character WATCHER --ascension 20
 npm start -- --seed SPIRE --character WATCHER --ascension 20
 ```
 
-Plain `node src/cli/main.ts` does **not** work, and the error is a confusing
-`ERR_MODULE_NOT_FOUND`. Node's ESM resolver will not resolve this tree's
-extensionless imports, and its type stripping rejects a TypeScript parameter
-property in the engine. Use `npm start` (that is, `tsx`) on Node.
+直接运行 `node src/cli/main.ts` **行不通**，随之而来的错误是令人困惑的
+`ERR_MODULE_NOT_FOUND`。Node 的 ESM 解析器无法解析这棵目录树中
+省略扩展名的导入，它的类型剥离功能还会拒绝引擎中的一个 TypeScript 参数属性。
+在 Node 上请使用 `npm start`（也就是 `tsx`）。
 
-## Installing it for good
+## 正式安装
 
-`bun run build` compiles a standalone binary to `dist/slay`. It is about 95 MB,
-because the Bun runtime is baked in, and it needs nothing installed to run. Put
-its directory on your `PATH` and `slay` works from anywhere.
+`bun run build` 会将独立二进制文件编译到 `dist/slay`。它约 95 MB，
+因为内置了 Bun 运行时，而且运行它无需安装任何东西。把它所在的目录
+加入 `PATH`，`slay` 就能在任何位置使用。
 
-### No toolchain: download a binary
+### 无需工具链：下载二进制文件
 
-Every release carries single-file builds for Linux, macOS and Windows. Each one
-is about 95 MB because the Bun runtime is bundled, but it has no runtime
-dependencies and plays offline; saves still live in `~/.slay-the-cli`.
+每个发布版本都提供 Linux、macOS 和 Windows 的单文件构建。每个文件
+约 95 MB，因为打包了 Bun 运行时，但它没有任何运行时依赖，也能离线游玩；
+存档仍位于 `~/.slay-the-cli`。
 
-- Any platform: [the latest release](https://github.com/DarkCrown0131/Slay-the-CLI-zh/releases/latest).
-- Linux and macOS, one command (installs `~/.slay-the-cli/app/dist/slay`):
+- 任何平台：[最新发布版本](https://github.com/DarkCrown0131/Slay-the-CLI-zh/releases/latest)。
+- Linux 和 macOS，一条命令即可（会安装到 `~/.slay-the-cli/app/dist/slay`）：
 
   ```sh
   curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI-zh/main/install.sh | sh
   ```
 
-- Windows: download `slay-the-cli-windows-x64.zip`, unpack it, and run the exe
-  in Windows Terminal. SmartScreen may warn about an unsigned binary.
-- Browser downloads on macOS carry the quarantine flag; clear it once with
-  `xattr -d com.apple.quarantine ./slay-the-cli-darwin-arm64` (use the arm64
-  build on Apple Silicon, the x64 build on Intel).
+- Windows：下载 `slay-the-cli-windows-x64.zip`，解压后在 Windows Terminal 中
+  运行其中的 exe。SmartScreen 可能会对未签名的二进制文件发出警告。
+- 在 macOS 上，通过浏览器下载的文件会带有隔离标记；用
+  `xattr -d com.apple.quarantine ./slay-the-cli-darwin-arm64` 清除一次即可（Apple Silicon
+  上使用 arm64 构建，Intel 上使用 x64 构建）。
 
-Offline play works exactly like a source install: startup never touches the
-network. `--update` only applies to a git checkout, so binary users upgrade by
-re-running the installer or downloading the new release.
+离线游玩与从源码安装完全一样：启动时从不访问网络。`--update` 只适用于
+git 检出目录，因此使用二进制文件的用户要升级时，需要重新运行安装脚本或
+下载新的发布版本。
 
-### Linux and macOS
+### Linux 和 macOS
 
 ```sh
 git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git ~/.slay-the-cli/app
 cd ~/.slay-the-cli/app && bun install && bun run build
 ```
 
-Then append this to `~/.bashrc` (bash) or `~/.zshrc` (zsh):
+然后将以下内容追加到 `~/.bashrc`（bash）或 `~/.zshrc`（zsh）：
 
 ```bash
 # ---- Slay the CLI --------------------------------------------------------
@@ -113,32 +115,32 @@ export PATH="$SLAY_HOME/app/dist:$PATH"
 # -------------------------------------------------------------------------
 ```
 
-Open a new shell (or `source ~/.zshrc`) and run `slay`. That is the whole
-install. [Updating](#updating) is built into the app, so there is no shell
-function to paste and nothing to keep in sync.
+打开一个新的 shell（或运行 `source ~/.zshrc`），然后运行 `slay`。整个安装就是这些。
+[更新](#更新) 功能已内置于应用，因此无需粘贴任何 shell 函数，也
+没有任何需要保持同步的内容。
 
-Prefer a symlink to a `PATH` edit? This does the same job:
+更倾向于使用符号链接而不是修改 `PATH`？下面这条命令也能达到同样的效果：
 
 ```sh
 ln -sf "$HOME/.slay-the-cli/app/dist/slay" /usr/local/bin/slay
 ```
 
-`SLAY_HOME` is not required for the game to run, but the update check uses it to
-find the checkout, which matters if you move the binary somewhere else.
+`SLAY_HOME` 并非运行游戏所必需，但更新检查会用它来
+找到检出目录；如果你把二进制文件移到了别处，这一点就很重要。
 
 ### Windows
 
-Use Windows Terminal or PowerShell 7. The TUI needs ANSI and a real console, so
-`cmd.exe` in legacy mode will not do. WSL works too, in which case follow the
-Linux instructions inside it.
+请使用 Windows Terminal 或 PowerShell 7。TUI 需要 ANSI 和真实控制台，
+因此旧版模式下的 `cmd.exe` 无法满足要求。WSL 也可以使用，此时请在
+其中按照 Linux 部分的说明操作。
 
 ```powershell
 git clone https://github.com/DarkCrown0131/Slay-the-CLI-zh.git $HOME\.slay-the-cli\app
 cd $HOME\.slay-the-cli\app; bun install; bun run build
 ```
 
-Then append this to your profile (`notepad $PROFILE`, creating the file if it
-does not exist):
+然后将以下内容追加到你的配置文件（`notepad $PROFILE`；如果文件不存在，
+则创建它）：
 
 ```powershell
 # ---- Slay the CLI --------------------------------------------------------
@@ -147,25 +149,25 @@ $env:Path = "$env:SLAY_HOME\app\dist;$env:Path"
 # -------------------------------------------------------------------------
 ```
 
-Restart the terminal and run `slay`. The binary lands at `app\dist\slay.exe`,
-and `slay` finds it.
+重启终端并运行 `slay`。二进制文件会位于 `app\dist\slay.exe`，
+而 `slay` 能找到它。
 
-### Without Bun
+### 不使用 Bun
 
-Skip the binary and alias the Node path instead. It behaves identically, just
-with a moment of startup while tsx compiles:
+跳过二进制文件，改为给 Node 路径设置别名。它的行为完全相同，
+只是启动时要稍等片刻，让 tsx 完成编译：
 
 ```bash
 alias slay='npm --prefix "$HOME/.slay-the-cli/app" start --silent --'
 ```
 
-`npm --prefix` runs the script with the project as its working directory, so
-this works from anywhere.
+`npm --prefix` 会以项目为工作目录来运行脚本，因此
+无论身处哪个位置都能使用。
 
-## Where things live
+## 文件存放位置
 
-Everything the game owns sits under one directory, `~/.slay-the-cli`: the
-checkout in `app/`, and your saves at the root beside it.
+游戏拥有的一切都位于同一个目录 `~/.slay-the-cli` 下：检出目录在 `app/` 中，
+存档则位于根目录下，与它并列。
 
 ```
 ~/.slay-the-cli/
@@ -175,110 +177,110 @@ checkout in `app/`, and your saves at the root beside it.
   prefs.json        last character, seed, ascension, color, vim keys
 ```
 
-Saves sit outside the checkout on purpose. Updating, rebuilding, or even a
-`git clean` inside `app/` cannot touch a run in progress.
+存档刻意放在检出目录之外。更新、重新构建，甚至
+在 `app/` 内执行 `git clean`，都不会影响正在进行的一局游戏。
 
-`SLAY_DIR` overrides the save location if you want it elsewhere.
+如果想把存档放在别处，可以用 `SLAY_DIR` 覆盖存档位置。
 
-## Updating
+## 更新
 
-Updating is part of the app, not something you wire up. Every launch checks
-whether the checkout is behind `origin/main`, and when it is, the menu says so:
+更新功能内置于应用，不需要你自行配置。每次启动都会检查
+检出目录是否落后于 `origin/main`，如果是，菜单会给出提示：
 
-![The menu with a gold notice reading "The Spire has shifted: 3 commits ahead. Run: slay --update"](shots/menu-update.svg)
+![带有一条金色提示的菜单，提示写着“The Spire has shifted: 3 commits ahead. Run: slay --update”](shots/menu-update.svg)
 
-`slay --update` fast-forwards the clone, reinstalls dependencies, recompiles the
-binary, and prints the commit you landed on. It touches only
-`~/.slay-the-cli/app`, so a run in progress is never at risk. Running it when
-you are already current skips the reinstall and the rebuild, so it costs a fetch
-and nothing else.
+`slay --update` 会对克隆目录执行快进，重新安装依赖，重新编译
+二进制文件，并打印最终所在的提交。它只改动
+`~/.slay-the-cli/app`，因此正在进行的一局游戏绝无风险。已经是最新版本时
+运行它，会跳过重新安装和重新构建，所以代价只是一次抓取，
+别无其他。
 
-### How the check stays free
+### 这项检查为何没有代价
 
-Asking a remote at launch would mean waiting on the network before you can play,
-and anything that prints while the game owns the screen scribbles over the
-frame. So it does neither, and splits the work in two:
+在启动时询问远程仓库，意味着必须先等待网络才能开始游玩；
+而游戏占用屏幕期间，任何打印内容都会把画面弄乱。因此它两件事都不做，
+而是把工作拆成两部分：
 
-- **At startup**, it reads only the `origin/main` ref that git already has on
-  disk. That is local, takes about 15 ms, and never touches the network.
-- **The `git fetch`** that refreshes that ref is detached and unref'd, so it
-  cannot delay startup, delay exit, or write to the terminal. Its result is
-  simply there for the next launch to read.
+- **启动时**，它只读取 git 已存在于磁盘上的 `origin/main` 引用。
+  这是本地操作，耗时约 15 ms，从不访问网络。
+- 用于刷新该引用的 **`git fetch`** 以分离方式运行，并已 unref，因此它
+  不会延迟启动或退出，也不会向终端写入任何内容。它的结果
+  只是留在那里，供下一次启动读取。
 
-So the notice is one launch stale by design. That is the whole trick: git's own
-ref store is the cache between the two halves.
+因此，按设计，这条提示会滞后一次启动。这就是全部的诀窍：git 自己的
+引用存储就是这两半之间的缓存。
 
-Checking is automatic but applying is not, deliberately. Recompiling a binary
-out from under a running process is not something to do without being asked.
+检查会自动进行，但应用更新刻意不自动。重新编译一个运行中的进程
+正在使用的二进制文件，不是不经询问就该做的事。
 
-### Turning it off
+### 关闭更新检查
 
-- `--no-update-check` skips the check for one run.
-- `SLAY_NO_UPDATE_CHECK=1` disables it permanently, network and all.
+- `--no-update-check` 会在一次运行中跳过检查。
+- `SLAY_NO_UPDATE_CHECK=1` 会永久禁用该检查，连同相关网络访问一并关闭。
 
-The check also does nothing, silently, when there is no git checkout (a copied
-binary), no `git` on `PATH`, or no network. It never blocks and it never errors.
+如果不存在 git 检出目录（比如只复制了二进制文件）、`PATH` 中没有 `git`，
+或者没有网络，这项检查也会静默地不做任何事。它从不阻塞，也从不报错。
 
-## Command-line flags and environment
+## 命令行参数与环境变量
 
 ```
 slay [--seed FOO] [--character IRONCLAD] [--ascension 0] [--no-color]
 slay --update
 ```
 
-| flag | meaning |
+| 参数 | 含义 |
 | --- | --- |
-| `--seed FOO` | starting seed |
-| `--character ID` | `IRONCLAD`, `SILENT`, `DEFECT` or `WATCHER` |
-| `--ascension N` | 0 to 20, clamped |
-| `--no-color` | plain output, no ANSI color |
-| `--update` | pull, reinstall, rebuild, then exit without starting the game |
-| `--no-update-check` | skip the startup update check this run |
-| `--help` | usage |
+| `--seed FOO` | 起始种子 |
+| `--character ID` | `IRONCLAD`、`SILENT`、`DEFECT` 或 `WATCHER` |
+| `--ascension N` | 0 到 20，超出范围时会钳制到边界 |
+| `--no-color` | 纯文本输出，不使用 ANSI 颜色 |
+| `--update` | 拉取、重新安装、重新构建，然后退出而不启动游戏 |
+| `--no-update-check` | 本次运行跳过启动时的更新检查 |
+| `--help` | 用法 |
 
-| variable | meaning |
+| 环境变量 | 含义 |
 | --- | --- |
-| `SLAY_HOME` | install root, used to locate the checkout for updates |
-| `SLAY_DIR` | where saves and prefs live (default `~/.slay-the-cli`) |
-| `SLAY_NO_UPDATE_CHECK` | set to `1` to never check for updates |
-| `NO_COLOR` | set to anything non-empty for plain output |
+| `SLAY_HOME` | 安装根目录，用于定位检出目录以进行更新 |
+| `SLAY_DIR` | 存档和偏好设置所在的位置（默认 `~/.slay-the-cli`） |
+| `SLAY_NO_UPDATE_CHECK` | 设为 `1` 即可永不检查更新 |
+| `NO_COLOR` | 设为任意非空值，以使用纯文本输出 |
 
-## Troubleshooting
+## 故障排查
 
 **`slay: needs an interactive terminal (stdin and stdout must be TTYs).`**
-The game is being piped or redirected. It needs a real terminal on both stdin
-and stdout, so it cannot run under a pipe, a CI job, or a subprocess with
-captured output.
+游戏正在通过管道传输或被重定向。它需要 stdin 和 stdout
+两端都是真实终端，因此无法在管道、CI 任务或输出被捕获的
+子进程中运行。
 
-**`Terminal too small`.** The minimum is 80x24. The message tells you the
-current size. Every screen has a compact layout down to exactly that.
+**`Terminal too small`。** 最小尺寸为 80x24。这条消息会告诉你
+当前尺寸。每个界面都有紧凑布局，可恰好适配这个最小尺寸。
 
-**`ERR_MODULE_NOT_FOUND` on `node src/cli/main.ts`.** Expected. Use `npm start`
-(that is, `tsx`); see [choosing a package manager](#choosing-a-package-manager).
+**在 `node src/cli/main.ts` 上出现 `ERR_MODULE_NOT_FOUND`。** 这是预期情况。请使用 `npm start`
+（也就是 `tsx`）；参见[选择包管理器](#选择包管理器)。
 
-**The terminal is left in a strange state.** If the process was hard-killed, run
-`reset`. Normal exits (`q`, Ctrl+C, even a crash) restore the terminal on the
-way out.
+**终端被留在异常状态。** 如果进程曾被强制终止，请运行
+`reset`。正常退出（`q`、Ctrl+C，甚至崩溃）都会在退出时
+恢复终端。
 
-**No color.** Check `NO_COLOR` is unset and `--no-color` is not being passed.
+**没有颜色。** 请检查 `NO_COLOR` 未设置，并且未传入 `--no-color`。
 
-**`slay: no git checkout found to update`.** `--update` could not find the
-clone. Set `SLAY_HOME` to the install root (the directory containing `app/`).
+**`slay: no git checkout found to update`。** `--update` 找不到克隆目录。
+请将 `SLAY_HOME` 设置为安装根目录（即包含 `app/` 的目录）。
 
-**A saved run vanished.** Saves live in `~/.slay-the-cli`, not in the checkout.
-If you set `SLAY_DIR` for one launch and not the next, each looks in a different
-place. An unreadable `save.json` falls back to `save.json.bak` automatically; a
-save from an older engine build is discarded with a message on the menu rather
-than crashing.
+**某个已保存的对局不见了。** 存档位于 `~/.slay-the-cli`，而不是检出目录。
+如果你某次启动设置了 `SLAY_DIR`，下一次却没有设置，两次启动查找的就会是
+不同的位置。无法读取的 `save.json` 会自动回退到 `save.json.bak`；来自旧版引擎
+构建的存档会被丢弃，并在菜单上显示一条消息，
+而不是让程序崩溃。
 
-## Uninstalling
+## 卸载
 
-Remove the directory and the lines you added to your shell profile:
+删除该目录，以及你添加到 shell 配置文件中的那些行：
 
 ```sh
 rm -rf ~/.slay-the-cli
 ```
 
-That deletes the checkout, the compiled binary, and your saves together, since
-they all live under that one root. If you symlinked into `/usr/local/bin`,
-`rm /usr/local/bin/slay` as well.
+这会一并删除检出目录、编译好的二进制文件以及你的存档，
+因为它们全都位于同一个根目录下。如果你曾在 `/usr/local/bin` 中创建符号链接，
+也请执行 `rm /usr/local/bin/slay`。
