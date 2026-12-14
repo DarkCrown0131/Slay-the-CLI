@@ -97,7 +97,7 @@ export const corePowers: PowerDef[] = [
     id: "CURL_UP",
     name: "Curl Up",
     kind: "buff",
-    stacking: "none",
+    stacking: "intensity",
     turnBased: false,
     hooks: {
       onAttacked: (ctx, info, damageTaken) => {

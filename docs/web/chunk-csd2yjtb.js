@@ -4121,7 +4121,7 @@ var corePowers = [
     id: "CURL_UP",
     name: "Curl Up",
     kind: "buff",
-    stacking: "none",
+    stacking: "intensity",
     turnBased: false,
     hooks: {
       onAttacked: (ctx, info, damageTaken) => {
@@ -14761,10 +14761,23 @@ var act1MonsterPowers = [
     id: "ENTANGLED",
     name: "Entangled",
     kind: "debuff",
-    stacking: "duration",
-    turnBased: true,
+    stacking: "intensity",
+    turnBased: false,
+    onApply: (ctx, target) => {
+      const p = getPower(ctx, target, "ENTANGLED");
+      if (p)
+        p.justApplied = true;
+    },
     hooks: {
-      canPlayCard: (ctx, card2) => ctx.bundle.cards.get(card2.defId)?.type !== "attack"
+      canPlayCard: (ctx, card2) => ctx.bundle.cards.get(card2.defId)?.type !== "attack",
+      atEndOfRound: (ctx) => {
+        const p = ctx.power;
+        if (p.justApplied) {
+          p.justApplied = false;
+          return;
+        }
+        ctx.queue.addToBottom({ kind: "removePower", target: ctx.owner, powerId: "ENTANGLED" });
+      }
     }
   },
   {
@@ -29355,7 +29368,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.7.2",
+  version: "0.7.3",
   private: true,
   type: "module",
   scripts: {
@@ -64460,5 +64473,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=797526AF5AA755DA64756E2164756E21
-//# sourceMappingURL=chunk-0zvf5k62.js.map
+//# debugId=34851CBCF6FB321F64756E2164756E21
+//# sourceMappingURL=chunk-csd2yjtb.js.map

@@ -7,6 +7,7 @@
 // Mode Shift ticks and the slimes split on both paths.
 
 import type { PowerDef } from "../../engine/content/defs";
+import { getPower } from "../../engine/combat/powerRuntime";
 import { replaceIntent } from "../monsters/act1/_shared";
 
 /** Monster id -> its split move id (Split power interrupt targets). */
@@ -19,13 +20,30 @@ const SPLIT_MOVES: Record<string, string> = {
 export const act1MonsterPowers: PowerDef[] = [
   {
     // Red Slaver's Entangle: the player cannot play Attacks this turn.
+    // Corpus: intensity stacking, turnBased false, so the expiry is
+    // self-managed at the end of the round. justApplied is set by hand and
+    // skips the round-end in which the monster applied it (the same courtesy
+    // applyPower gives turn-based debuffs): a 1-stack Entangled still covers
+    // exactly the player's next turn.
     id: "ENTANGLED",
     name: "Entangled",
     kind: "debuff",
-    stacking: "duration",
-    turnBased: true,
+    stacking: "intensity",
+    turnBased: false,
+    onApply: (ctx, target) => {
+      const p = getPower(ctx, target, "ENTANGLED");
+      if (p) p.justApplied = true;
+    },
     hooks: {
       canPlayCard: (ctx, card) => ctx.bundle.cards.get(card.defId)?.type !== "attack",
+      atEndOfRound: (ctx) => {
+        const p = ctx.power!;
+        if (p.justApplied) {
+          p.justApplied = false;
+          return;
+        }
+        ctx.queue.addToBottom({ kind: "removePower", target: ctx.owner, powerId: "ENTANGLED" });
+      },
     },
   },
   {
