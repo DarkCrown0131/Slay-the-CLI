@@ -717,8 +717,19 @@ function relicAbbrev(name: string): string {
 }
 
 /** Mirror of the engine's playability gate (web UI's isPlayable). */
-function isPlayable(card: CardInstance, energy: number): boolean {
-  if (card.cost === -2) return false;
+function isPlayable(
+  bundle: ContentBundle,
+  card: CardInstance,
+  energy: number,
+  relics: { defId: string }[],
+): boolean {
+  if (card.cost === -2) {
+    // Blue Candle / Medical Kit lift the unplayable gate, at no energy cost.
+    const type = bundle.cards.get(card.defId)?.type;
+    if (type === "curse" && relics.some((r) => r.defId === "BLUE_CANDLE")) return true;
+    if (type === "status" && relics.some((r) => r.defId === "MEDICAL_KIT")) return true;
+    return false;
+  }
   if (card.cost === -1) return true;
   if (card.freeToPlayOnce) return true;
   return energy >= card.costForTurn;
@@ -931,7 +942,7 @@ function buildCombat(g: GameState, ui: UiState, bundle: ContentBundle, screenFoc
       type: def?.type ?? "?",
       rarity: def?.rarity ?? "?",
       targeted: def?.target === "enemy",
-      playable: isPlayable(card, p.energy),
+      playable: isPlayable(bundle, card, p.energy, g.run.relics),
       rules: cardRulesText(card.defId, card.upgrades)
         .split("\n")
         .filter((l) => l.trim().length > 0)

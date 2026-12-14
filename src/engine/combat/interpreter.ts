@@ -183,10 +183,23 @@ function applyDamage(ctx: EffectCtx, target: ActorRef, info: DamageInfo): void {
   if (target.kind === "monster") {
     const m = ctx.combat!.monsters[target.idx];
     if (!m || m.isDead || m.isEscaped) return;
+    let brokeBlock = false;
     if (info.type !== "hpLoss" && m.block > 0) {
       const blocked = Math.min(m.block, d);
       m.block -= blocked;
       d -= blocked;
+      brokeBlock = m.block === 0;
+    }
+    // Hand Drill (attacked(), Monster.cpp:418-435): breaking the enemy's Block
+    // applies 2 Vulnerable. The reference queues the power after the damage and
+    // only attacks break block.
+    if (
+      brokeBlock &&
+      info.type === "attack" &&
+      info.source?.kind === "player" &&
+      ctx.run.relics.some((r) => r.defId === "HAND_DRILL")
+    ) {
+      ctx.queue.addToBottom({ kind: "applyPower", source: PLAYER, target, powerId: "VULNERABLE", amount: 2 });
     }
     // The Boot (attackedUnblockedHelper, Monster.cpp:339-341): 1-4 unblocked
     // attack damage from the player becomes 5. It sits after block and before

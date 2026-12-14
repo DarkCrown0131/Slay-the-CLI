@@ -62,7 +62,6 @@ export const shopRelics: RelicDef[] = [
   },
   {
     // "Whenever you break an enemy's Block, apply 2 Vulnerable."
-    // ENGINE-GAP: no block-broken hook in the damage pipeline.
     id: "HAND_DRILL",
     name: "Hand Drill",
     tier: "shop",
@@ -70,8 +69,8 @@ export const shopRelics: RelicDef[] = [
     hooks: {},
   },
   {
-    // "Unplayable Status cards can now be played..." ENGINE-GAP: same
-    // playability override gap as Blue Candle.
+    // "Unplayable Status cards can now be played. Whenever you play a Status
+    // card, Exhaust it." The engine gate is keyed off MEDICAL_KIT.
     id: "MEDICAL_KIT",
     name: "Medical Kit",
     tier: "shop",

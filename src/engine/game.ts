@@ -256,9 +256,12 @@ export function advance(prev: GameState, cmd: Command, bundle: ContentBundle): G
       if (iid === undefined) throw new Error(`no card at hand index ${cmd.handIdx}`);
       const c = combat.cards[iid]!;
       const def = bundle.cards.get(c.defId)!;
-      // playability
-      if (c.cost === -2) throw new Error("unplayable card");
-      const cost = c.cost === -1 ? 0 : effectiveCost(ctx, c);
+      // playability: Blue Candle and Medical Kit lift the unplayable gate for
+      // curses and statuses. A relic-played card costs 0 (corpus relic text).
+      const candle = def.type === "curse" && hasRelic(state.run, "BLUE_CANDLE");
+      const kit = def.type === "status" && hasRelic(state.run, "MEDICAL_KIT");
+      if (c.cost === -2 && !candle && !kit) throw new Error("unplayable card");
+      const cost = c.cost === -2 ? 0 : c.cost === -1 ? 0 : effectiveCost(ctx, c);
       if (!c.freeToPlayOnce && combat.player.energy < cost) throw new Error("not enough energy");
       if (def.target === "enemy") {
         if (cmd.target === undefined) throw new Error("target required");
@@ -275,9 +278,12 @@ export function advance(prev: GameState, cmd: Command, bundle: ContentBundle): G
         ignoreEnergyTotal: false,
         regardlessOfCost: false,
         purgeOnUse: false,
-        exhaustOnUse: false,
+        exhaustOnUse: candle || kit,
         autoplayed: false,
       });
+      // Blue Candle: "Whenever you play a Curse, lose 1 HP and Exhaust it."
+      // The loss is a real HP loss, so Tungsten Rod reduces it (onLoseHp).
+      if (candle) ctx.queue.addToBottom({ kind: "loseHp", target: PLAYER, amount: 1 });
       runQueue(ctx);
       break;
     }

@@ -35,9 +35,8 @@ function bottledToTop(ctx: HookCtx, type: "attack" | "skill" | "power"): void {
 
 export const uncommonRelics: RelicDef[] = [
   {
-    // "Unplayable Curse cards can now be played..." ENGINE-GAP: the engine
-    // rejects cost -2 cards before any hook fires; needs playability override
-    // plus lose-1-HP-and-exhaust play semantics.
+    // "Unplayable Curse cards can now be played. Whenever you play a Curse,
+    // lose 1 HP and Exhaust it." The engine gate is keyed off BLUE_CANDLE.
     id: "BLUE_CANDLE",
     name: "Blue Candle",
     tier: "uncommon",
