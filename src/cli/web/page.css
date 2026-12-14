@@ -35,7 +35,8 @@ body {
   letter-spacing: 0.5px;
 }
 
-#bar button {
+#bar button,
+#bar a {
   background: #1c1c1c;
   color: #d0d0d0;
   border: 1px solid #3a3a3a;
@@ -43,9 +44,11 @@ body {
   padding: 3px 10px;
   font-size: 12px;
   cursor: pointer;
+  text-decoration: none;
 }
 
-#bar button:hover {
+#bar button:hover,
+#bar a:hover {
   background: #262626;
   border-color: #555;
 }
@@ -75,13 +78,15 @@ body[data-theme="light"] #bar {
   color: #1c1c1c;
 }
 
-body[data-theme="light"] #bar button {
+body[data-theme="light"] #bar button,
+body[data-theme="light"] #bar a {
   background: #fff;
   color: #1c1c1c;
   border-color: #c2c9d4;
 }
 
-body[data-theme="light"] #bar button:hover {
+body[data-theme="light"] #bar button:hover,
+body[data-theme="light"] #bar a:hover {
   background: #e6ebf2;
   border-color: #9aa5b4;
 }

@@ -70,9 +70,32 @@ property in the engine. Use `npm start` (that is, `tsx`) on Node.
 
 ## Installing it for good
 
-`bun run build` compiles a standalone binary to `dist/slay`. It is about 60 MB,
+`bun run build` compiles a standalone binary to `dist/slay`. It is about 95 MB,
 because the Bun runtime is baked in, and it needs nothing installed to run. Put
 its directory on your `PATH` and `slay` works from anywhere.
+
+### No toolchain: download a binary
+
+Every release carries single-file builds for Linux, macOS and Windows. Each one
+is about 95 MB because the Bun runtime is bundled, but it has no runtime
+dependencies and plays offline; saves still live in `~/.slay-the-cli`.
+
+- Any platform: [the latest release](https://github.com/DarkCrown0131/Slay-the-CLI/releases/latest).
+- Linux and macOS, one command (installs `~/.slay-the-cli/app/dist/slay`):
+
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/DarkCrown0131/Slay-the-CLI/main/install.sh | sh
+  ```
+
+- Windows: download `slay-the-cli-windows-x64.zip`, unpack it, and run the exe
+  in Windows Terminal. SmartScreen may warn about an unsigned binary.
+- Browser downloads on macOS carry the quarantine flag; clear it once with
+  `xattr -d com.apple.quarantine ./slay-the-cli-darwin-arm64` (use the arm64
+  build on Apple Silicon, the x64 build on Intel).
+
+Offline play works exactly like a source install: startup never touches the
+network. `--update` only applies to a git checkout, so binary users upgrade by
+re-running the installer or downloading the new release.
 
 ### Linux and macOS
 

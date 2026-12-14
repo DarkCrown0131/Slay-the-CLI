@@ -74,3 +74,92 @@ jobs:
             --title "${{ steps.v.outputs.tag }}" \
             --generate-notes \
             --verify-tag
+
+  # Single-file builds for players without a toolchain. Cross-compiled from
+  # one Linux runner: `bun build --compile --target=...` embeds each target's
+  # own Bun runtime, so nothing here is built for the host that runs it.
+  # Upload is idempotent: a release that already carries all five assets is
+  # left alone, which is the normal case for every ordinary push.
+  binaries:
+    name: single-file binaries
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: v
+        run: |
+          version=$(jq -r '.version // empty' package.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Is anything missing?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.v.outputs.tag }}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::$tag is not released yet, skipping binaries"
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          have=$(gh release view "$tag" --json assets -q '.assets[].name' || true)
+          missing=0
+          for asset in \
+            slay-the-cli-linux-x64.gz \
+            slay-the-cli-linux-arm64.gz \
+            slay-the-cli-darwin-x64.gz \
+            slay-the-cli-darwin-arm64.gz \
+            slay-the-cli-windows-x64.zip
+          do
+            if ! printf '%s\n' "$have" | grep -qx "$asset"; then
+              echo "missing $asset"
+              missing=1
+            fi
+          done
+          if [ "$missing" = "0" ]; then
+            echo "::notice::$tag already carries all five binaries"
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.check.outputs.fresh == 'true'
+        with:
+          bun-version: "1.3.14"
+
+      - name: Build the five binaries
+        if: steps.check.outputs.fresh == 'true'
+        run: |
+          bun install --frozen-lockfile
+          mkdir -p dist
+          for target in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            bun build --compile --target="bun-$target" src/cli/main.ts \
+              --outfile "dist/slay-the-cli-$target"
+            gzip -9 -n "dist/slay-the-cli-$target"
+          done
+          bun build --compile --target=bun-windows-x64 src/cli/main.ts \
+            --outfile dist/slay-the-cli-windows-x64.exe
+          (cd dist && zip -q -9 slay-the-cli-windows-x64.zip slay-the-cli-windows-x64.exe)
+          rm dist/slay-the-cli-windows-x64.exe
+          ls -lh dist
+
+      # The one binary this runner can execute, so a broken bundle fails here
+      # instead of on a player's machine.
+      - name: Smoke the Linux build
+        if: steps.check.outputs.fresh == 'true'
+        run: |
+          gunzip -c dist/slay-the-cli-linux-x64.gz > /tmp/slay
+          chmod +x /tmp/slay
+          /tmp/slay --help | grep -q "the whole Spire"
+
+      - name: Upload
+        if: steps.check.outputs.fresh == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ steps.v.outputs.tag }}" dist/* --clobber

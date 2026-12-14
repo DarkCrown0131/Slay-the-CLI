@@ -33,11 +33,14 @@ deterministic, no runtime dependencies, drawn in plain ASCII with ANSI color.
 ## Play
 
 ```sh
-git clone https://github.com/DarkCrown0511/Slay-the-CLI.git ~/.slay-the-cli/app
+git clone https://github.com/DarkCrown0131/Slay-the-CLI.git ~/.slay-the-cli/app
 cd ~/.slay-the-cli/app
 bun install          # or npm / pnpm / yarn install
 bun src/cli/main.ts  # or npm start
 ```
+
+No toolchain? [Download a single-file binary](https://github.com/DarkCrown0131/Slay-the-CLI/releases/latest)
+for Linux, macOS or Windows; it needs nothing installed and plays offline.
 
 Needs `git`, a terminal at least 80x24, and either [Bun](https://bun.sh) or
 Node 18+. Every launch checks for a newer version in the background and says so

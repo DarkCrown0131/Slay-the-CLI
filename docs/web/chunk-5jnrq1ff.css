@@ -288,9 +288,10 @@ body {
   font-weight: 600;
 }
 
-#bar button {
+#bar button, #bar a {
   color: #d0d0d0;
   cursor: pointer;
+  text-decoration: none;
   background: #1c1c1c;
   border: 1px solid #3a3a3a;
   border-radius: 4px;
@@ -298,7 +299,7 @@ body {
   font-size: 12px;
 }
 
-#bar button:hover {
+#bar button:hover, #bar a:hover {
   background: #262626;
   border-color: #555;
 }
@@ -327,13 +328,13 @@ body[data-theme="light"] #bar {
   border-bottom-color: #d5dae2;
 }
 
-body[data-theme="light"] #bar button {
+body[data-theme="light"] #bar button, body[data-theme="light"] #bar a {
   color: #1c1c1c;
   background: #fff;
   border-color: #c2c9d4;
 }
 
-body[data-theme="light"] #bar button:hover {
+body[data-theme="light"] #bar button:hover, body[data-theme="light"] #bar a:hover {
   background: #e6ebf2;
   border-color: #9aa5b4;
 }
