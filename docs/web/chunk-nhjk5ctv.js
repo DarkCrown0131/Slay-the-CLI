@@ -29368,7 +29368,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.7.3",
+  version: "0.7.4",
   private: true,
   type: "module",
   scripts: {
@@ -52922,7 +52922,7 @@ function buildOverlay(g, top, ui2, focusI, bundle) {
         };
       });
       if (top.pile === "draw" && !frozenEye)
-        rows = rows.sort((a, b) => a.name.localeCompare(b.name));
+        rows = rows.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
       const items = rows.map((r) => ({ label: `${r.name} (${r.cost}) [${r.type}]`, action: null }));
       if (items.length === 0)
         items.push({ label: "(empty)", enabled: false, action: null });
@@ -64473,5 +64473,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=34851CBCF6FB321F64756E2164756E21
-//# sourceMappingURL=chunk-csd2yjtb.js.map
+//# debugId=B9D6053E12C1333364756E2164756E21
+//# sourceMappingURL=chunk-nhjk5ctv.js.map

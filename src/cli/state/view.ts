@@ -1809,8 +1809,10 @@ function buildOverlay(g: GameState, top: Overlay, ui: UiState, focusI: number | 
         };
       });
       // draw-pile order is hidden information - present it sorted, unless
-      // Frozen Eye shows it for real
-      if (top.pile === "draw" && !frozenEye) rows = rows.sort((a, b) => a.name.localeCompare(b.name));
+      // Frozen Eye shows it for real. Compare UTF-16 code units, not
+      // localeCompare: the collation order differs between Windows and Linux
+      // (zh-CN vs en-US), which would make the same frame disagree by platform.
+      if (top.pile === "draw" && !frozenEye) rows = rows.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       const items: RawItem[] = rows.map((r) => ({ label: `${r.name} (${r.cost}) [${r.type}]`, action: null }));
       if (items.length === 0) items.push({ label: "(empty)", enabled: false, action: null });
       return { kind: "list", id: "pile", title: pileTitle(g, top.pile, iids.length), list: makeList(items, top.page, focusI) };

@@ -45,10 +45,10 @@ describe("Frozen Eye (draw pile display)", () => {
   test("without the relic the list is sorted by name and says so", () => {
     const list = pileView(combatWithDrawPile());
     expect(list.title).toContain("顺序隐藏 - 已排序");
-    const labels = list.list.items.map((r) => r.label);
-    const nameOf = (label: string): string => label.slice(0, label.indexOf(" ("));
-    const sorted = [...labels].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-    expect(labels).toEqual(sorted);
+    const names = list.list.items.map((r) => r.label.slice(0, r.label.indexOf(" (")));
+    // sorted by UTF-16 code unit (locale-independent), so this holds on every OS
+    expect(names).toEqual(["打击", "痛击", "防御"]);
+    expect([...names].sort()).toEqual(names);
   });
 
   test("with the relic the list keeps the real order and the title says so", () => {
