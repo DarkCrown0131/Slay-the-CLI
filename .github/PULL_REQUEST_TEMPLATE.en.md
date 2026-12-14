@@ -19,9 +19,11 @@
 - [ ] Deliberate deviations from the original carry a flagging comment.
 - [ ] No snapshot in `tests/cli/fixtures/` was hand-edited. Frames changed only by
       changing the renderer and running `bun run fixtures`.
-- [ ] Frames are still pure ASCII and exactly rows x cols at every size.
-- [ ] Layer boundaries hold: `src/engine` stays pure, and in `src/cli` only
-      `term/ io/ app.ts main.ts` touch the OS.
+- [ ] Frames contain only printable text (ASCII and Chinese) and ANSI color
+      codes; wide characters take two columns, and every size is exactly rows x cols.
+- [ ] Layer boundaries hold: `src/engine` stays pure; in `src/cli`,
+      `render/ input/ state/ text/` stay pure, terminal I/O lives in
+      `term/ io/ app.ts main.ts`, and browser I/O lives in `src/cli/web/`.
 - [ ] `dependencies` is still empty.
 - [ ] No em dashes or other typographic punctuation, in copy or comments.
 - [ ] No generated file edited by hand (portraits, `docs/shots/*.svg`).

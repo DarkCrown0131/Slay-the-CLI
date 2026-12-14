@@ -35,7 +35,7 @@ PORT=3040 bun run web:serve
 ```text
 slay-the-cli:save       当前对局（与 save.json 相同的 JSON）
 slay-the-cli:save.bak   上一次对局
-slay-the-cli:prefs      seed / character / ascension / color / vimKeys
+slay-the-cli:prefs      seed / character / ascension / color / theme / vimKeys
 ```
 
 localStorage 按浏览器和来源（origin）隔离，因此每位玩家都在自己的机器上保有自己的对局，并且 `http://127.0.0.1:3030` 与 `http://127.0.0.1:3040` 不共享存档。
@@ -54,4 +54,4 @@ netsh interface ipv4 show excludedportrange protocol=tcp
 
 ## 终端尺寸
 
-画面仍是 `cols x rows`；页面会让 xterm.js 适配容器。低于 80x24 时，游戏会显示自己的 "terminal too small" 屏幕。请使用较宽的窗口；如果浏览器窗口较窄，请使用较小的字号。
+画面仍是 `cols x rows`；页面会让 xterm.js 适配容器。低于 80x24 时，游戏会显示自己的“终端太小”屏幕，第二行提示至少需要 80x24 以及当前尺寸。请使用较宽的窗口；如果浏览器窗口较窄，请使用较小的字号。

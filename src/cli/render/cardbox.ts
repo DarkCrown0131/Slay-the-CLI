@@ -26,17 +26,17 @@ export interface CardBoxData {
   name: string;
   /** hex accent for the name; null = plain */
   color: string | null;
-  /** display type row ("Attack", "Skill"...); "" = none */
+  /** display type row, already localized (for example "攻击", "技能"); "" = none */
   type: string;
   targeted: boolean;
   /** rules text lines (unwrapped; wrapped to fit here) */
   rules: string[];
-  /** the card's live numbers, right-aligned on the last inner row: "9 dmg".
+  /** the card's live numbers, right-aligned on the last inner row: "5 伤".
    *  tone says whether a power raised it (up) or Weak/Frail cut it (down). */
   preview?: { text: string; tone: "up" | "down" | "flat" } | null;
   /** whole box dim (unplayable / unaffordable / sold / taken) */
   dim: boolean;
-  /** state word on the last inner row ("taken"); survives --no-color, where
+  /** state word on the last inner row ("已拾取"); survives --no-color, where
    *  dim is a no-op and would otherwise be the only signal */
   note?: string | null;
 }

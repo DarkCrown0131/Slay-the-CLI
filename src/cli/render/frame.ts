@@ -1,6 +1,6 @@
 // renderFrame: (View, cols x rows, Theme) -> string[]. PURE and total: the
 // result always has exactly `rows` lines, each exactly `cols` visible columns
-// (padded/hard-clipped), pure ASCII plus SGR codes. Snapshot- and
+// (padded/hard-clipped), printable ASCII and CJK text plus SGR codes. Snapshot- and
 // invariant-tested in tests/cli/frame.test.ts.
 
 import type { View } from "../state/view";

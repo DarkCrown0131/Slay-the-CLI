@@ -203,9 +203,9 @@ intentions enforce the boundaries:
 | --- | --- |
 | `src/engine` | Pure deterministic core: RNG, action queue, damage resolution. No DOM, Bun/Node APIs or clock; randomness comes only from the seed |
 | `src/content` | Content bundle: cards, relics, potions, powers, enemies, events. Numbers come from `data/corpus/*.json` |
-| `src/cli` | Terminal interface. `render/ input/ state/ text/` are pure and snapshot-testable; only `term/ io/ app.ts main.ts` touch the system |
+| `src/cli` | Terminal interface. `render/ input/ state/ text/` are pure and snapshot-testable; on the terminal side only `term/ io/ app.ts main.ts` touch the system |
 | `src/cli/web` | Browser shell: xterm.js terminal and localStorage saves, with no game logic added |
-| `data/corpus` | Audited factual data, read by tests and tools only and never imported by the engine |
+| `data/corpus` | Audited factual data, read by `tests/`, `tools/`, and the copy tables in `src/cli/text/`, never imported by the engine |
 | `tools` | Build, generator and audit tools |
 
 ```sh
@@ -250,11 +250,14 @@ impressions.
 
 Slay the CLI Chinese edition is an unofficial, non-commercial fan
 reimplementation. It is not affiliated with Mega Crit Games LLC, nor endorsed,
-sponsored or approved by it. The repository contains no game code, event text is
-paraphrased, and the only game artwork it includes is the official application
-icon `assets/icon.ico`, rotated 180 degrees to distinguish this project from the
-original and used to identify the program. That icon is copyright Mega Crit
-Games LLC. The other ASCII portraits are derived works emitted by generators.
+sponsored or approved by it. The repository contains no game code. Event and
+rules prose is rewritten; card, relic, status and similar names use the official
+Simplified Chinese localization, and the English source lines kept in the event
+table are lookup keys only and never shown as interface copy. The only game
+artwork it includes is the official application icon `assets/icon.ico`, rotated
+180 degrees to distinguish this project from the original and used to identify
+the program. That icon is copyright Mega Crit Games LLC. The other ASCII
+portraits are derived works emitted by generators.
 This is no substitute for owning the original game:
 **please buy [Slay the Spire](https://store.steampowered.com/app/646570/Slay_the_Spire/).**
 The complete notice is in [docs/LEGAL.en.md](docs/LEGAL.en.md).

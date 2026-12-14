@@ -55,8 +55,8 @@ inspected cards and scrolled the map, so they mean the same thing either way.
 And typing a seed is still typing, so `s` then `hjkl` spells HJKL.
 
 Whichever way the setting sits, the hint line along the bottom prints the keys
-that are actually live, so a fight reads `[L] log` under vim bindings and
-`[l] log` without them.
+that are actually live, so a fight reads `[L] 日志` under vim bindings and
+`[l] 日志` without them.
 
 ![The settings overlay with vim keys switched on](shots/settings.svg)
 
@@ -127,24 +127,26 @@ no size that breaks it.
 ## Reading a fight
 
 Cards print what they will really do, not what they were printed with. The last
-row of every card box carries the live number: `9 dmg` on a Strike under
-Strength 3, `3 blk` on a Defend under Frail, `5 dmg x2` on Twin Strike. It goes
-green when a power raised it and red when Weak or Frail cut it, so a bad turn is
-visible before you commit to it. Aiming a card prices every enemy in the
-targeting strip (`[1] Cultist (9)`), which is where Vulnerable shows up.
+row of every card box carries the live number: for example `5 格` on a Defend
+and `6 伤` on a Strike. It goes green when a power raised it and red when Weak
+or Frail cut it, so a bad turn is visible before you commit to it. Aiming a card
+prices every enemy in the targeting strip
+(`为 打击 选择目标: >[1] 红虱虫 (6)`), which is where Vulnerable shows up.
 
 Between the enemies and your panel, one line says how the turn ends:
 
 ```
-INCOMING 16    BLOCK 5    NET -11
+受击 18    格挡 0    净 -18
 ```
 
 That is every living attacker's damage added up against the block you are
 holding, in one place, because they used to sit at opposite ends of the screen.
 
-The header carries a potion slot per character, always: `POT F-B` is a Fire
-Potion, an empty slot and a Block Potion. The log names the card that was
-played, including the ones you did not choose: `Havoc plays Immolate`.
+When space allows, the header prints full potion names
+(`药水 火焰药水 不死药 格挡药水`); on narrow screens they shorten to one
+character each. The potion strip marks held potions with tags such as
+`[火] [不] [格]`. The log names the card that was played, including ones you
+did not choose: `破灭 打出 燔祭`.
 
 ## Screens
 
@@ -166,7 +168,8 @@ resumes exactly where you left off. There is no save slot to manage and no
 confirmation to sit through.
 
 `prefs.json` beside it remembers your last character, seed, ascension, color
-setting and whether vim keys are on, so the menu comes back the way you left it.
+setting, theme and whether vim keys are on, so the menu comes back the way you
+left it.
 
 `SLAY_DIR` moves both files elsewhere. See
 [INSTALL.md](INSTALL.en.md#where-things-live) for the full layout, and its
@@ -177,7 +180,8 @@ gone missing.
 
 Color is on by default and uses xterm-256. `--no-color` or `NO_COLOR=1` gives
 plain output, which is also what you get when the output is not a terminal.
-Every frame is pure ASCII underneath, so the game is readable either way.
+Every frame is made of printable ASCII and Chinese characters; ANSI color is
+only styling layered on top, so the game is readable either way.
 
 Color carries meaning rather than decoration. Map nodes wear their room: green
 rest, blue merchant, gold treasure, red elite, purple unknown, and bold for the

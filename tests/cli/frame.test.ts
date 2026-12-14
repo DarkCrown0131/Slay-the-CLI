@@ -6,8 +6,8 @@
 //   bun tests/cli/gen-fixtures.ts
 //
 // Invariants (every fixture + a deterministic multi-seed sweep): exactly
-// `rows` lines, ANSI-stripped width exactly `cols`, pure ASCII, no tabs -
-// in both THEME_PLAIN and THEME_256.
+// `rows` lines, ANSI-stripped width exactly `cols`, printable text only,
+// no tabs or U+FFFD - in both THEME_PLAIN and THEME_256.
 
 import { test, expect, describe } from "bun:test";
 import { readFileSync, existsSync } from "node:fs";

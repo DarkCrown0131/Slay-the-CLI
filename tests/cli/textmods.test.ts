@@ -24,7 +24,7 @@ describe("resolveMarkup", () => {
 });
 
 describe("relicText", () => {
-  test("resolves a real relic and is pure ASCII", () => {
+  test("resolves a real relic and is renderable", () => {
     const t = relicText("AKABEKO");
     expect(t).toContain("攻击");
     expect(t).toContain("8 点伤害");
@@ -108,7 +108,7 @@ describe("keyword glossary", () => {
     expect(cardGlossary("AFTER_IMAGE", 1).map((k) => k.name)).toEqual(["固有"]);
     expect(relicGlossary("BLUE_CANDLE").map((k) => k.name)).toEqual(["无法打出", "消耗"]);
   });
-  test("every defined keyword is pure ASCII and says something", () => {
+  test("every defined keyword is renderable and says something", () => {
     for (const k of glossary(["$Exhaust $Ethereal $Innate $Retain $Scry $Evoke"])) {
       expect(k.text.length).toBeGreaterThan(0);
       // 汉化后释义为中文：不变量改为"可渲染"（无 "?" 替换残留、无控制字符，

@@ -1,13 +1,12 @@
 # Turns a version bump on main into a tag and a GitHub release.
 #
 # package.json's version is ground truth (see AGENTS.md, "When to bump"): the
-# title screen renders it, so the bump arrives in the PR that earned it. This
-# job only publishes what the merge already decided. It never writes to main,
-# which is protected and would refuse the bot anyway.
+# title screen renders it, so a bump arrives with the change that describes it.
+# On pushes to main this job reads the version and publishes what is already
+# committed there. It never writes to main.
 #
-# It does not wait for ci: the same commit already passed the three required
-# checks on its PR, and protection keeps PRs up to date with main, so a merge
-# is a commit CI has already seen.
+# It does not wait for ci: direct pushes and merges run both workflows
+# independently, so this job may start before ci has reported.
 name: release
 
 on:
@@ -64,7 +63,7 @@ jobs:
           git tag -a "${{ steps.v.outputs.tag }}" -m "Slay the CLI ${{ steps.v.outputs.tag }}"
           git push origin "${{ steps.v.outputs.tag }}"
 
-      # main is squash-merged PR titles, so the generated notes read as a changelog
+      # notes come from the commits on main, so write commit messages as changelog entries
       - name: Cut the release
         if: steps.check.outputs.fresh == 'true'
         env:

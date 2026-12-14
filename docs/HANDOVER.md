@@ -15,10 +15,10 @@
   2. 浏览器版：同一套游戏代码跑在 xterm.js 上，静态站点可直接玩。
   3. 亮/暗主题切换（白底为默认），选择会被记住。
   4. 存档导出/导入（网页工具栏），与终端版存档格式相同。
-- 版本：`package.json` 的 `version`（当前 `0.8.1`）是唯一版本号，标题页和
+- 版本：`package.json` 的 `version`（当前 `0.8.2`）是唯一版本号，标题页和
   README 会打印它。汉化与网页版属于玩家可见改动，bump 按 `AGENTS.md` 第 9 节走。
 - 技术栈：Bun + TypeScript，`dependencies` 保持为空（零运行时依赖），
-  devDependency 只有打包/测试需要的。
+  devDependency 用于类型检查、Node 启动入口（`tsx`）与浏览器版打包（xterm.js）。
 
 ### 三层结构
 
@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | `src/engine` | 纯确定性核心：战斗、地图、奖励、run 状态 | 无 DOM、无 Bun/Node API、无时钟、随机只走种子 RNG |
 | `src/content` | 内容包：卡牌/遗物/药水/能力/怪物/事件 | 数值以 `data/corpus/*.json` 为准，不许拍脑袋 |
-| `src/cli` | TUI：`render/ input/ state/ text/` 纯函数，`term/ io/ app.ts main.ts` 才碰操作系统 | 帧可快照测试 |
+| `src/cli` | TUI：`render/ input/ state/ text/` 纯函数，终端侧由 `term/ io/ app.ts main.ts` 接触操作系统 | 帧可快照测试 |
 | `src/cli/web` | 浏览器入口：xterm.js 终端、localStorage 存档、工具栏 | 复用上面全部，不加游戏逻辑 |
 | `tools/` | 构建与生成脚本 | 产物不手改 |
 
@@ -36,7 +36,7 @@
 
 ```sh
 bun src/cli/main.ts        # 直接跑（需要真终端，pty 不算）
-bun test                   # 全量测试，约 20 秒，当前 2084 pass 0 fail
+bun test                   # 全量测试，约 20 秒；通过情况以命令输出为准
 bun run fixtures           # 重生成 tests/cli/fixtures/*.txt（改过 UI 才需要）
 bun run shots              # 重生成 docs/shots/*.svg（改过 UI 才需要）
 ```

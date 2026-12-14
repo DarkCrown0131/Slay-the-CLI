@@ -23,12 +23,13 @@ still missing.
      remembered.
   4. Save export/import (web toolbar), in the same save format as the terminal
      version.
-- Version: `version` in `package.json` (currently `0.8.1`) is the only version
+- Version: `version` in `package.json` (currently `0.8.2`) is the only version
   number; the title screen and README print it. Chinese localization and the
   browser build are player-visible changes, so bump according to section 9 of
   `AGENTS.md`.
 - Tech stack: Bun + TypeScript; `dependencies` stays empty (zero runtime
-  dependencies); devDependencies are only what packaging/testing needs.
+  dependencies); devDependencies cover type checking, the Node entry point
+  (`tsx`) and browser-build packages (xterm.js).
 
 ### Three-layer structure
 
@@ -36,7 +37,7 @@ still missing.
 | --- | --- | --- |
 | `src/engine` | Pure deterministic core: combat, map, rewards, run state | No DOM, no Bun/Node APIs, no clock; randomness only through the seeded RNG |
 | `src/content` | Content bundle: cards/relics/potions/powers/monsters/events | Numbers follow `data/corpus/*.json`; no guessing |
-| `src/cli` | TUI: `render/ input/ state/ text/` are pure functions; only `term/ io/ app.ts main.ts` touch the OS | Frames are snapshot-testable |
+| `src/cli` | TUI: `render/ input/ state/ text/` are pure functions; on the terminal side, `term/ io/ app.ts main.ts` touch the OS | Frames are snapshot-testable |
 | `src/cli/web` | Browser entry: xterm.js terminal, localStorage saves, toolbar | Reuses all of the above, adds no game logic |
 | `tools/` | Build and generation scripts | Never hand-edit generated artifacts |
 
@@ -46,7 +47,7 @@ Terminal version:
 
 ```sh
 bun src/cli/main.ts        # run directly (needs a real terminal; a pty does not count)
-bun test                   # full test suite, about 20 seconds, currently 2084 pass 0 fail
+bun test                   # full test suite, about 20 seconds; check its output for the current result
 bun run fixtures           # regenerate tests/cli/fixtures/*.txt (only needed after UI changes)
 bun run shots              # regenerate docs/shots/*.svg (only needed after UI changes)
 ```

@@ -275,7 +275,7 @@ export interface CombatView {
     playable: boolean;
     /** full rules text, split into lines */
     rules: string[];
-    /** what the card would really do right now ("9 dmg", "3 blk"), with the
+    /** what the card would really do right now ("5 伤", "6 格"), with the
      *  tone saying whether powers pushed it up or down. null = nothing to show */
     preview: { text: string; tone: "up" | "down" | "flat" } | null;
   }[];
@@ -655,8 +655,8 @@ function buildIntentView(bundle: ContentBundle, info: IntentInfo | null): Intent
 }
 
 /**
- * The card's real numbers as one short line ("9 dmg", "9 dmg x2", "3 blk",
- * "9 dmg / 5 blk"), with the tone set by comparing against the printed value:
+ * The card's real numbers as one short line ("5 伤", "5 伤 x2", "6 格",
+ * "5 伤 / 6 格"), with the tone set by comparing against the printed value:
  * up when a power raised it, down when Weak or Frail cut it.
  */
 function handPreview(
@@ -1700,7 +1700,7 @@ function describeInspect(
   };
 }
 
-/** Card rules as display lines: blank lines dropped, ASCII enforced. */
+/** Card rules as display lines: blank lines dropped, sanitized for rendering. */
 function cardRules(defId: string, upgrades: number): string[] {
   return cardRulesText(defId, upgrades)
     .split("\n")

@@ -38,23 +38,22 @@ alone, and it runs as part of the suite.
 
 ## How a change lands
 
-`main` is protected, so every change arrives as a pull request. Nothing here is
-unusual, but it is all enforced rather than requested:
+`main` currently has no branch protection, and maintainers push to it directly.
+Outside contributors can create a branch or fork and open a pull request against
+`main`. CI runs three checks on pull requests and on pushes to `main`:
 
-1. **Branch or fork**, then push and open a PR against `main`.
-2. **CI must pass.** Three required checks: `test`, `generated files`, and
-   `node`. They run on every push to the PR, take about a minute, and a red one
-   blocks the merge button.
-3. **One approving review** is required, and pushing new commits dismisses a
-   stale approval. Review comment threads have to be resolved before merging.
-4. **Your branch must be up to date with `main`** before merging. The button to
-   update it is on the PR.
-5. **Merges are squash-only.** Your commits become one commit on `main`, titled
-   with the PR title, and the branch is deleted automatically. `main` keeps a
-   linear history, and force pushes and deletions are refused.
+1. **`test`**: runs the full `bun test` suite.
+2. **`generated files`**: regenerates fixtures and shots, then checks that
+   `tests/cli/fixtures` and `docs/shots` have no uncommitted diff.
+3. **`node`**: runs `npm install` and `npm start --silent -- --help` on Node 20,
+   grepping the output to confirm that the whole module graph loads.
 
-So write the PR title as the commit message you want in the log: a short
-imperative sentence, no prefix tags. `git log` on `main` shows the house style.
+These checks are the standard for contributor self-review, but the current
+repository settings do not enforce pull requests, approving reviews, branch
+synchronization, squash-only merges, or automatic branch deletion.
+
+Write commits and PR titles as short imperative sentences, with no prefix tags.
+`git log` on `main` shows the house style.
 
 ## Scripts
 
@@ -75,15 +74,17 @@ bun run dev:bun    # npm run dev    watch mode
 ## Releases
 
 `package.json`'s `version` is the only version in the repo. The title screen
-prints it and the README banner says the same, so **bump it in the pull request
+prints it and the README banner says the same, so **bump it in the same change
 that earned the bump**, then run `bun run fixtures && bun run shots` and commit
 the result. Patch for a fix, minor for new player-visible behavior, major for
 anything that breaks existing saves or flags, nothing for a docs-only change.
 The full table is in [`AGENTS.md`](../AGENTS.en.md#9-when-to-bump-the-version).
 
-On merge, a workflow tags `v<version>` and cuts a GitHub release with notes
-generated from the squashed commit titles. If the version did not change, it
-does nothing, which is the normal case.
+After a push to `main`, `.github/workflows/release.yml` reads the version. If
+tag `v<version>` does not exist yet, it tags the commit and cuts a GitHub release
+with notes generated from the commits on `main`, then attaches the single-file
+binaries for each platform. If the tag already exists, it does nothing, which is
+the normal case.
 
 ## Layout
 
@@ -92,11 +93,12 @@ does nothing, which is the normal case.
 | `src/engine` | the pure deterministic core: a bit-exact RNG, the action queue, the damage pipeline |
 | `src/content` | the forkable game-content bundle |
 | `src/cli` | the TUI: a pure snapshot-tested renderer plus a thin terminal driver |
-| `data/corpus` | audited ground-truth data, read by tests and tools only |
+| `data/corpus` | audited ground-truth data, read by `tests/`, `tools/`, and the copy tables in `src/cli/text/`, never by the engine |
 | `tools` | generators and audits, including the portrait and screenshot generators |
 
-Inside `src/cli`, `render/ input/ state/ text/` are pure, and only
-`term/ io/ app.ts main.ts` may touch the OS. That split is what makes
+Inside `src/cli`, `render/ input/ state/ text/` are pure. On the terminal side
+only `term/ io/ app.ts main.ts` may touch the OS; browser-side DOM, localStorage
+and xterm.js access lives in `src/cli/web/`. That split is what makes
 `renderFrame` and `buildView` snapshot-testable, and it is enforced by
 `tests/cli/boundaries.test.ts` rather than by convention.
 
@@ -112,13 +114,16 @@ Inside `src/cli`, `render/ input/ state/ text/` are pure, and only
    expected UI. Change the renderer, run `bun run fixtures`, and read the diff
    like a screenshot. A PR that edits a fixture directly to make a test pass is
    the one change guaranteed to be rejected.
-4. **Frames stay pure ASCII**, every byte under 0x80, exactly rows x cols at
-   every size. Layout math lives in `src/cli/render/layout.ts` and must stay
-   total (clamped) at all sizes, including 80x24.
+4. **Frames contain only printable text and ANSI color codes**, with ASCII and
+   Chinese allowed; wide characters take two columns, and tabs or replacement
+   characters are forbidden. Every size is exactly rows lines of cols display
+   columns. Layout math lives in `src/cli/render/layout.ts` and must stay total
+   (clamped) at all sizes, including 80x24.
 5. **Respect the layer boundaries**, which are enforced by tests, not honor
    system. `src/engine` is pure and deterministic: no clock, no I/O, no
    randomness outside the seeded RNG. In `src/cli`, only `term/ io/ app.ts
-   main.ts` may touch the OS.
+   main.ts` may touch the OS on the terminal side; browser-side DOM, localStorage
+   and xterm.js access lives in `src/cli/web/`.
 6. **Never make startup wait on the network**, and never print while the TUI
    owns the screen. The update check in `src/cli/io/update.ts` is built around
    this; see how it splits local reads from a detached fetch.

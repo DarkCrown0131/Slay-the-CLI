@@ -38,23 +38,21 @@ bun test        # the whole suite, all of it must pass
 
 ## 变更如何合入
 
-`main` 是受保护的，所以每项变更都以 pull request 的形式提交。这里没有
-什么不寻常之处，但所有规定都是强制执行的，而不只是提出要求：
+`main` 当前没有分支保护，维护者可以直接向 `main` 推送提交。外部贡献可以
+创建分支或 fork，然后向 `main` 发起 pull request。CI 会在 pull request 和
+推送到 `main` 时运行三项检查：
 
-1. **创建分支或 fork**，然后推送并针对 `main` 发起 PR。
-2. **CI 必须通过。** 三项必需的检查项：`test`、`generated files` 和
-   `node`。它们会在每次推送到 PR 时运行，大约需要一分钟，只要有一项变红，
-   合并按钮就会不可用。
-3. **需要一名评审者批准**，并且推送新提交会使过期的批准失效。合并前，
-   评审评论线程必须已解决。
-4. **合并前，你的分支必须与 `main` 保持同步。** 更新分支的按钮
-   位于 PR 页面上。
-5. **仅允许 squash 合并。** 你的提交会在 `main` 上变成一个提交，
-   标题使用 PR 标题，并且分支会被自动删除。`main` 保持线性历史，
-   强制推送和删除都会被拒绝。
+1. **`test`**：运行全量 `bun test`。
+2. **`generated files`**：重新生成快照夹具与截图，确认 `tests/cli/fixtures`
+   与 `docs/shots` 没有未提交的差异。
+3. **`node`**：在 Node 20 下执行 `npm install`，再用
+   `npm start --silent -- --help` 确认整个模块图能够加载并输出帮助文本。
 
-所以，把 PR 标题写成你希望出现在日志中的提交消息：一句简短的祈使句，
-不带前缀标签。`main` 上的 `git log` 展示了本仓库的行文风格。
+这些检查是贡献者自查的标准，但当前仓库设置并没有强制要求 pull request、
+审批审查、分支与 `main` 同步，也没有强制仅允许 squash 合并或自动删除分支。
+
+提交信息和 PR 标题写成一句简短的祈使句，不带前缀标签。`main` 上的
+`git log` 展示了本仓库的行文风格。
 
 ## 脚本
 
@@ -75,15 +73,16 @@ bun run dev:bun    # npm run dev    watch mode
 ## 发布
 
 `package.json` 的 `version` 是仓库中唯一的版本号。标题界面会打印它，
-README 横幅也写着相同的版本号，所以**请在赢得这次版本提升的 pull request
-中提升它**，然后运行 `bun run fixtures && bun run shots` 并提交结果。
+README 横幅也写着相同的版本号，所以**请在引入这次改动的同一次提交中提升它**，
+然后运行 `bun run fixtures && bun run shots` 并提交结果。
 修复用补丁版本，新的玩家可见行为用次版本，任何破坏现有存档或标志的
 变更用主版本，仅文档变更则不用提升。
 完整表格见 [`AGENTS.md`](../AGENTS.md#9-何时升级版本号)。
 
-合并时，一个工作流会打上 `v<version>` 标签，并创建一个 GitHub 发布版本，
-其说明由 squash 后的提交标题生成。如果版本没有变化，它什么也不做，
-这是正常情况。
+推送到 `main` 后，`.github/workflows/release.yml` 会读取新的版本号。
+如果 `v<version>` 标签尚不存在，它会打上该标签，并创建一个 GitHub 发布版本，
+其说明由 `main` 上的提交生成，随后附加各平台的单文件二进制。
+如果标签已经存在，它什么也不做，这是正常情况。
 
 ## 目录结构
 
@@ -92,13 +91,14 @@ README 横幅也写着相同的版本号，所以**请在赢得这次版本提�
 | `src/engine` | 纯确定性核心：逐位精确的 RNG、动作队列、伤害管线 |
 | `src/content` | 可供 fork 的游戏内容包 |
 | `src/cli` | TUI：一个经过快照测试的纯渲染器，加上一层轻薄的终端驱动 |
-| `data/corpus` | 经审计的事实基准数据，仅供测试和工具读取 |
+| `data/corpus` | 经审计的事实基准数据，由 `tests/`、`tools/` 与 `src/cli/text/` 的文案表读取，不被引擎导入 |
 | `tools` | 生成器和审计工具，包括字符肖像生成器和截图生成器 |
 
-在 `src/cli` 内部，`render/ input/ state/ text/` 是纯的，只有
-`term/ io/ app.ts main.ts` 可以接触操作系统。正是这种划分使
-`renderFrame` 和 `buildView` 可以进行快照测试，而且这一点由
-`tests/cli/boundaries.test.ts` 强制执行，而不是靠约定。
+在 `src/cli` 内部，`render/ input/ state/ text/` 是纯的；终端侧只有
+`term/ io/ app.ts main.ts` 可以接触操作系统，浏览器侧的 DOM、localStorage
+与 xterm.js 访问集中在 `src/cli/web/`。正是这种划分使 `renderFrame` 和
+`buildView` 可以进行快照测试，而且这一点由 `tests/cli/boundaries.test.ts`
+强制执行，而不是靠约定。
 
 ## 会让 PR 被退回的规则
 
@@ -112,13 +112,15 @@ README 横幅也写着相同的版本号，所以**请在赢得这次版本提�
    预期的 UI。修改渲染器，运行 `bun run fixtures`，然后像看截图一样
    阅读 diff。为了让测试通过而直接编辑快照夹具的 PR，是唯一保证
    会被拒绝的改动。
-4. **帧始终为纯 ASCII**，每个字节都低于 0x80，在每个尺寸下都恰好为
-   行数 x 列数。布局计算位于 `src/cli/render/layout.ts`，并且必须
-   在所有尺寸下保持全定义（经钳制），包括 80x24。
+4. **帧只包含可显示文本与 ANSI 颜色码**，允许 ASCII 与中文；中文按终端
+   双列宽计算，不得含 tab 或替换字符。在每个尺寸下行数都恰好为 rows，
+   每行显示宽度都恰好为 cols。布局计算位于 `src/cli/render/layout.ts`，
+   并且必须在所有尺寸下保持全定义（经钳制），包括 80x24。
 5. **遵守分层边界**，这些边界由测试强制执行，而不是靠自觉。
    `src/engine` 是纯净且确定性的：没有时钟、没有 I/O，也没有种子 RNG
-   之外的随机性。在 `src/cli` 中，只有 `term/ io/ app.ts
-   main.ts` 可以接触操作系统。
+   之外的随机性。在 `src/cli` 中，终端侧只有 `term/ io/ app.ts main.ts`
+   可以接触操作系统，浏览器侧的 DOM、localStorage 与 xterm.js 访问集中在
+   `src/cli/web/`。
 6. **绝不让启动过程等待网络**，也绝不在 TUI 占用屏幕时打印任何内容。
    `src/cli/io/update.ts` 中的更新检查就是围绕这一点构建的；
    看看它如何将本地读取与分离式抓取分开。

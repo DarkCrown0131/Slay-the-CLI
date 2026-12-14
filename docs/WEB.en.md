@@ -39,7 +39,7 @@ Storage keys mirror the CLI's files one for one:
 ```text
 slay-the-cli:save       current run (same JSON as save.json)
 slay-the-cli:save.bak   previous run
-slay-the-cli:prefs      seed / character / ascension / color / vimKeys
+slay-the-cli:prefs      seed / character / ascension / color / theme / vimKeys
 ```
 
 localStorage is per browser and per origin, so every player keeps their own
@@ -66,5 +66,6 @@ elevated shell with `net stop winnat` (restart it afterwards).
 ## Terminal size
 
 The frame is still `cols x rows`; the page asks xterm.js to fit the container.
-Below 80x24 the game shows its own "terminal too small" screen. Use a wide
+Below 80x24 the game shows its own `终端太小` screen (terminal too small), with
+a second line giving the required 80x24 minimum and the current size. Use a wide
 window, and a small font size if the browser window is narrow.

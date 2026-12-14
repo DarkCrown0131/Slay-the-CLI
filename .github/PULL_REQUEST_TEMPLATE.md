@@ -18,8 +18,8 @@
 - [ ] 数值来自 `data/corpus`，不是凭记忆。改动数值时附上来源。
 - [ ] 对原版的有意偏差带有标记注释。
 - [ ] 没有手改 `tests/cli/fixtures/` 中的任何快照。帧的变化只通过修改渲染器并运行 `bun run fixtures` 产生。
-- [ ] 帧仍然是纯 ASCII，并且在每种尺寸下都恰好是 rows x cols。
-- [ ] 分层边界成立：`src/engine` 保持纯净，`src/cli` 中只有 `term/ io/ app.ts main.ts` 接触操作系统。
+- [ ] 帧只含可显示文本（ASCII 与中文）和 ANSI 颜色码；中文按双列宽计算，在每种尺寸下行数恰好为 rows，每行显示宽度恰好为 cols。
+- [ ] 分层边界成立：`src/engine` 保持纯净；`src/cli` 中 `render/ input/ state/ text/` 保持纯净，终端 I/O 位于 `term/ io/ app.ts main.ts`，浏览器 I/O 位于 `src/cli/web/`。
 - [ ] `dependencies` 仍然为空。
 - [ ] 文案和注释中没有长破折号或其他排版标点。
 - [ ] 没有手改生成文件（字符肖像、`docs/shots/*.svg`）。

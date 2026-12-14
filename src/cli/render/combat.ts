@@ -196,9 +196,9 @@ function handLine(h: CombatView["hand"][number], focused: boolean, theme: Theme,
 }
 
 /**
- * INCOMING vs BLOCK, centered between the enemy row and your panel: the two
- * numbers a turn is decided by, printed next to each other rather than at
- * opposite ends of the screen.
+ * Incoming damage, block and the net result (受击, 格挡, 净), centered between
+ * the enemy row and your panel: the numbers a turn is decided by, printed
+ * next to each other rather than at opposite ends of the screen.
  */
 function threatLine(v: CombatView, width: number, theme: Theme): string {
   const { incoming, block } = v.threat;

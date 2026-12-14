@@ -23,10 +23,13 @@ sponsorship, or affiliation is made or implied.
   of Mega Crit Games LLC and no license to it is granted by this repository.
   Apart from that single rotated icon, no art, audio, fonts, sprites, or data
   files from the game are included or redistributed.
-- **No copied prose.** Event text is deliberately paraphrased. Card, relic, and
-  power text is written as functional rules description; short strings such as
-  "Deal 6 damage." coincide with the original because a rule stated precisely
-  admits few other phrasings.
+- **Rewritten display prose, official names.** Event text and rules descriptions
+  are deliberately paraphrased or written as functional rules summaries. Card,
+  relic, power, status and similar names and terms use the official Simplified
+  Chinese localization. The English source lines kept in the event table are
+  lookup keys only and are never shown as interface copy. Short rule sentences
+  such as "Deal 6 damage." coincide with the original because a rule stated
+  precisely admits few other phrasings.
 - **Derived portraits, not copied art.** The ASCII portraits are low-resolution
   derivations rendered by the generators in `tools/`. Only the ASCII output is
   committed. The source images are not included, and the generators expect you

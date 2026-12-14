@@ -44,7 +44,7 @@ bun src/cli/main.ts  # or npm start
 
 ## 选择包管理器
 
-你已有哪个就用哪个。四种方式均已测试。
+你已有哪个就用哪个。常用的是 Bun 与 npm，CI 会验证这两种；pnpm 和 Yarn 也可以使用。
 
 | | 安装 | 游玩 |
 | --- | --- | --- |
@@ -54,8 +54,9 @@ bun src/cli/main.ts  # or npm start
 | **Yarn** | `yarn install` | `yarn start` |
 
 Bun 本身无需安装任何东西，因为它原生运行 TypeScript，且项目没有
-运行时依赖。其余三种方式都要经过 `tsx`，它是唯一的开发依赖，
-也就是 `npm start` 所调用的程序。
+运行时依赖。其余三种方式都要经过 `tsx`，也就是 `npm start` 所调用的程序。
+开发依赖共有四个：`tsx` 用于 Node 启动入口，`@types/bun` 用于类型声明，
+`@xterm/xterm` 与 `@xterm/addon-fit` 用于浏览器版；它们都不是运行时依赖。
 
 无论哪种方式，参数传给游戏的方式都相同，只有 npm 需要先加 `--`，
 以免它自己把参数吞掉：
@@ -187,7 +188,7 @@ alias slay='npm --prefix "$HOME/.slay-the-cli/app" start --silent --'
 更新功能内置于应用，不需要你自行配置。每次启动都会检查
 检出目录是否落后于 `origin/main`，如果是，菜单会给出提示：
 
-![带有一条金色提示的菜单，提示写着“The Spire has shifted: 3 commits ahead. Run: slay --update”](shots/menu-update.svg)
+![带有一条金色提示的菜单，提示写着“尖塔已更新: 领先 3 个提交。运行 slay --update”](shots/menu-update.svg)
 
 `slay --update` 会对克隆目录执行快进，重新安装依赖，重新编译
 二进制文件，并打印最终所在的提交。它只改动
@@ -252,8 +253,8 @@ slay --update
 两端都是真实终端，因此无法在管道、CI 任务或输出被捕获的
 子进程中运行。
 
-**`Terminal too small`。** 最小尺寸为 80x24。这条消息会告诉你
-当前尺寸。每个界面都有紧凑布局，可恰好适配这个最小尺寸。
+**`终端太小`。** 当终端少于 80x24 时，游戏会显示这条消息，第二行说明
+至少需要 80x24 以及你当前的尺寸。每个界面都有紧凑布局，可恰好适配这个最小尺寸。
 
 **在 `node src/cli/main.ts` 上出现 `ERR_MODULE_NOT_FOUND`。** 这是预期情况。请使用 `npm start`
 （也就是 `tsx`）；参见[选择包管理器](#选择包管理器)。

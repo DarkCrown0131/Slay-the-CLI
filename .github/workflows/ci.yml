@@ -1,5 +1,5 @@
-# Required checks for main. Every job here is a merge gate, so keep them fast
-# and keep them honest: the suite is ~5s, so there is no excuse for skipping.
+# CI checks for pushes and pull requests to main. Keep every job fast and
+# honest: the suite takes about 20 seconds, so there is no excuse for skipping.
 name: ci
 
 on:

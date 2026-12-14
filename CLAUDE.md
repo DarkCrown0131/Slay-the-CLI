@@ -117,8 +117,8 @@ bun --hot ./index.ts
 - 仓库根目录下的 AGENTS.md 是面向智能体的完整规则手册：事实基准、既定决策，以及何时提升版本号。修改任何内容之前请先阅读它。
 - `package.json` 的 `version` 是唯一的版本号。`src/cli/version.ts` 是它唯一的读取方；标题界面和 README 横幅会打印它，因此每次提升版本号都要重新生成快照夹具和截图。提升规则见 AGENTS.md。
 - `src/engine`：纯确定性核心。不使用 DOM、Bun API，且除带种子的 RNG 外不使用随机性（由 tests/architecture 强制执行）。
-- `src/content`：可分叉的内容包；对照 `data/corpus/*.json` 进行语料审计（事实基准；仅由 tests/tools 导入）。
-- `src/cli`：TUI。`render/ input/ state/ text/` 都是纯模块（不使用 process、Bun.、node:，由检查强制执行）；只有 `term/ io/ app.ts main.ts` 会接触操作系统。帧采用快照测试；输出必须只含 ASCII 字符。
+- `src/content`：可分叉的内容包；对照 `data/corpus/*.json` 进行语料审计（事实基准；由 `tests/`、`tools/` 和 `src/cli/text/` 的文案表导入，引擎不导入）。
+- `src/cli`：TUI。`render/ input/ state/ text/` 都是纯模块（不使用 process、Bun.、node:，由检查强制执行）；终端侧由 `term/ io/ app.ts main.ts` 接触操作系统，浏览器侧的 DOM、localStorage 与 xterm.js 集中在 `src/cli/web/`。帧采用快照测试；每帧只允许可显示文本（ASCII 与中文）和 ANSI 颜色码。
 - 精确性规则：游戏数值与行为来自语料，绝不凭记忆。偏差处要用标记注释标出（`ENGINE-GAP`、`VERIFY-JAR` 等）。
 - 文案规则：文案或注释中不得使用长破折号或其他排版标点；UI 文案保持游戏自身简洁凝练的语气。
 - 字符肖像（`src/cli/render/{heroPortraits,monsterPortraits}.ts`）属于生成物：请编辑 `tools/gen-hero-portraits.ts` / `tools/gen-monster-portraits.ts`，并针对本地图片目录重新运行它们，绝不要直接编辑生成文件。源图片有意不提交。
@@ -131,6 +131,7 @@ bun --hot ./index.ts
 
 `tests/cli/fixtures/*.txt` 下的文件就是预期的 UI。绝不要手动编辑
 它们：应修改渲染器，运行 `bun tests/cli/gen-fixtures.ts`，并在提交前
-像审阅截图一样审阅差异。帧是纯 ASCII（<0x80），在每种尺寸下都恰好为
-rows x cols；布局计算位于 `src/cli/render/layout.ts`，并且必须在所有
+像审阅截图一样审阅差异。帧允许 ASCII 与中文，中文按双列宽计算，不得含
+tab 或替换字符；在每种尺寸下行数都恰好为 rows，每行显示宽度都恰好为
+cols；布局计算位于 `src/cli/render/layout.ts`，并且必须在所有
 尺寸下保持全定义（经钳制）。

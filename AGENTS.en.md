@@ -24,7 +24,8 @@ nicer-sounding line of copy that the game does not say.
 - **Never write a number from memory.** Look it up in the corpus.
 - **Never tune a number to make a test pass.** If you think a value is wrong,
   fix the corpus with a source and let `bun test` prove it.
-- The corpus is imported by `tests/` and `tools/` only, never by the engine.
+- The corpus is imported by `tests/`, `tools/`, and the copy tables in
+  `src/cli/text/`; the engine never imports it.
 - Where the engine cannot yet do what the game does, **flag it in a comment**
   (`ENGINE-GAP`, `VERIFY-JAR`) rather than quietly approximating. A flagged gap
   is honest debt; an unflagged one is a lie in the code.
@@ -33,9 +34,10 @@ nicer-sounding line of copy that the game does not say.
 
 - `src/engine` is pure and deterministic: no DOM, no Bun or node APIs, no clock,
   no randomness outside the seeded RNG, and no importing concrete content.
-- In `src/cli`, `render/ input/ state/ text/` are pure. Only `term/ io/ app.ts
-  main.ts` may touch the OS. That split is what makes `renderFrame` and
-  `buildView` snapshot-testable.
+- In `src/cli`, `render/ input/ state/ text/` are pure. On the terminal side
+  only `term/ io/ app.ts main.ts` may touch the OS; browser-side DOM,
+  localStorage and xterm.js access is confined to `src/cli/web/`. That split
+  is what makes `renderFrame` and `buildView` snapshot-testable.
 - `render/` and `input/` see the View alone, never the content bundle at
   runtime.
 
@@ -62,11 +64,13 @@ are art-derived, so they are private use only.
 
 These apply to UI copy, code comments, docs, PR text, and your replies.
 
-- **ASCII only.** Every byte of a frame is under 0x80.
+- **Frames may use ASCII and Chinese (CJK).** Chinese and other wide characters
+  take two terminal columns. Tabs and the replacement character `U+FFFD` are
+  forbidden, and every line's display width must equal the terminal width.
 - **No em dashes**, and no other typographic punctuation: no en dash, no middot,
-  no ellipsis character, no multiplication sign. The only exempt files are
-  `src/cli/text/ascii.ts` (the map itself) and `tests/cli/logfmt.test.ts` (which
-  exercises it).
+  no ellipsis character, no multiplication sign. `toAscii()` folds such
+  punctuation into ASCII forms when it slips in. The only exempt files are the
+  map itself (`src/cli/text/ascii.ts`) and the tests that exercise it directly.
 - **The game's own terse voice and vocabulary.** Enemy, not monster. Merchant,
   not shop. One-word rest actions: REST, SMITH, RECALL, LEAVE. "Deal double
   damage. Receive double damage." Not an explanation of it.
@@ -90,12 +94,14 @@ These apply to UI copy, code comments, docs, PR text, and your replies.
 - Saves live in `~/.slay-the-cli`, overridable with `SLAY_DIR`.
 - Minimum terminal is 80x24. Layout math in `src/cli/render/layout.ts` stays
   total: clamped, exact rows x cols, at every size.
-- Event prose is paraphrased, never copied. Mechanics are exact.
+- Event and rules prose is paraphrased, never copied from the original; card,
+  relic, status, and similar names use the official Simplified Chinese
+  localization. Mechanics are exact.
 
 ## 7. Verify in this order
 
 ```sh
-bun test                  # the whole suite; it takes about 7s, so run it
+bun test                  # the whole suite; it takes about 20s, so run it
 bun run fixtures          # then read the diff like a screenshot
 bun run shots             # if the UI moved at all
 bun run fuzz              # engine or run-layer changes
@@ -127,7 +133,7 @@ is still gated, by `tests/audit/contentAudit.test.ts`, from the corpus alone.
 is the single reader of it, the title screen prints it, and the README banner
 says the same, so **a bump is a player-visible change** and gets treated as one.
 
-**Bump in the same pull request as the change it describes**, then run
+**Bump in the same change that it describes**, then run
 `bun run fixtures && bun run shots` and commit the result. Skip that and the
 `generated files` check fails, because the snapshots carry the version.
 
@@ -137,27 +143,31 @@ says the same, so **a bump is a player-visible change** and gets treated as one.
 | **minor** `0.2.0 -> 0.3.0` | new player-visible behavior: a screen, a setting, a key, a flag, new content, or a mechanic that now matches the game where it did not |
 | **major** `0.2.0 -> 1.0.0` | a break for existing players: the save envelope version in `src/cli/text/runlogic.ts` (which discards older saves), a removed or renamed flag, a moved save directory. Reserved also for the 1.0.0 full-parity claim |
 
-Do not bump for a docs-only, CI-only, or tools-only pull request. Nothing
+Do not bump for a docs-only, CI-only, or tools-only change. Nothing
 player-visible changed, so the version did not either.
 
-One bump per pull request. If two land close together, the second rebases and
+One bump per change. If two land close together, the second rebases and
 re-bumps. **Never edit the version to make anything pass.**
 
-On merge, `.github/workflows/release.yml` sees the new version, pushes tag
-`v<version>`, and cuts a GitHub release with generated notes. It never writes to
-`main`. If the version did not change, it does nothing, which is the normal case.
+After a version bump is pushed to `main`, `.github/workflows/release.yml` reads
+the new version. If tag `v<version>` does not exist yet, it pushes the tag, cuts
+a GitHub release with generated notes, and then attaches the five-platform
+single-file binaries. It never writes to `main`. If the tag already exists, it
+does nothing, which is the normal case.
 
 ## 10. How work lands
 
 - **Plan first** for anything multi-file or behavioral, and get sign-off before
   writing code. Deliver the whole scope, then say what you did not do and why.
-- `main` is protected. Branch, then open a pull request: three required checks
-  (`test`, `generated files`, `node`), one approving review, up to date with
-  `main`, squash merge.
-- **The pull request title is the commit message**: a short imperative sentence,
-  no prefix tag. `git log` on `main` is the house style.
+- `main` currently has no branch protection, and maintainers push to it directly.
+  Outside contributors can still branch or fork and open a pull request against
+  `main`. CI runs three checks (`test`, `generated files`, `node`) on pull
+  requests and on pushes to `main`. The repository settings do not enforce
+  approvals, branch synchronization, squash merges, or automatic branch deletion.
+- **Commits and pull request titles are one short imperative sentence**, with no
+  prefix tag. `git log` on `main` is the house style.
 - **Disclose AI assistance** in the description. Everyone here does.
-- One issue per pull request, unless asked to sweep several.
+- Linking an issue helps traceability, but there is no enforced one-issue-per-PR rule.
 
 ## 11. Multi-agent hygiene
 

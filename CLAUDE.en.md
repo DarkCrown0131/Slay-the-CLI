@@ -117,8 +117,8 @@ Mechanically exact Slay the Spire clone, adapted to the terminal: `bun src/cli/m
 - AGENTS.md at the repo root is the full rulebook for agents: ground truth, the standing decisions, and when to bump the version. Read it before changing anything.
 - `package.json` `version` is the only version. `src/cli/version.ts` is its single reader; the title screen and README banner print it, so a bump regenerates fixtures and shots. Bump rules in AGENTS.md.
 - `src/engine`: pure deterministic core. No DOM/Bun APIs/randomness outside the seeded RNG (enforced by tests/architecture).
-- `src/content`: the forkable content bundle; corpus-audited against `data/corpus/*.json` (ground truth; imported by tests/tools ONLY).
-- `src/cli`: TUI. `render/ input/ state/ text/` are pure (no process/Bun./node:, enforced); only `term/ io/ app.ts main.ts` touch the OS. Frames are snapshot-tested; keep output ASCII-only.
+- `src/content`: the forkable content bundle; corpus-audited against `data/corpus/*.json` (ground truth; imported by `tests/`, `tools/`, and the copy tables in `src/cli/text/`, never by the engine).
+- `src/cli`: TUI. `render/ input/ state/ text/` are pure (no process/Bun./node:, enforced); on the terminal side `term/ io/ app.ts main.ts` touch the OS, while browser-side DOM, localStorage and xterm.js access lives in `src/cli/web/`. Frames are snapshot-tested and may contain printable text (ASCII and Chinese) plus ANSI color codes.
 - Exactness rule: game numbers/behavior come from the corpus, never from memory. Deviations get a flagging comment (`ENGINE-GAP`, `VERIFY-JAR`, etc.).
 - Copy rule: no em dashes or other typographic punctuation in copy or comments; UI copy stays in the game's own terse voice.
 - Portraits (`src/cli/render/{heroPortraits,monsterPortraits}.ts`) are GENERATED: edit `tools/gen-hero-portraits.ts` / `tools/gen-monster-portraits.ts` and rerun them against a local image directory, never the generated files. Source images are deliberately not committed.
@@ -131,6 +131,8 @@ Mechanically exact Slay the Spire clone, adapted to the terminal: `bun src/cli/m
 
 The files under `tests/cli/fixtures/*.txt` ARE the expected UI. Never edit
 them by hand: change the renderer, run `bun tests/cli/gen-fixtures.ts`, and
-review the diff like a screenshot before committing. Frames are pure ASCII
-(<0x80), exactly rows x cols at every size; layout math lives in
-`src/cli/render/layout.ts` and must stay total (clamped) at all sizes.
+review the diff like a screenshot before committing. Frames may use ASCII and
+Chinese; wide characters take two columns, and tabs or replacement characters
+are forbidden. Every size has exactly `rows` lines of exactly `cols` display
+columns; layout math lives in `src/cli/render/layout.ts` and must stay total
+(clamped) at all sizes.

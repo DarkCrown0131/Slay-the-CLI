@@ -44,7 +44,8 @@ That is enough to play forever. Everything below is convenience.
 
 ## Choosing a package manager
 
-Use whichever you already have. All four are tested.
+Use whichever you already have. Bun and npm are the usual choices and the two
+that CI covers; pnpm and Yarn work as well.
 
 | | install | play |
 | --- | --- | --- |
@@ -54,8 +55,10 @@ Use whichever you already have. All four are tested.
 | **Yarn** | `yarn install` | `yarn start` |
 
 Bun needs nothing installed at all, since it runs TypeScript natively and the
-project has no runtime dependencies. The other three go through `tsx`, the only
-devDependency, which is what `npm start` invokes.
+project has no runtime dependencies. The other three go through `tsx`, which is
+what `npm start` invokes. There are four devDependencies: `tsx` for the Node
+entry point, `@types/bun` for type declarations, and `@xterm/xterm` plus
+`@xterm/addon-fit` for the browser build. None of them is a runtime dependency.
 
 Flags reach the game the same way in every case, except that npm needs `--`
 first so it does not eat them itself:
@@ -187,7 +190,7 @@ Saves sit outside the checkout on purpose. Updating, rebuilding, or even a
 Updating is part of the app, not something you wire up. Every launch checks
 whether the checkout is behind `origin/main`, and when it is, the menu says so:
 
-![The menu with a gold notice reading "The Spire has shifted: 3 commits ahead. Run: slay --update"](shots/menu-update.svg)
+![The menu with a gold notice reading "尖塔已更新: 领先 3 个提交。运行 slay --update" ("The Spire has updated: 3 commits ahead. Run: slay --update")](shots/menu-update.svg)
 
 `slay --update` fast-forwards the clone, reinstalls dependencies, recompiles the
 binary, and prints the commit you landed on. It touches only
@@ -252,8 +255,9 @@ The game is being piped or redirected. It needs a real terminal on both stdin
 and stdout, so it cannot run under a pipe, a CI job, or a subprocess with
 captured output.
 
-**`Terminal too small`.** The minimum is 80x24. The message tells you the
-current size. Every screen has a compact layout down to exactly that.
+**`终端太小` (terminal too small).** Below 80x24 the game shows this notice,
+with a second line giving the required 80x24 minimum and your current size.
+Every screen has a compact layout down to exactly that.
 
 **`ERR_MODULE_NOT_FOUND` on `node src/cli/main.ts`.** Expected. Use `npm start`
 (that is, `tsx`); see [choosing a package manager](#choosing-a-package-manager).

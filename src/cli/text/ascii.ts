@@ -1,7 +1,8 @@
-// ASCII sanitizer: every string that reaches a frame goes through toAscii()
-// so the renderer's hard invariant (all output chars < 0x80) holds even for
-// corpus text, engine error messages, and salvaged labels that use typographic
-// punctuation. Pure — no Bun/node APIs.
+// Text sanitizer: every string that reaches a frame goes through toAscii().
+// ASCII passes through; typographic punctuation gets an ASCII stand-in, and
+// CJK passes through for the renderer to measure in terminal columns. Any
+// other non-ASCII char becomes "?", and control chars (tabs included) become
+// spaces. Pure - no Bun/node APIs.
 
 const MAP: Record<string, string> = {
   "–": "-", // – en dash

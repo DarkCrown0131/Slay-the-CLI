@@ -1,7 +1,7 @@
 // ANSI escape constants + pure string helpers. This file is PURE by design
 // (no Bun./process/node: - enforced by tests/cli/boundaries.test.ts) so the
-// render layer may import it. Only term/terminal.ts, io/, app.ts and main.ts
-// touch the OS.
+// render layer may import it. Only the terminal front end (term/terminal.ts,
+// io/, app.ts, main.ts) touches the OS here; browser I/O lives in web/.
 
 export const ESC = "\x1b";
 export const CSI = `${ESC}[`;

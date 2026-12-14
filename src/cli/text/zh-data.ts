@@ -1,7 +1,8 @@
 // Generated Chinese rules sentences for the corpus (data/corpus/*.json).
 // Sentence-level lookup keyed by the exact line the runtime emits, including
 // $Keyword tokens and {{Card}} links, which zhtext.ts resolves afterwards.
-// Regenerate with tools/gen-zh-data.mjs rather than editing by hand.
+// Maintained from the Chinese translation batches; there is no generator for
+// this table in the repository, so edit it deliberately.
 // 1037 entries.
 
 export const SENTENCES: Readonly<Record<string, string>> = {

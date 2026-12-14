@@ -179,9 +179,9 @@ bun src/cli/main.ts
 | --- | --- |
 | `src/engine` | 纯确定性核心：RNG、动作队列、伤害结算。不碰 DOM、Bun/Node API 或时钟，随机只来自种子 |
 | `src/content` | 内容包：卡牌、遗物、药水、能力、敌人、事件。数值以 `data/corpus/*.json` 为准 |
-| `src/cli` | 终端界面。`render/ input/ state/ text/` 是可用快照测试的纯函数，只有 `term/ io/ app.ts main.ts` 接触系统 |
+| `src/cli` | 终端界面。`render/ input/ state/ text/` 是可用快照测试的纯函数，终端侧只有 `term/ io/ app.ts main.ts` 接触系统 |
 | `src/cli/web` | 浏览器外壳：xterm.js 终端与 localStorage 存档，不加游戏逻辑 |
-| `data/corpus` | 经审计的事实数据，只被测试与工具读取，不被引擎导入 |
+| `data/corpus` | 经审计的事实数据，由 `tests/`、`tools/` 与 `src/cli/text/` 的文案表读取，不被引擎导入 |
 | `tools` | 构建、生成器与审计工具 |
 
 ```sh
@@ -217,10 +217,11 @@ bun run web:serve   # 本地预览浏览器版 http://127.0.0.1:3030
 ## 声明
 
 Slay the CLI 中文版是一个非官方、非商业的同人重实现，与 Mega Crit Games LLC
-没有任何关联，也未获其认可、赞助或授权。仓库不包含任何游戏代码，事件文本为
-意译；唯一收录的游戏美术是标识程序用的官方应用图标 `assets/icon.ico`（旋转
-180 度以区分原版），其版权归 Mega Crit Games LLC 所有，其余字符肖像是由
-生成器输出的派生作品。
+没有任何关联，也未获其认可、赞助或授权。仓库不包含任何游戏代码，事件与规则
+说明为改写文案；卡牌、遗物、状态等名称采用官方简体中文译名，事件表保留的英文
+原句仅作为查找键，不会作为界面文案显示。唯一收录的游戏美术是标识程序用的官方
+应用图标 `assets/icon.ico`（旋转 180 度以区分原版），其版权归 Mega Crit Games
+LLC 所有，其余字符肖像是由生成器输出的派生作品。
 这里不能替代拥有原版游戏：**请购买 [Slay the Spire](https://store.steampowered.com/app/646570/Slay_the_Spire/)。**
 完整声明见 [docs/LEGAL.md](docs/LEGAL.md)。
 

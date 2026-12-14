@@ -204,7 +204,7 @@ export function keywordsIn(raw: string): string[] {
 /** How many definitions an inspector box is willing to carry. */
 export const KEYWORD_LIMIT = 5;
 
-/** Defined keywords for one or more raw corpus strings, capped and ASCII. */
+/** Defined keywords for one or more raw corpus strings, capped and sanitized for rendering. */
 export function glossary(raws: string[]): Keyword[] {
   const out: Keyword[] = [];
   const seen = new Set<string>();
