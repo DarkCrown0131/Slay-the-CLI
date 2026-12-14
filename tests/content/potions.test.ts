@@ -413,10 +413,17 @@ describe("potency plumbing", () => {
     expect(allPotions.length).toBe(42);
     let s = game({});
     // RUN-LAYER / ENGINE-GAP potions must not crash or corrupt state
-    for (const id of ["ENTROPIC_BREW", "FAIRY_POTION"]) {
+    for (const id of ["ENTROPIC_BREW"]) {
       s = usePotion(s, id);
       expect(s.pending).toBeNull();
     }
+  });
+
+  test("Fairy in a Bottle cannot be drunk: refused, slot kept", () => {
+    const s0 = game({});
+    s0.run.potions[0] = "FAIRY_POTION";
+    expect(() => advance(s0, { cmd: "usePotion", slot: 0 }, B)).toThrow("cannot be used");
+    expect(s0.run.potions[0]).toBe("FAIRY_POTION");
   });
 
   describe("Smoke Bomb", () => {

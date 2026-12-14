@@ -358,8 +358,19 @@ export function spawnMonster(
 }
 
 function playerDeath(ctx: EffectCtx): void {
+  // Fairy in a Bottle (GameContext.cpp:2137-2144): the save potion is spent
+  // before Lizard Tail; Sacred Bark raises the heal from 30% to 60% of max HP.
+  // The potion is not drinkable, so this is its only trigger.
+  const fairySlot = ctx.run.potions.indexOf("FAIRY_POTION");
+  if (fairySlot >= 0) {
+    ctx.run.potions[fairySlot] = null;
+    const sacredBark = ctx.run.relics.some((r) => r.defId === "SACRED_BARK");
+    const pct = sacredBark ? 60 : 30;
+    ctx.run.hp = Math.max(1, Math.floor((ctx.run.maxHp * pct) / 100));
+    return;
+  }
   // Lizard Tail (GameContext.cpp:2146-2153): the first lethal hit leaves you at
-  // half max HP instead, once per run. Fairy in a Bottle still waits.
+  // half max HP instead, once per run.
   const tail = ctx.run.relics.find((r) => r.defId === "LIZARD_TAIL");
   if (tail && tail.counter === 0) {
     tail.counter = 1;

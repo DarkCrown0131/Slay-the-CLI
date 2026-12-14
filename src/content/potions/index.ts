@@ -321,7 +321,8 @@ export const allPotions: PotionDef[] = [
   },
   {
     // "When you would die, heal to [30%|60%] of Max HP instead."
-    // ENGINE-GAP: non-drinkable death-save; playerDeath has no hook yet.
+    // Not drinkable: the save lives in interpreter playerDeath, matching
+    // GameContext.cpp:2137-2144 (Fairy fires before Lizard Tail).
     id: "FAIRY_POTION",
     name: "Fairy in a Bottle",
     rarity: "rare",
@@ -329,6 +330,7 @@ export const allPotions: PotionDef[] = [
     targeted: false,
     potency: 30,
     sacredBarkDoubles: true,
+    canUse: () => false,
     onUse: () => {},
   },
   {
