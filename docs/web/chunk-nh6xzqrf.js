@@ -805,6 +805,35 @@ function executeAction(ctx, a) {
     }
     case "useCard":
       break;
+    case "playTopDraw": {
+      const player = ctx.combat.player;
+      if (player.piles.draw.length === 0) {
+        if (player.piles.discard.length === 0)
+          break;
+        reshuffleDiscardIntoDraw(ctx);
+        if (player.piles.draw.length === 0)
+          break;
+      }
+      const alive = ctx.combat.monsters.filter((m) => !m.isDead && !m.isEscaped).map((m) => m.idx);
+      if (alive.length === 0)
+        break;
+      const topTarget = alive[ctx.rng("cardRandomRng").random(alive.length - 1)];
+      const topIid = player.piles.draw[0];
+      moveCard(ctx, topIid, "limbo");
+      ctx.combat.cardQueue.unshift({
+        iid: topIid,
+        target: topTarget,
+        energyOnUse: player.energy,
+        ignoreEnergyTotal: true,
+        regardlessOfCost: true,
+        purgeOnUse: false,
+        exhaustOnUse: false,
+        autoplayed: true,
+        via: a.via,
+        autoplayChain: a.remaining - 1
+      });
+      break;
+    }
     case "monsterMove":
       executeMonsterMove(ctx, a.idx);
       break;
@@ -986,6 +1015,14 @@ function spawnMonster(ctx, monsterId, slot, hp, rollFirstMove) {
   ctx.emit("monsterSpawned", { idx, monsterId });
 }
 function playerDeath(ctx) {
+  const fairySlot = ctx.run.potions.indexOf("FAIRY_POTION");
+  if (fairySlot >= 0) {
+    ctx.run.potions[fairySlot] = null;
+    const sacredBark = ctx.run.relics.some((r) => r.defId === "SACRED_BARK");
+    const pct = sacredBark ? 60 : 30;
+    ctx.run.hp = Math.max(1, Math.floor(ctx.run.maxHp * pct / 100));
+    return;
+  }
   const tail = ctx.run.relics.find((r) => r.defId === "LIZARD_TAIL");
   if (tail && tail.counter === 0) {
     tail.counter = 1;
@@ -1181,6 +1218,9 @@ function afterCardUsed(ctx, args) {
     moveCard(ctx, iid, "draw", "random");
   } else {
     moveCard(ctx, iid, "discard");
+  }
+  if (item?.autoplayChain && item.autoplayChain > 0) {
+    ctx.queue.addToBottom({ kind: "playTopDraw", remaining: item.autoplayChain, via: item.via ?? "DISTILLED_CHAOS" });
   }
   ctx.rt.currentItem = null;
 }
@@ -20714,29 +20754,7 @@ var allPotions = [
     potency: 3,
     sacredBarkDoubles: true,
     onUse: (ctx, _t, potency) => {
-      const combat = ctx.combat;
-      const top = combat.player.piles.draw.slice(0, potency);
-      for (const iid of top) {
-        const def = ctx.bundle.cards.get(combat.cards[iid].defId);
-        let target = null;
-        if (def && (def.target === "enemy" || def.target === "selfandenemy")) {
-          const alive = aliveMonsterIdxs(ctx);
-          if (alive.length === 0)
-            continue;
-          target = alive[ctx.rng("cardRandomRng").random(alive.length - 1)];
-        }
-        combat.cardQueue.push({
-          iid,
-          target,
-          energyOnUse: 0,
-          ignoreEnergyTotal: true,
-          regardlessOfCost: true,
-          purgeOnUse: false,
-          exhaustOnUse: false,
-          autoplayed: true,
-          via: "DISTILLED_CHAOS"
-        });
-      }
+      ctx.queue.addToBottom({ kind: "playTopDraw", remaining: potency, via: "DISTILLED_CHAOS" });
     }
   },
   {
@@ -20810,7 +20828,7 @@ var allPotions = [
     onUse: (ctx, _t, potency) => {
       const n = ctx.combat.player.orbSlots * potency;
       for (let i = 0;i < n; i++)
-        ctx.queue.addToBottom({ kind: "channelOrb", orbId: "DARK" });
+        trackedChannel(ctx, "DARK");
     }
   },
   {
@@ -20841,6 +20859,7 @@ var allPotions = [
     targeted: false,
     potency: 30,
     sacredBarkDoubles: true,
+    canUse: () => false,
     onUse: () => {}
   },
   {
@@ -21059,9 +21078,7 @@ var allPotions = [
       for (const iid of combat.player.piles.hand) {
         const c = combat.cards[iid];
         if (c.cost >= 0) {
-          const newCost = ctx.rng("cardRandomRng").random(3);
-          c.cost = newCost;
-          c.costForTurn = newCost;
+          c.costForTurn = ctx.rng("cardRandomRng").random(3);
         }
       }
     }
@@ -29338,7 +29355,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.5.0",
+  version: "0.6.0",
   private: true,
   type: "module",
   scripts: {
@@ -64437,5 +64454,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=9F0ED290A910BAB664756E2164756E21
-//# sourceMappingURL=chunk-ctnedp3k.js.map
+//# debugId=EFE3EDB8FCC1113E64756E2164756E21
+//# sourceMappingURL=chunk-nh6xzqrf.js.map
