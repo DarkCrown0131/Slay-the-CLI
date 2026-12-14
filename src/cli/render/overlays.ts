@@ -172,6 +172,39 @@ function inspectRows(
   return out.slice(0, height).map((l) => padClip(l, width));
 }
 
+/** One status effect as a big card-shaped box: name, kind + stack count, the
+ *  live rule text and its keyword glossary, then a footer that says how to
+ *  step back out. Tallest content wins; the terminal clamps what it cannot
+ *  show. */
+function powerDetailRows(
+  overlay: Extract<OverlayView, { kind: "powerDetail" }>,
+  width: number,
+  height: number,
+  theme: Theme,
+): string[] {
+  const w = Math.min(INSPECT_MAX_W, width - 4);
+  const rules = inspectBody(overlay.rules, overlay.keywords);
+  const data: CardBoxData = {
+    key: null,
+    cost: null,
+    name: overlay.name,
+    color: overlay.color,
+    type: overlay.type,
+    targeted: false,
+    rules,
+    dim: false,
+  };
+  const tallest = rules.reduce((m, l) => m + (l.length === 0 ? 1 : wrapPlain(l, w - 4).length), 0);
+  const h = Math.max(6, Math.min(4 + Math.max(1, tallest), height - 3));
+  const box = cardBox(data, w, h, theme);
+  const pad = " ".repeat(Math.max(0, Math.floor((width - w) / 2)));
+  const out: string[] = [""];
+  for (const row of box) out.push(pad + row);
+  out.push("");
+  out.push(center(theme.dim("[Esc] 返回"), width));
+  return out.slice(0, height).map((l) => padClip(l, width));
+}
+
 export function renderOverlay(
   overlay: OverlayView,
   width: number,
@@ -208,6 +241,8 @@ export function renderOverlay(
     }
     case "inspect":
       return inspectRows(overlay, width, height, theme);
+    case "powerDetail":
+      return powerDetailRows(overlay, width, height, theme);
     case "map": {
       // the whole map, exactly as the map screen draws it, minus the ability
       // to go anywhere. The frame's own hint row says how to get back, so the

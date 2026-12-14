@@ -23,7 +23,7 @@ Number keys select, letters act.
 | `n` / `p` | next and previous page, on any list that has more than one |
 | `n` / `c` | new run, continue (on the menu) |
 | `a` / `A` | ascension up and down (on the menu); `+` and `-` also work |
-| `s` | edit the seed (on the menu) |
+| `s` | edit the seed (on the menu); status effects (in combat) |
 | `S` | settings, from the menu or from anywhere in a run |
 | `q` | quit: instant on the menu, `[y]`/`[n]` confirmation mid-run |
 | `Ctrl+C` | quit immediately from anywhere, still safely |
@@ -45,7 +45,8 @@ With them on, `h` `j` `k` `l` are the arrow keys on every screen: they move the
 hover cursor, choose between paths on the map, and step through an inspected
 collection. Exactly one thing has to move out of the way, the combat log, which
 answers to `L` instead. Every other letter keeps its job: `e` end turn, `i`
-inspect, `d` `r` `p` deck, relics and potions, `w` `x` `z` piles.
+inspect, `s` status effects, `d` `r` `p` deck, relics and potions, `w` `x` `z`
+piles.
 
 Two things deliberately do not change. `j` and `k` already stepped through
 inspected cards and scrolled the map, so they mean the same thing either way.
@@ -83,6 +84,17 @@ Plated Armor or Evoke do. `j` and `k` walk the rest of the collection without
 closing the box, and `Enter` still does the obvious thing: play the card, take
 the reward, buy the item, drink the potion. `Esc` puts you back exactly where
 you were, list and page intact.
+
+In a fight, `s` opens the status viewer. It has three layers. The first lists
+your hero and every living enemy with life, Block and how many status effects
+each one carries. Pick an actor with a number or `Enter`; the second layer
+lists that actor's status effects, each with its stack count and whether it is
+a buff or a debuff. Pick one and the third layer prints its full rule text,
+filling in the stack count you are actually looking at. Relic modifiers show
+up there too: Paper Phrog's Vulnerable reads 75% instead of 50%, Odd Mushroom
+turns your own Vulnerable into 25%, and Paper Krane makes Weak on enemies cost
+them 40%. `n` and `p` page any list, the arrows move the cursor, and `Esc`
+steps back one layer at a time.
 
 ## The layout is fluid
 

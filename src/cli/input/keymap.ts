@@ -242,6 +242,11 @@ function dispatch(key: Key, view: View): KeyAction | null {
         }
         return null;
       }
+      if (o.kind === "powerDetail") {
+        // the innermost page: Esc steps back out to the actor's status list
+        if (key.kind === "esc") return ui({ type: "closeOverlay" });
+        return null;
+      }
       // paged lists: deck / relics / pile / potions
       const focus = focusKeys(key, view);
       if (focus) return focus;
@@ -349,6 +354,7 @@ function dispatch(key: Key, view: View): KeyAction | null {
       const d = digitIndex(ch);
       if (d !== null) return playCard(d);
       if (ch === "e") return cmd({ cmd: "endTurn" });
+      if (ch === "s") return ui({ type: "openOverlay", overlay: { kind: "powers", page: 0 } });
       if (ch === "l" || ch === "L") return ui({ type: "openOverlay", overlay: { kind: "log" } });
       if (ch === "w") return ui({ type: "openOverlay", overlay: { kind: "pile", pile: "draw", page: 0 } });
       if (ch === "x") return ui({ type: "openOverlay", overlay: { kind: "pile", pile: "discard", page: 0 } });

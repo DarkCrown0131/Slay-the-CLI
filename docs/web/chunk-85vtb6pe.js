@@ -29368,7 +29368,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.7.4",
+  version: "0.8.0",
   private: true,
   type: "module",
   scripts: {
@@ -30929,6 +30929,30 @@ function inspectRows(overlay, width, height, theme) {
   out.push(center(theme.dim(`${overlay.count > 1 ? `${what} ${overlay.index + 1}/${overlay.count} - ` : ""}[j/k] 下一个/上一个  [Esc] 关闭`), width));
   return out.slice(0, height).map((l) => padClip(l, width));
 }
+function powerDetailRows(overlay, width, height, theme) {
+  const w = Math.min(INSPECT_MAX_W, width - 4);
+  const rules = inspectBody(overlay.rules, overlay.keywords);
+  const data = {
+    key: null,
+    cost: null,
+    name: overlay.name,
+    color: overlay.color,
+    type: overlay.type,
+    targeted: false,
+    rules,
+    dim: false
+  };
+  const tallest = rules.reduce((m, l) => m + (l.length === 0 ? 1 : wrapPlain(l, w - 4).length), 0);
+  const h = Math.max(6, Math.min(4 + Math.max(1, tallest), height - 3));
+  const box = cardBox(data, w, h, theme);
+  const pad = " ".repeat(Math.max(0, Math.floor((width - w) / 2)));
+  const out = [""];
+  for (const row of box)
+    out.push(pad + row);
+  out.push("");
+  out.push(center(theme.dim("[Esc] 返回"), width));
+  return out.slice(0, height).map((l) => padClip(l, width));
+}
 function renderOverlay(overlay, width, height, theme, accent = C.current) {
   const boxW = Math.min(width - 2, 76);
   const bodyMax = Math.max(1, height - 4);
@@ -30958,6 +30982,8 @@ function renderOverlay(overlay, width, height, theme, accent = C.current) {
     }
     case "inspect":
       return inspectRows(overlay, width, height, theme);
+    case "powerDetail":
+      return powerDetailRows(overlay, width, height, theme);
     case "map": {
       const out2 = renderMap(overlay.map, width, height, theme, accent);
       return out2.slice(0, height).map((l) => padClip(l, width));
@@ -46122,6 +46148,9 @@ function powerText(defId, amount) {
     s = s.replace(/\bX\b/g, String(amount));
   return s;
 }
+function powerRawText(defId) {
+  return textById.get(defId) ?? "";
+}
 
 // src/cli/text/keywords.ts
 var MULTIWORD = new Set(["Plated Armor", "Lock On"]);
@@ -52864,6 +52893,86 @@ function settingsFocus(o, accent) {
     tooltip: idx !== null ? tipChoiceItem(o.list, idx, accent) : null
   };
 }
+function powerActors(g) {
+  const c = g.combat;
+  if (!c)
+    return [];
+  const actors = [{ of: "player" }];
+  c.monsters.forEach((m, idx) => {
+    if (m.id === "GAP" || m.isDead || m.isEscaped)
+      return;
+    actors.push({ of: "enemy", idx });
+  });
+  return actors;
+}
+function actorStillHere(g, actor) {
+  if (actor.of === "player")
+    return g.combat !== null;
+  const m = g.combat?.monsters[actor.idx];
+  return m !== undefined && m.id !== "GAP" && !m.isDead && !m.isEscaped;
+}
+function actorPowers(g, actor) {
+  const c = g.combat;
+  if (!c)
+    return [];
+  if (actor.of === "player")
+    return c.player.powers;
+  return c.monsters[actor.idx]?.powers ?? [];
+}
+function visiblePowers(g, bundle, actor) {
+  return actorPowers(g, actor).filter((p) => bundle.powers.get(p.id)?.hidden !== true);
+}
+function powerActorName(g, bundle, actor) {
+  if (actor.of === "player")
+    return `玩家 - ${characterName(bundle, g.run.character)}`;
+  const m = g.combat?.monsters[actor.idx];
+  if (!m || !actorStillHere(g, actor))
+    return "(已消失)";
+  const no = powerActors(g).filter((a) => a.of === "enemy").findIndex((a) => a.of === "enemy" && a.idx === actor.idx) + 1;
+  return `敌人 [${no}] ${monsterName(bundle, m.id)}`;
+}
+function powerActorLine(g, actor) {
+  if (actor.of === "player")
+    return `生命 ${g.run.hp}/${g.run.maxHp}  格挡 ${g.combat?.player.block ?? 0}`;
+  const m = g.combat?.monsters[actor.idx];
+  if (!m || !actorStillHere(g, actor))
+    return "";
+  return `生命 ${m.hp}/${m.maxHp}  格挡 ${m.block}`;
+}
+var POWER_KIND_ZH = { buff: "增益", debuff: "减益" };
+var POWER_COLOR = { buff: "#6fce87", debuff: "#e06a7a" };
+function powerKindOf(bundle, defId) {
+  return bundle.powers.get(defId)?.kind === "debuff" ? "debuff" : "buff";
+}
+function powerRuleLines(g, bundle, actor, powerId, amount) {
+  const raw = powerRawText(powerId);
+  let text = powerText(powerId, amount);
+  const held = new Set(g.run.relics.map((r) => r.defId));
+  const notes = [];
+  if (actorStillHere(g, actor)) {
+    if (powerId === "VULNERABLE" && text.includes("50%")) {
+      if (actor.of === "enemy" && held.has("PAPER_PHROG")) {
+        text = text.replace("50%", "75%");
+        notes.push(`${relicName(bundle, "PAPER_PHROG")}：易伤加成从 50% 提高到 75%，受到的攻击伤害为 1.75 倍。`);
+      } else if (actor.of === "player" && held.has("ODD_MUSHROOM")) {
+        text = text.replace("50%", "25%");
+        notes.push(`${relicName(bundle, "ODD_MUSHROOM")}：你受到的易伤加成从 50% 降低到 25%，受到的攻击伤害为 1.25 倍。`);
+      }
+    }
+    if (powerId === "WEAK" && actor.of === "enemy" && held.has("PAPER_KRANE") && text.includes("25%")) {
+      text = text.replace("25%", "40%");
+      notes.push(`${relicName(bundle, "PAPER_KRANE")}：虚弱减伤从 25% 提高到 40%，造成的攻击伤害为 0.6 倍。`);
+    }
+  }
+  const rules = text.split(`
+`).map((l) => l.trim()).filter((l) => l.length > 0).map(toAscii);
+  if (notes.length > 0) {
+    rules.push("");
+    for (const n of notes)
+      rules.push(toAscii(n));
+  }
+  return { rules, keywords: glossary([raw]) };
+}
 function buildOverlay(g, top, ui2, focusI, bundle) {
   switch (top.kind) {
     case "confirmQuit":
@@ -52943,6 +53052,56 @@ function buildOverlay(g, top, ui2, focusI, bundle) {
         id: "potions",
         title: `药水 - ${g.run.potions.filter((p) => p !== null).length}/${g.run.potions.length}`,
         list: makeList(items, 0, focusI)
+      };
+    }
+    case "powers": {
+      const items = powerActors(g).map((actor) => {
+        const count = visiblePowers(g, bundle, actor).length;
+        return {
+          label: powerActorName(g, bundle, actor),
+          sub: `${powerActorLine(g, actor)}  状态 ${count} 项`,
+          action: ui({ type: "openOverlay", overlay: { kind: "powerList", actor, page: 0 } })
+        };
+      });
+      if (items.length === 0)
+        items.push({ label: "(战斗中没有可查看的对象)", enabled: false, action: null });
+      return { kind: "list", id: "powers", title: "状态效果 - 选择对象", list: makeList(items, top.page, focusI) };
+    }
+    case "powerList": {
+      const here = actorStillHere(g, top.actor);
+      const powers = here ? visiblePowers(g, bundle, top.actor) : [];
+      const items = powers.map((p) => ({
+        label: `${powerName(bundle, p.id)}  (${p.amount})  [${POWER_KIND_ZH[powerKindOf(bundle, p.id)]}]`,
+        action: ui({ type: "openOverlay", overlay: { kind: "powerDetail", actor: top.actor, powerId: p.id } })
+      }));
+      if (items.length === 0)
+        items.push({ label: here ? "(没有状态效果)" : "(对象已消失)", enabled: false, action: null });
+      const who = powerActorName(g, bundle, top.actor);
+      return { kind: "list", id: "powerList", title: `状态效果 - ${who} - ${powers.length} 项`, list: makeList(items, top.page, focusI) };
+    }
+    case "powerDetail": {
+      const here = actorStillHere(g, top.actor);
+      const p = here ? visiblePowers(g, bundle, top.actor).find((x) => x.id === top.powerId) : undefined;
+      const name = toAscii(powerName(bundle, top.powerId));
+      if (!p) {
+        return {
+          kind: "powerDetail",
+          name,
+          color: "#c9d0e0",
+          type: "已消失",
+          rules: [toAscii("(这个状态效果已经不在该对象身上)")],
+          keywords: []
+        };
+      }
+      const kind = powerKindOf(bundle, top.powerId);
+      const body = powerRuleLines(g, bundle, top.actor, p.id, p.amount);
+      return {
+        kind: "powerDetail",
+        name,
+        color: POWER_COLOR[kind],
+        type: `${POWER_KIND_ZH[kind]} - ${p.amount} 层`,
+        rules: body.rules,
+        keywords: body.keywords
       };
     }
     case "potionMenu": {
@@ -53454,6 +53613,27 @@ function overlayFocus(g, top, overlay, bundle, accent) {
     }
     case "settings":
       return { count, idx, tooltip: tipChoiceItem(overlay.list, idx, accent) };
+    case "powers":
+      return { count, idx, tooltip: tipChoiceItem(overlay.list, idx, accent) };
+    case "powerList": {
+      const powers = actorStillHere(g, top.actor) ? visiblePowers(g, bundle, top.actor) : [];
+      const p = powers[idx];
+      if (!p)
+        return { count, idx, tooltip: tipChoiceItem(overlay.list, idx, accent) };
+      const kind = powerKindOf(bundle, p.id);
+      const body = powerRuleLines(g, bundle, top.actor, p.id, p.amount);
+      return {
+        count,
+        idx,
+        tooltip: {
+          chip: "状态",
+          color: POWER_COLOR[kind],
+          name: toAscii(powerName(bundle, p.id)),
+          meta: toAscii(`${POWER_KIND_ZH[kind]} - ${p.amount} 层`),
+          lines: body.rules
+        }
+      };
+    }
     default:
       return NO_FOCUS;
   }
@@ -53570,6 +53750,8 @@ function hintFor(mode, view) {
         return "[y] 退出  [n] 继续游戏";
       if (o.kind === "potionMenu")
         return "[Enter/u] 使用  [d] 丢弃  [Esc] 取消";
+      if (o.kind === "powerDetail")
+        return "[Esc] 返回";
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";
@@ -53586,10 +53768,14 @@ function hintFor(mode, view) {
         return `[1-0] 选择${paging}${insp}  [Esc] 关闭`;
       if (o.kind === "list" && o.id === "potions")
         return `[1-9] 药水${paging}${insp}  [Esc] 关闭`;
+      if (o.kind === "list" && o.id === "powers")
+        return `[1-0] 选择对象${paging}  [Esc] 关闭`;
+      if (o.kind === "list" && o.id === "powerList")
+        return `[1-0] 查看详情${paging}  [Esc] 关闭`;
       return `${paging.trim().length > 0 ? paging.trim() + "  " : ""}${insp.trim().length > 0 ? insp.trim() + "  " : ""}[Esc] 关闭`;
     }
     case "combat":
-      return `[1-0/Enter] 打出  [e] 结束回合  [i] 查看  [${view.vimKeys ? "L" : "l"}] 日志  [w/x/z] 牌堆  [d/r/p] 牌组  [m] 地图  [q] 退出`;
+      return `[1-0/Enter] 打出  [e] 结束回合  [i] 查看  [s] 状态  [${view.vimKeys ? "L" : "l"}] 日志  [w/x/z] 牌堆  [d/r/p] 牌组  [m] 地图  [q] 退出`;
     case "map":
       return view.vimKeys ? "[h/l] 路径  [Enter] 前往  [j/k] 滚动  [1-9] 前往  [d/r/p] 牌组  [q] 退出" : "[<-/->] 路径  [Enter] 前往  [上/下] 滚动  [1-9] 前往  [d/r/p] 牌组  [q] 退出";
     case "neow":
@@ -53964,6 +54150,11 @@ function dispatch(key, view) {
         }
         return null;
       }
+      if (o.kind === "powerDetail") {
+        if (key.kind === "esc")
+          return ui({ type: "closeOverlay" });
+        return null;
+      }
       const focus = focusKeys(key, view);
       if (focus)
         return focus;
@@ -54092,6 +54283,8 @@ function dispatch(key, view) {
         return playCard(d);
       if (ch === "e")
         return cmd({ cmd: "endTurn" });
+      if (ch === "s")
+        return ui({ type: "openOverlay", overlay: { kind: "powers", page: 0 } });
       if (ch === "l" || ch === "L")
         return ui({ type: "openOverlay", overlay: { kind: "log" } });
       if (ch === "w")
@@ -64473,5 +64666,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=B9D6053E12C1333364756E2164756E21
-//# sourceMappingURL=chunk-nhjk5ctv.js.map
+//# debugId=9EEFD1F642D48E2B64756E2164756E21
+//# sourceMappingURL=chunk-85vtb6pe.js.map

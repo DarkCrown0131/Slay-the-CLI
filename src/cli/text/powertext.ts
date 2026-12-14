@@ -22,3 +22,9 @@ export function powerText(defId: string, amount?: number): string {
   if (amount !== undefined) s = s.replace(/\bX\b/g, String(amount));
   return s;
 }
+
+/** Raw corpus markup for a power ("" if unknown id): what the keyword
+ *  glossary scans for its $Tokens. */
+export function powerRawText(defId: string): string {
+  return textById.get(defId) ?? "";
+}

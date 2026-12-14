@@ -38,5 +38,5 @@
 <text y="595" xml:space="preserve"><tspan x="14" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0"> 抽牌堆 5</tspan><tspan x="473" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" font-weight="bold">[e] 结束回合</tspan><tspan x="860" textLength="117" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">弃牌堆 0  消耗堆 0 </tspan></text>
 <text y="613" xml:space="preserve"><tspan x="14" textLength="1062" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">-- 信息 ----------------------------------------------------------------------------------------------------------------</tspan></text>
 <text y="631" xml:space="preserve"><tspan x="14" textLength="369" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55"> Tab/方向键 浏览 - Enter 选中 - Esc 清除 - 快捷键直接生效</tspan></text>
-<text y="685" xml:space="preserve"><tspan x="14" textLength="918" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">[1-0/Enter] 打出  [e] 结束回合  [i] 查看  [l] 日志  [w/x/z] 牌堆  [d/r/p] 牌组  [m] 地图  [q] 退出                      </tspan></text>
+<text y="685" xml:space="preserve"><tspan x="14" textLength="900" lengthAdjust="spacingAndGlyphs" fill="#c9d0e0" opacity="0.55">[1-0/Enter] 打出  [e] 结束回合  [i] 查看  [s] 状态  [l] 日志  [w/x/z] 牌堆  [d/r/p] 牌组  [m] 地图  [q] 退出            </tspan></text>
 </svg>

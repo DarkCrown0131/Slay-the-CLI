@@ -31,6 +31,11 @@ export type Overlay =
   | { kind: "pile"; pile: PileName; page: number }
   | { kind: "potions" }
   | { kind: "potionMenu"; slot: number }
+  /** the status-effect browser: [powers] picks who, [powerList] picks one
+   *  effect on them, [powerDetail] reads it against the live combat state */
+  | { kind: "powers"; page: number }
+  | { kind: "powerList"; actor: PowerActor; page: number }
+  | { kind: "powerDetail"; actor: PowerActor; powerId: string }
   /** index is a position within the source, in the order the source lists it */
   | { kind: "inspect"; source: InspectSource; index: number }
   | { kind: "log" }
@@ -38,6 +43,10 @@ export type Overlay =
   | { kind: "map" }
   | { kind: "settings" }
   | { kind: "confirmQuit" };
+
+/** A combatant named rather than captured, like InspectSource: the viewer
+ *  always reads the combat state of the frame it is drawn in. */
+export type PowerActor = { of: "player" } | { of: "enemy"; idx: number };
 
 export type Targeting =
   | { kind: "card"; handIdx: number }

@@ -523,6 +523,64 @@ export function fxMapAct4(): Fixture {
   return { game: g, ui: f.ui };
 }
 
+/** Combat with status effects on both sides, for the [s] status viewer. */
+function withPowers(f: Fixture): Fixture {
+  const g = structuredClone(f.game!);
+  g.combat!.player.powers = [
+    { id: "STRENGTH", amount: 3, justApplied: false, data: null },
+    { id: "VULNERABLE", amount: 2, justApplied: false, data: null },
+  ];
+  g.combat!.monsters[0]!.powers = [
+    { id: "WEAK", amount: 2, justApplied: false, data: null },
+    { id: "VULNERABLE", amount: 2, justApplied: false, data: null },
+    { id: "POISON", amount: 6, justApplied: false, data: null },
+  ];
+  return { game: g, ui: f.ui };
+}
+
+/** [s] in combat: the first layer lists the actors that carry status effects. */
+export function fxPowers(): Fixture {
+  const f = withPowers(fxCombat());
+  return { game: f.game, ui: { ...f.ui, overlays: [{ kind: "powers", page: 0 }] } };
+}
+
+/** Second layer: the selected enemy's status effects, with the hover tooltip. */
+export function fxPowerList(): Fixture {
+  const f = withPowers(fxCombat());
+  const enemy = f.game!.combat!.monsters[0]!;
+  return {
+    game: f.game,
+    ui: {
+      ...f.ui,
+      focus: { scope: "overlay", idx: 1 },
+      overlays: [
+        { kind: "powers", page: 0 },
+        { kind: "powerList", actor: { of: "enemy", idx: enemy.idx }, page: 0 },
+      ],
+    },
+  };
+}
+
+/** Innermost layer: Vulnerable on an enemy, with Paper Phrog raising the bonus. */
+export function fxPowerDetail(): Fixture {
+  const f = withPowers(fxCombat());
+  const g = f.game!;
+  const enemy = g.combat!.monsters[0]!;
+  g.run.relics.push({ defId: "PAPER_PHROG", counter: 0 });
+  const actor = { of: "enemy" as const, idx: enemy.idx };
+  return {
+    game: g,
+    ui: {
+      ...f.ui,
+      overlays: [
+        { kind: "powers", page: 0 },
+        { kind: "powerList", actor, page: 0 },
+        { kind: "powerDetail", actor, powerId: "VULNERABLE" },
+      ],
+    },
+  };
+}
+
 export const FIXTURES: Record<string, () => Fixture> = {
   menu: fxMenu,
   "menu-update": fxMenuUpdate,
@@ -552,6 +610,9 @@ export const FIXTURES: Record<string, () => Fixture> = {
   "rewards-loot": fxRewardsLoot,
   "rewards-bowl": fxRewardsBowl,
   "rewards-cauldron": fxRewardsCauldron,
+  powers: fxPowers,
+  "power-list": fxPowerList,
+  "power-detail": fxPowerDetail,
   "combat-crowd": fxCombatCrowd,
   "combat-runic-dome": fxCombatRunicDome,
   "shop-map-overlay": fxShopMapOverlay,
