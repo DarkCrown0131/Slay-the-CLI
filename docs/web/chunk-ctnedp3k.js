@@ -828,10 +828,18 @@ function applyDamage(ctx, target, info) {
     const m = ctx.combat.monsters[target.idx];
     if (!m || m.isDead || m.isEscaped)
       return;
+    let brokeBlock = false;
     if (info.type !== "hpLoss" && m.block > 0) {
       const blocked = Math.min(m.block, d);
       m.block -= blocked;
       d -= blocked;
+      brokeBlock = m.block === 0;
+    }
+    if (brokeBlock && info.type === "attack" && info.source?.kind === "player" && ctx.run.relics.some((r) => r.defId === "HAND_DRILL")) {
+      ctx.queue.addToBottom({ kind: "applyPower", source: PLAYER, target, powerId: "VULNERABLE", amount: 2 });
+    }
+    if (info.type === "attack" && info.source?.kind === "player" && d > 0 && d < 5 && ctx.run.relics.some((r) => r.defId === "THE_BOOT")) {
+      d = 5;
     }
     d = foldHookScoped(ctx, target, "powers", "onAttackedToChangeDamage", d, info);
     d = Math.max(0, Math.floor(foldHookScoped(ctx, target, "powers", "onLoseHp", d)));
@@ -872,10 +880,10 @@ function applyHpLoss(ctx, target, amount) {
     const m = ctx.combat.monsters[target.idx];
     if (!m || m.isDead)
       return;
-    const d = Math.max(0, Math.floor(foldHookScoped(ctx, target, "powers", "onLoseHp", amount)));
-    m.hp = Math.max(0, m.hp - d);
-    if (d > 0)
-      fireHook(ctx, target, "wasHPLost", { type: "hpLoss", source: null, amount: d }, d);
+    const d2 = Math.max(0, Math.floor(foldHookScoped(ctx, target, "powers", "onLoseHp", amount)));
+    m.hp = Math.max(0, m.hp - d2);
+    if (d2 > 0)
+      fireHook(ctx, target, "wasHPLost", { type: "hpLoss", source: null, amount: d2 }, d2);
     if (m.hp <= 0)
       monsterDeath(ctx, m);
     return;
@@ -978,6 +986,12 @@ function spawnMonster(ctx, monsterId, slot, hp, rollFirstMove) {
   ctx.emit("monsterSpawned", { idx, monsterId });
 }
 function playerDeath(ctx) {
+  const tail = ctx.run.relics.find((r) => r.defId === "LIZARD_TAIL");
+  if (tail && tail.counter === 0) {
+    tail.counter = 1;
+    ctx.run.hp = Math.max(1, Math.floor(ctx.run.maxHp / 2));
+    return;
+  }
   ctx.rt.combatOver = "defeat";
   ctx.emit("defeat");
 }
@@ -1626,7 +1640,7 @@ var ELITE_ROOM_CHANCE_A0 = 0.08;
 var ELITE_ROOM_CHANCE_A1 = ELITE_ROOM_CHANCE_A0 * 1.6;
 var randRange = (rng, min, max) => rng.random(max - min) + min;
 function makeNodes() {
-  return Array.from({ length: MAP_HEIGHT }, (_, y) => Array.from({ length: MAP_WIDTH }, (_, x) => ({ x, y, room: "none", edges: [], parents: [] })));
+  return Array.from({ length: MAP_HEIGHT }, (_, y) => Array.from({ length: MAP_WIDTH }, (_2, x) => ({ x, y, room: "none", edges: [], parents: [] })));
 }
 function addEdge(node, edge) {
   let cur = 0;
@@ -2093,6 +2107,16 @@ var RELIC_TIER_ROLLS = {
 function hasRelic(run, id) {
   return run.relics.some((r) => r.defId === id);
 }
+var EGG_BY_CARD_TYPE = {
+  attack: "MOLTEN_EGG",
+  skill: "TOXIC_EGG",
+  power: "FROZEN_EGG"
+};
+function eggUpgradesCard(ctx, defId) {
+  const type = ctx.bundle.cards.get(defId)?.type;
+  const egg = type ? EGG_BY_CARD_TYPE[type] : undefined;
+  return egg !== undefined && hasRelic(ctx.run, egg);
+}
 function classColor(character) {
   switch (character) {
     case "IRONCLAD":
@@ -2174,6 +2198,15 @@ function obtainRelicFromPool(run, tier) {
   }
   return tier === "boss" ? "RED_CIRCLET" : "CIRCLET";
 }
+var CAMPFIRE_RELICS = new Set(["GIRYA", "PEACE_PIPE", "SHOVEL"]);
+function takeNonCampfireRelic(run, tier) {
+  for (let guard = 0;guard < 200; guard++) {
+    const id = obtainRelicFromPool(run, tier);
+    if (!CAMPFIRE_RELICS.has(id))
+      return id;
+  }
+  return obtainRelicFromPool(run, tier);
+}
 function rollCardRarity(ctx, room) {
   if (room === "boss")
     return "rare";
@@ -2223,7 +2256,7 @@ function createCardReward(ctx, room) {
     do {
       id = pool[cardRng.random(pool.length - 1)];
     } while (out.some((c) => c.id === id) && ++guard < 1000);
-    const upgraded = rarity !== "rare" && chance > 0 && cardRng.randomBoolean(chance);
+    const upgraded = rarity !== "rare" && chance > 0 && cardRng.randomBoolean(chance) || eggUpgradesCard(ctx, id);
     out.push({ id, rarity, upgraded });
   }
   return out;
@@ -2320,6 +2353,9 @@ function buildCombatRewards(ctx, room, burningElite) {
   entries.push({ kind: "gold", amount: rollGoldReward(ctx, room), taken: false });
   if (room === "elite") {
     entries.push({ kind: "relic", id: obtainRelicFromPool(run, eliteRelicTier(ctx)), taken: false });
+    if (hasRelic(run, "BLACK_STAR")) {
+      entries.push({ kind: "relic", id: takeNonCampfireRelic(run, eliteRelicTier(ctx)), taken: false });
+    }
     if (burningElite && !run.keys.emerald)
       entries.push({ kind: "emeraldKey", taken: false });
   }
@@ -2480,17 +2516,25 @@ function restockShopSlot(ctx, shop, kind, idx) {
   if (kind === "card") {
     const cur = shop.cards[idx];
     const pick = idx === 5 ? { id: rollColorlessCard(ctx, "uncommon"), rarity: "uncommon" } : idx === 6 ? { id: rollColorlessCard(ctx, "rare"), rarity: "rare" } : rollShopClassCard(ctx, idx <= 1 ? "attack" : idx <= 3 ? "skill" : "power");
-    let price = f32mul(SHOP.basePrices.cardByRarity[pick.rarity], merchantRng.randomFloatRange(SHOP.cardJitter.min, SHOP.cardJitter.max));
+    let price2 = f32mul(SHOP.basePrices.cardByRarity[pick.rarity], merchantRng.randomFloatRange(SHOP.cardJitter.min, SHOP.cardJitter.max));
     if (cur.colorless)
-      price = f32mul(price, SHOP.colorlessFactor);
-    shop.cards[idx] = { id: pick.id, rarity: pick.rarity, price: finalizePrice(ctx, Math.trunc(price)), sold: false, colorless: cur.colorless };
+      price2 = f32mul(price2, SHOP.colorlessFactor);
+    const upgraded = eggUpgradesCard(ctx, pick.id);
+    shop.cards[idx] = {
+      id: pick.id,
+      rarity: pick.rarity,
+      price: finalizePrice(ctx, Math.trunc(price2)),
+      sold: false,
+      colorless: cur.colorless,
+      upgraded
+    };
     return;
   }
   if (kind === "relic") {
     const tier = rollShopRelicTier(ctx);
-    const id = obtainRelicFromPool(ctx.run, tier);
-    const price = Math.round(f32mul(SHOP.basePrices.relicByTier[tier], merchantRng.randomFloatRange(SHOP.otherJitter.min, SHOP.otherJitter.max)));
-    shop.relics[idx] = { id, tier, price: finalizePrice(ctx, price), sold: false };
+    const id2 = obtainRelicFromPool(ctx.run, tier);
+    const price2 = Math.round(f32mul(SHOP.basePrices.relicByTier[tier], merchantRng.randomFloatRange(SHOP.otherJitter.min, SHOP.otherJitter.max)));
+    shop.relics[idx] = { id: id2, tier, price: finalizePrice(ctx, price2), sold: false };
     return;
   }
   const id = returnRandomPotion(ctx);
@@ -2553,12 +2597,16 @@ function openChestContents(ctx, chest, takeSapphireKey) {
       curses.push(curse);
   }
   const relicId = obtainRelicFromPool(ctx.run, chest.relicTier);
+  const hungryFace = ctx.run.relics.find((r) => r.defId === "NLOTHS_HUNGRY_FACE" && r.counter > 0);
+  const relicEaten = hungryFace !== undefined;
+  if (hungryFace)
+    hungryFace.counter -= 1;
   if (takeSapphireKey) {
     if (!chest.sapphireKeyAvailable)
       throw new Error("sapphire key not available");
-    return { gold, relicId: null, extraRelics, curses, sapphireKeyTaken: true };
+    return { gold, relicId: null, extraRelics, curses, sapphireKeyTaken: true, relicEaten };
   }
-  return { gold, relicId, extraRelics, curses, sapphireKeyTaken: false };
+  return { gold, relicId, extraRelics, curses, sapphireKeyTaken: false, relicEaten };
 }
 
 // src/engine/run/rest.ts
@@ -3275,8 +3323,9 @@ function addRelic(ctx, id) {
 function addCardToDeck(ctx, defId, upgraded) {
   if (!vetoHook(ctx, PLAYER, "onObtainCard", defId))
     return;
-  ctx.run.deck.push({ defId, upgrades: upgraded ? 1 : 0, misc: 0, bottled: false });
-  ctx.emit("deckCardObtained", { defId, upgrades: upgraded ? 1 : 0 });
+  const up = upgraded || eggUpgradesCard(ctx, defId);
+  ctx.run.deck.push({ defId, upgrades: up ? 1 : 0, misc: 0, bottled: false });
+  ctx.emit("deckCardObtained", { defId, upgrades: up ? 1 : 0 });
 }
 function gainGold(ctx, amount) {
   ctx.run.gold += Math.max(0, Math.floor(foldHook(ctx, PLAYER, "onGainGold", amount)));
@@ -3302,6 +3351,10 @@ function leaveRewards(state, ctx, registry) {
   const room = state.run.room;
   if (room?.kind !== "rewards")
     throw new Error("not on a rewards screen");
+  if (room.back) {
+    state.run.room = room.back;
+    return;
+  }
   if (room.source === "boss")
     actTransition(state, ctx, registry);
   else
@@ -3534,6 +3587,21 @@ function handleRunCommand(state, ctx, registry, cmd) {
       }
       break;
     }
+    case "singingBowl": {
+      if (room.kind !== "rewards")
+        throw new Error("not on a rewards screen");
+      if (!hasRelic(run, "SINGING_BOWL"))
+        throw new Error("no Singing Bowl");
+      const groupEntries = room.entries.filter((e) => e.kind === "card" && e.group === cmd.group);
+      if (groupEntries.length === 0 || !groupEntries.some((e) => !e.taken)) {
+        throw new Error("card reward already taken");
+      }
+      markGroupTaken(room.entries, cmd.group);
+      const healed = Math.max(0, Math.floor(foldHook(ctx, PLAYER, "onHeal", 2)));
+      run.maxHp += 2;
+      run.hp = Math.min(run.maxHp, run.hp + healed);
+      break;
+    }
     case "skipRewards":
       leaveRewards(state, ctx, registry);
       break;
@@ -3666,7 +3734,7 @@ function handleRunCommand(state, ctx, registry, cmd) {
         gainGold(ctx, contents.gold);
       if (contents.sapphireKeyTaken)
         run.keys.sapphire = true;
-      else if (contents.relicId)
+      else if (contents.relicId && !contents.relicEaten)
         addRelic(ctx, contents.relicId);
       for (const id of contents.extraRelics)
         addRelic(ctx, id);
@@ -3792,9 +3860,11 @@ function advance(prev, cmd, bundle) {
         throw new Error(`no card at hand index ${cmd.handIdx}`);
       const c = combat.cards[iid];
       const def = bundle.cards.get(c.defId);
-      if (c.cost === -2)
+      const candle = def.type === "curse" && hasRelic(state.run, "BLUE_CANDLE");
+      const kit = def.type === "status" && hasRelic(state.run, "MEDICAL_KIT");
+      if (c.cost === -2 && !candle && !kit)
         throw new Error("unplayable card");
-      const cost = c.cost === -1 ? 0 : effectiveCost(ctx, c);
+      const cost = c.cost === -2 ? 0 : c.cost === -1 ? 0 : effectiveCost(ctx, c);
       if (!c.freeToPlayOnce && combat.player.energy < cost)
         throw new Error("not enough energy");
       if (def.target === "enemy") {
@@ -3816,9 +3886,11 @@ function advance(prev, cmd, bundle) {
         ignoreEnergyTotal: false,
         regardlessOfCost: false,
         purgeOnUse: false,
-        exhaustOnUse: false,
+        exhaustOnUse: candle || kit,
         autoplayed: false
       });
+      if (candle)
+        ctx.queue.addToBottom({ kind: "loseHp", target: PLAYER, amount: 1 });
       runQueue(ctx);
       break;
     }
@@ -3885,6 +3957,7 @@ function advance(prev, cmd, bundle) {
     case "neowPick":
     case "mapPick":
     case "takeReward":
+    case "singingBowl":
     case "skipRewards":
     case "shopBuy":
     case "shopRemove":
@@ -3979,8 +4052,8 @@ var corePowers = [
     turnBased: false,
     hooks: {
       atDamageGive: (ctx, d) => f32add(d, ctx.power.amount),
-      onAfterCardPlayed: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "attack") {
+      onAfterCardPlayed: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "attack") {
           ctx.queue.addToTop({ kind: "removePower", target: ctx.owner, powerId: "VIGOR" });
         }
       }
@@ -4046,8 +4119,8 @@ var corePowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "skill") {
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "skill") {
           ctx.queue.addToBottom({
             kind: "applyPower",
             source: ctx.owner,
@@ -5726,11 +5799,11 @@ var ironcladPowers = [
     hooks: {
       modifyCardCost: (ctx, a, b) => {
         const cost = a;
-        const card = b;
-        return ctx.bundle.cards.get(card.defId)?.type === "skill" ? 0 : cost;
+        const card2 = b;
+        return ctx.bundle.cards.get(card2.defId)?.type === "skill" ? 0 : cost;
       },
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "skill" && ctx.rt.currentItem) {
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "skill" && ctx.rt.currentItem) {
           ctx.rt.currentItem.exhaustOnUse = true;
         }
       }
@@ -5755,8 +5828,8 @@ var ironcladPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onDraw: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "status") {
+      onDraw: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "status") {
           ctx.queue.addToBottom({ kind: "draw", n: ctx.power.amount });
         }
       }
@@ -5781,8 +5854,8 @@ var ironcladPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onDraw: (ctx, card) => {
-        const t = ctx.bundle.cards.get(card.defId)?.type;
+      onDraw: (ctx, card2) => {
+        const t = ctx.bundle.cards.get(card2.defId)?.type;
         if (t === "status" || t === "curse") {
           const amounts = ctx.combat.monsters.map(() => ctx.power.amount);
           ctx.queue.addToBottom({ kind: "damageAllMonsters", amounts, info: { type: "thorns", source: PLAYER } });
@@ -5830,8 +5903,8 @@ var ironcladPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "attack") {
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "attack") {
           ctx.queue.addToBottom({ kind: "gainBlock", target: ctx.owner, amount: ctx.power.amount, fromCard: false });
         }
       },
@@ -5910,16 +5983,16 @@ var ironcladPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card, target) => {
+      onUseCard: (ctx, card2, target) => {
         if (ctx.power.amount <= 0)
           return;
-        if (ctx.bundle.cards.get(card.defId)?.type !== "attack")
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "attack")
           return;
         const item = ctx.rt.currentItem;
         if (!item || item.autoplayed)
           return;
         ctx.combat.cardQueue.unshift({
-          iid: card.iid,
+          iid: card2.iid,
           target,
           energyOnUse: item.energyOnUse,
           ignoreEnergyTotal: true,
@@ -6114,8 +6187,8 @@ function swordBoomerangHit(ctx, args) {
   const idx = randomAliveIdx(ctx);
   if (idx === null)
     return;
-  const card = ctx.combat.cards[iid] ?? null;
-  const dmg = calcCardDamage(ctx, card, idx, base);
+  const card2 = ctx.combat.cards[iid] ?? null;
+  const dmg = calcCardDamage(ctx, card2, idx, base);
   ctx.queue.addToTop({ kind: "damage", target: monster(idx), info: { type: "attack", source: PLAYER, amount: dmg } });
 }
 function healPlayerNow(ctx, amount) {
@@ -9079,12 +9152,12 @@ var relicSupportPowers = [
     stacking: "none",
     turnBased: false,
     hooks: {
-      onDraw: (ctx, card) => {
-        if (card.cost >= 0) {
+      onDraw: (ctx, card2) => {
+        if (card2.cost >= 0) {
           const newCost = ctx.rng("cardRandomRng").random(3);
-          if (newCost !== card.cost) {
-            card.cost = newCost;
-            card.costForTurn = newCost;
+          if (newCost !== card2.cost) {
+            card2.cost = newCost;
+            card2.costForTurn = newCost;
           }
         }
       }
@@ -9115,7 +9188,7 @@ var relicSupportPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card, target) => {
+      onUseCard: (ctx, card2, target) => {
         const item = ctx.rt.currentItem;
         if (!item || item.autoplayed || item.purgeOnUse)
           return;
@@ -9125,7 +9198,7 @@ var relicSupportPowers = [
         if (ctx.power.amount <= 0) {
           ctx.queue.addToBottom({ kind: "removePower", target: ctx.owner, powerId: "DUPLICATION" });
         }
-        const queued = ctx.bundle.cards.get(card.defId)?.type === "power" ? { iid: makeTempCard(ctx, card.defId, card.upgrades), purge: true } : { iid: card.iid, purge: false };
+        const queued = ctx.bundle.cards.get(card2.defId)?.type === "power" ? { iid: makeTempCard(ctx, card2.defId, card2.upgrades), purge: true } : { iid: card2.iid, purge: false };
         ctx.combat.cardQueue.unshift({
           iid: queued.iid,
           target,
@@ -9178,7 +9251,7 @@ var silentPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      atDamageGive: (ctx, d, _type, card) => card && card.defId === "SHIV" ? f32add(d, ctx.power.amount) : d
+      atDamageGive: (ctx, d, _type, card2) => card2 && card2.defId === "SHIV" ? f32add(d, ctx.power.amount) : d
     }
   },
   {
@@ -9307,16 +9380,16 @@ var silentPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card, target) => {
+      onUseCard: (ctx, card2, target) => {
         if (ctx.power.amount <= 0)
           return;
-        if (ctx.bundle.cards.get(card.defId)?.type !== "skill")
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "skill")
           return;
         const item = ctx.rt.currentItem;
         if (!item || item.autoplayed)
           return;
         ctx.combat.cardQueue.unshift({
-          iid: card.iid,
+          iid: card2.iid,
           target,
           energyOnUse: item.energyOnUse,
           ignoreEnergyTotal: true,
@@ -9564,8 +9637,8 @@ function escapePlan(ctx, args) {
   const drawn = combat.cards[hand[before]];
   if (ctx.bundle.cards.get(drawn.defId)?.type !== "skill")
     return;
-  const card = combat.cards[iid] ?? null;
-  const amount = calcBlock(ctx, base, card, true);
+  const card2 = combat.cards[iid] ?? null;
+  const amount = calcBlock(ctx, base, card2, true);
   ctx.queue.addToBottom({ kind: "gainBlock", target: PLAYER, amount, fromCard: true });
 }
 function unloadDiscard(ctx) {
@@ -10426,7 +10499,7 @@ var defectUncommons = [
     values: { block: 12 },
     upgradeValues: { block: 16 },
     keywords: [],
-    dynamicCost: (ctx, card) => Math.max(0, Math.min(card.costForTurn, 4 - ctx.combat.combatFlags.powersPlayedThisCombat)),
+    dynamicCost: (ctx, card2) => Math.max(0, Math.min(card2.costForTurn, 4 - ctx.combat.combatFlags.powersPlayedThisCombat)),
     primitives: [{ do: "block", n: "block" }]
   },
   {
@@ -11036,14 +11109,14 @@ var defectRares = [
 ];
 
 // src/content/powers/defect.ts
-function duplicateCardPlay(ctx, card, target, item, via) {
+function duplicateCardPlay(ctx, card2, target, item, via) {
   const combat = ctx.combat;
-  const def = ctx.bundle.cards.get(card.defId);
+  const def = ctx.bundle.cards.get(card2.defId);
   if (!def)
     return;
   if (def.type === "power") {
     const iid = combat.nextCardInstanceId;
-    makeTempCard(ctx, card.defId, card.upgrades, "limbo");
+    makeTempCard(ctx, card2.defId, card2.upgrades, "limbo");
     combat.cardQueue.unshift({
       iid,
       target,
@@ -11058,7 +11131,7 @@ function duplicateCardPlay(ctx, card, target, item, via) {
     return;
   }
   combat.cardQueue.unshift({
-    iid: card.iid,
+    iid: card2.iid,
     target,
     energyOnUse: item.energyOnUse,
     ignoreEnergyTotal: true,
@@ -11080,7 +11153,7 @@ var defectPowers = [
       atStartOfTurn: (ctx) => {
         ctx.power.data = { used: 0 };
       },
-      onUseCard: (ctx, card, target) => {
+      onUseCard: (ctx, card2, target) => {
         const item = ctx.rt.currentItem;
         if (!item || item.autoplayed || item.purgeOnUse)
           return;
@@ -11088,7 +11161,7 @@ var defectPowers = [
         if (used >= ctx.power.amount)
           return;
         ctx.power.data = { used: used + 1 };
-        duplicateCardPlay(ctx, card, target, item, "ECHO_FORM");
+        duplicateCardPlay(ctx, card2, target, item, "ECHO_FORM");
       }
     }
   },
@@ -11099,15 +11172,15 @@ var defectPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card, target) => {
+      onUseCard: (ctx, card2, target) => {
         if (ctx.power.amount <= 0)
           return;
-        if (ctx.bundle.cards.get(card.defId)?.type !== "power")
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "power")
           return;
         const item = ctx.rt.currentItem;
         if (!item || item.autoplayed || item.purgeOnUse)
           return;
-        duplicateCardPlay(ctx, card, target, item, "AMPLIFY");
+        duplicateCardPlay(ctx, card2, target, item, "AMPLIFY");
         ctx.queue.addToBottom({ kind: "reducePower", target: ctx.owner, powerId: "AMPLIFY", amount: 1 });
       },
       atEndOfTurn: (ctx, isPlayerTurn) => {
@@ -11151,8 +11224,8 @@ var defectPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "power")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "power")
           return;
         ctx.queue.addToBottom({ kind: "effect", ref: "defect/channel", args: { orbId: "LIGHTNING", n: ctx.power.amount } });
       }
@@ -11179,8 +11252,8 @@ var defectPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "power")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "power")
           return;
         ctx.queue.addToBottom({ kind: "draw", n: ctx.power.amount });
       }
@@ -11289,7 +11362,7 @@ var defectPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onAfterCardPlayed: (ctx, card) => {
+      onAfterCardPlayed: (ctx, card2) => {
         const p = ctx.power;
         const skip = p.data?.skip ?? 0;
         if (skip > 0) {
@@ -11298,7 +11371,7 @@ var defectPowers = [
         }
         if (p.amount <= 0)
           return;
-        ctx.queue.addToBottom({ kind: "effect", ref: "defect/reboundMove", args: { iid: card.iid } });
+        ctx.queue.addToBottom({ kind: "effect", ref: "defect/reboundMove", args: { iid: card2.iid } });
         ctx.queue.addToBottom({ kind: "reducePower", target: ctx.owner, powerId: "REBOUND", amount: 1 });
       },
       atEndOfTurn: (ctx, isPlayerTurn) => {
@@ -11439,8 +11512,8 @@ function randomHit(ctx, args) {
   const idx = randomAliveIdx4(ctx);
   if (idx === null)
     return;
-  const card = ctx.combat.cards[iid] ?? null;
-  const dmg = calcCardDamage(ctx, card, idx, base);
+  const card2 = ctx.combat.cards[iid] ?? null;
+  const dmg = calcCardDamage(ctx, card2, idx, base);
   ctx.queue.addToTop({ kind: "damage", target: monster(idx), info: { type: "attack", source: PLAYER, amount: dmg } });
 }
 function melterBlock(ctx, args) {
@@ -11453,14 +11526,14 @@ function autoShields(ctx, args) {
   const { iid, base } = args;
   if (ctx.combat.player.block > 0)
     return;
-  const card = ctx.combat.cards[iid] ?? null;
-  const block = calcBlock(ctx, base, card, true);
+  const card2 = ctx.combat.cards[iid] ?? null;
+  const block = calcBlock(ctx, base, card2, true);
   ctx.queue.addToTop({ kind: "gainBlock", target: PLAYER, amount: block, fromCard: true });
 }
 function stackBlock(ctx, args) {
   const { iid, bonus } = args;
-  const card = ctx.combat.cards[iid] ?? null;
-  const block = calcBlock(ctx, ctx.combat.player.piles.discard.length + bonus, card, true);
+  const card2 = ctx.combat.cards[iid] ?? null;
+  const block = calcBlock(ctx, ctx.combat.player.piles.discard.length + bonus, card2, true);
   ctx.queue.addToTop({ kind: "gainBlock", target: PLAYER, amount: block, fromCard: true });
 }
 function aggregate(ctx, args) {
@@ -12740,8 +12813,8 @@ function ragnarokHit(ctx, args) {
   const idx = randomAliveIdx5(ctx);
   if (idx === null)
     return;
-  const card = ctx.combat.cards[iid] ?? null;
-  const dmg = calcCardDamage(ctx, card, idx, base);
+  const card2 = ctx.combat.cards[iid] ?? null;
+  const dmg = calcCardDamage(ctx, card2, idx, base);
   ctx.queue.addToTop({ kind: "damage", target: monster(idx), info: { type: "attack", source: PLAYER, amount: dmg } });
 }
 function judgmentEffect(ctx, args) {
@@ -13217,11 +13290,11 @@ var watcherPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onRetain: (ctx, card) => {
-        if (card.cost <= 0)
+      onRetain: (ctx, card2) => {
+        if (card2.cost <= 0)
           return;
-        card.cost = Math.max(0, card.cost - ctx.power.amount);
-        card.costForTurn = Math.max(0, card.costForTurn - ctx.power.amount);
+        card2.cost = Math.max(0, card2.cost - ctx.power.amount);
+        card2.costForTurn = Math.max(0, card2.costForTurn - ctx.power.amount);
       }
     }
   },
@@ -13458,9 +13531,9 @@ var watcherPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      modifyCardCost: (ctx, cost, card) => ctx.bundle.cards.get(card.defId)?.type === "attack" ? 0 : cost,
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "attack") {
+      modifyCardCost: (ctx, cost, card2) => ctx.bundle.cards.get(card2.defId)?.type === "attack" ? 0 : cost,
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "attack") {
           ctx.queue.addToBottom({ kind: "reducePower", target: ctx.owner, powerId: "FREE_ATTACK_POWER", amount: 1 });
         }
       }
@@ -14651,7 +14724,7 @@ var act1MonsterPowers = [
     stacking: "duration",
     turnBased: true,
     hooks: {
-      canPlayCard: (ctx, card) => ctx.bundle.cards.get(card.defId)?.type !== "attack"
+      canPlayCard: (ctx, card2) => ctx.bundle.cards.get(card2.defId)?.type !== "attack"
     }
   },
   {
@@ -15622,21 +15695,21 @@ var bronzeOrb = {
           if (pool.length > 0)
             break;
         }
-        let chosen;
+        let chosen2;
         if (pool.length === 0) {
-          chosen = cards[ctx.rng("cardRandomRng").random(cards.length - 1)];
+          chosen2 = cards[ctx.rng("cardRandomRng").random(cards.length - 1)];
         } else {
           const sorted = [...pool].sort((a, b) => {
             const an = ctx.bundle.cards.get(a.defId)?.name ?? a.defId;
             const bn = ctx.bundle.cards.get(b.defId)?.name ?? b.defId;
             return an < bn ? -1 : an > bn ? 1 : 0;
           });
-          chosen = sorted[ctx.rng("cardRandomRng").random(sorted.length - 1)];
+          chosen2 = sorted[ctx.rng("cardRandomRng").random(sorted.length - 1)];
         }
-        pile.splice(pile.indexOf(chosen.iid), 1);
-        self.data.stasisCardIid = chosen.iid;
+        pile.splice(pile.indexOf(chosen2.iid), 1);
+        self.data.stasisCardIid = chosen2.iid;
         prePower(self, "STASIS", 1);
-        ctx.emit("stasisCardStolen", { idx: self.idx, iid: chosen.iid });
+        ctx.emit("stasisCardStolen", { idx: self.idx, iid: chosen2.iid });
       }
     }
   },
@@ -15997,10 +16070,10 @@ var act2MonsterPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card) => {
+      onUseCard: (ctx, card2) => {
         if (ctx.owner.kind !== "player")
           return;
-        if (ctx.bundle.cards.get(card.defId)?.type === "attack")
+        if (ctx.bundle.cards.get(card2.defId)?.type === "attack")
           return;
         ctx.queue.addToBottom({
           kind: "makeTempCard",
@@ -17483,8 +17556,8 @@ var act34MonsterPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "power")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "power")
           return;
         ctx.queue.addToBottom({
           kind: "applyPower",
@@ -17715,8 +17788,8 @@ var act34MonsterPowers = [
     stacking: "intensity",
     turnBased: false,
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "attack")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "attack")
           return;
         ctx.queue.addToBottom({
           kind: "damage",
@@ -17841,17 +17914,17 @@ function upgradeInCombat3(ctx, c) {
   }
 }
 var exhaustChosen = (ctx, args) => {
-  const { iids, chosen } = args;
-  for (const i of chosen) {
+  const { iids, chosen: chosen2 } = args;
+  for (const i of chosen2) {
     const iid = iids[i];
     if (iid !== undefined)
       ctx.queue.addToBottom({ kind: "exhaust", sel: { kind: "iid", iid } });
   }
 };
 var discardChosenThenDraw = (ctx, args) => {
-  const { iids, chosen } = args;
+  const { iids, chosen: chosen2 } = args;
   let n = 0;
-  for (const i of chosen) {
+  for (const i of chosen2) {
     const iid = iids[i];
     if (iid !== undefined) {
       ctx.queue.addToBottom({ kind: "discard", sel: { kind: "iid", iid }, manual: false });
@@ -17862,8 +17935,8 @@ var discardChosenThenDraw = (ctx, args) => {
     ctx.queue.addToBottom({ kind: "draw", n });
 };
 var returnChosenToHandFree = (ctx, args) => {
-  const { iids, chosen } = args;
-  for (const i of chosen) {
+  const { iids, chosen: chosen2 } = args;
+  for (const i of chosen2) {
     const iid = iids[i];
     if (iid === undefined)
       continue;
@@ -17876,14 +17949,14 @@ var returnChosenToHandFree = (ctx, args) => {
   }
 };
 var stanceChosen = (ctx, args) => {
-  const { stances, chosen } = args;
-  const s = stances[chosen[0] ?? 0];
+  const { stances, chosen: chosen2 } = args;
+  const s = stances[chosen2[0] ?? 0];
   if (s)
     ctx.queue.addToBottom({ kind: "changeStance", stanceId: s });
 };
 var addChosenCardToHand = (ctx, args) => {
-  const { defIds, copies, costZero, chosen } = args;
-  const defId = defIds[chosen[0] ?? 0];
+  const { defIds, copies, costZero, chosen: chosen2 } = args;
+  const defId = defIds[chosen2[0] ?? 0];
   if (!defId)
     return;
   for (let k = 0;k < copies; k++) {
@@ -17893,8 +17966,8 @@ var addChosenCardToHand = (ctx, args) => {
   }
 };
 var shuffleChosenIntoDraw = (ctx, args) => {
-  const { defIds, chosen } = args;
-  const defId = defIds[chosen[0] ?? 0];
+  const { defIds, chosen: chosen2 } = args;
+  const defId = defIds[chosen2[0] ?? 0];
   if (!defId)
     return;
   ctx.queue.addToBottom({ kind: "makeTempCard", defId, upgrades: 0, dest: "draw", n: 1 });
@@ -17987,8 +18060,8 @@ var commonRelics = [
           ctx.queue.addToBottom({ kind: "gainEnergy", n: 1 });
         cnt(ctx).set(0);
       },
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "attack")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "attack")
           cnt(ctx).set(1);
       }
     }
@@ -18172,8 +18245,8 @@ var commonRelics = [
     tier: "common",
     pool: "shared",
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "attack")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "attack")
           return;
         const c = cnt(ctx).get() + 1;
         if (c >= 10) {
@@ -18233,13 +18306,13 @@ var commonRelics = [
     tier: "common",
     pool: "shared",
     hooks: {
-      atDamageGive: (ctx, d, _type, card) => {
-        if (card && cnt(ctx).get() === 9 && ctx.bundle.cards.get(card.defId)?.type === "attack")
+      atDamageGive: (ctx, d, _type, card2) => {
+        if (card2 && cnt(ctx).get() === 9 && ctx.bundle.cards.get(card2.defId)?.type === "attack")
           return d * 2;
         return d;
       },
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "attack")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "attack")
           return;
         const c = cnt(ctx).get() + 1;
         cnt(ctx).set(c >= 10 ? 0 : c);
@@ -18488,7 +18561,8 @@ var UNREMOVABLE_CURSES = ["ASCENDERS_BANE", "NECRONOMICURSE", "CURSE_OF_THE_BELL
 function obtainCard(ctx, defId, upgrades = 0, misc = 0) {
   if (!vetoHook(ctx, PLAYER, "onObtainCard", defId))
     return;
-  ctx.run.deck.push({ defId, upgrades, misc, bottled: false });
+  const up = upgrades > 0 || eggUpgradesCard(ctx, defId) ? 1 : 0;
+  ctx.run.deck.push({ defId, upgrades: up, misc, bottled: false });
 }
 var CURSE_IDS = new Set([
   "ASCENDERS_BANE",
@@ -18760,14 +18834,20 @@ function requestPickupChoice(ctx, opts) {
 }
 var BOTTLES = new Set(["BOTTLED_FLAME", "BOTTLED_LIGHTNING", "BOTTLED_TORNADO"]);
 var relicPickupChoice = (ctx, args) => {
-  const { relicId, indices, chosen } = args;
-  const picked = (chosen ?? []).map((i) => indices[i]).filter((i) => i !== undefined);
+  const { relicId, indices, chosen: chosen2 } = args;
+  const picked = (chosen2 ?? []).map((i) => indices[i]).filter((i) => i !== undefined);
   if (picked.length === 0)
     return;
   if (BOTTLES.has(relicId)) {
     const mc = ctx.run.deck[picked[0]];
     if (mc)
       mc.bottled = true;
+    return;
+  }
+  if (relicId === "DOLLYS_MIRROR") {
+    const mc = ctx.run.deck[picked[0]];
+    if (mc)
+      ctx.run.deck.push({ ...mc, bottled: false });
     return;
   }
   removeDeckCards(ctx, picked);
@@ -18856,10 +18936,31 @@ function tinyHousePickup(ctx) {
     entries.push({ kind: "card", group, id: c.id, rarity: c.rarity, upgraded: c.upgraded, taken: false });
   }
 }
+function cauldronPickup(ctx) {
+  const pool = potionPool(ctx);
+  if (pool.length === 0)
+    return;
+  const potionRng = ctx.rng("potionRng");
+  const entries = [];
+  for (let i = 0;i < 5; i++) {
+    const id = pool[potionRng.random(pool.length - 1)];
+    if (id)
+      entries.push({ kind: "potion", id, taken: false });
+  }
+  ctx.run.room = { kind: "rewards", entries, source: "cauldron", back: ctx.run.room };
+}
+function dollysMirrorPickup(ctx) {
+  requestPickupChoice(ctx, {
+    relicId: "DOLLYS_MIRROR",
+    indices: ctx.run.deck.map((_, i) => i),
+    count: 1,
+    reason: "relic:duplicate"
+  });
+}
 
 // src/content/relics/uncommon.ts
-function everyThree(ctx, card, cardType, fire) {
-  if (ctx.bundle.cards.get(card.defId)?.type !== cardType)
+function everyThree(ctx, card2, cardType, fire) {
+  if (ctx.bundle.cards.get(card2.defId)?.type !== cardType)
     return;
   const c = cnt(ctx).get() + 1;
   if (c === 3) {
@@ -18934,8 +19035,8 @@ var uncommonRelics = [
     tier: "uncommon",
     pool: "purple",
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "attack")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "attack")
           return;
         ctx.queue.addToBottom({ kind: "applyPower", source: PLAYER, target: PLAYER, powerId: "DEXTERITY", amount: 1 });
         ctx.queue.addToBottom({
@@ -19017,7 +19118,7 @@ var uncommonRelics = [
     pool: "shared",
     hooks: {
       atStartOfTurn: (ctx) => cnt(ctx).set(0),
-      onUseCard: (ctx, card) => everyThree(ctx, card, "attack", () => ctx.queue.addToBottom({ kind: "applyPower", source: PLAYER, target: PLAYER, powerId: "DEXTERITY", amount: 1 }))
+      onUseCard: (ctx, card2) => everyThree(ctx, card2, "attack", () => ctx.queue.addToBottom({ kind: "applyPower", source: PLAYER, target: PLAYER, powerId: "DEXTERITY", amount: 1 }))
     }
   },
   {
@@ -19027,7 +19128,7 @@ var uncommonRelics = [
     pool: "shared",
     hooks: {
       atStartOfTurn: (ctx) => cnt(ctx).set(0),
-      onUseCard: (ctx, card) => everyThree(ctx, card, "skill", () => relicDamageAll(ctx, 5))
+      onUseCard: (ctx, card2) => everyThree(ctx, card2, "skill", () => relicDamageAll(ctx, 5))
     }
   },
   {
@@ -19055,11 +19156,11 @@ var uncommonRelics = [
     tier: "uncommon",
     pool: "shared",
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type !== "power")
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "power")
           return;
         const combat = ctx.combat;
-        const candidates = combat.player.piles.hand.filter((iid) => combat.cards[iid].costForTurn > 0);
+        const candidates = combat.player.piles.hand.filter((iid2) => combat.cards[iid2].costForTurn > 0);
         if (candidates.length === 0)
           return;
         const iid = candidates[ctx.rng("cardRandomRng").random(candidates.length - 1)];
@@ -19087,7 +19188,7 @@ var uncommonRelics = [
     pool: "shared",
     hooks: {
       atStartOfTurn: (ctx) => cnt(ctx).set(0),
-      onUseCard: (ctx, card) => everyThree(ctx, card, "attack", () => ctx.queue.addToBottom({ kind: "gainBlock", target: PLAYER, amount: 4, fromCard: false }))
+      onUseCard: (ctx, card2) => everyThree(ctx, card2, "attack", () => ctx.queue.addToBottom({ kind: "gainBlock", target: PLAYER, amount: 4, fromCard: false }))
     }
   },
   {
@@ -19143,7 +19244,7 @@ var uncommonRelics = [
     pool: "shared",
     hooks: {
       atStartOfTurn: (ctx) => cnt(ctx).set(0),
-      onUseCard: (ctx, card) => everyThree(ctx, card, "attack", () => ctx.queue.addToBottom({ kind: "applyPower", source: PLAYER, target: PLAYER, powerId: "STRENGTH", amount: 1 }))
+      onUseCard: (ctx, card2) => everyThree(ctx, card2, "attack", () => ctx.queue.addToBottom({ kind: "applyPower", source: PLAYER, target: PLAYER, powerId: "STRENGTH", amount: 1 }))
     }
   },
   {
@@ -19152,11 +19253,11 @@ var uncommonRelics = [
     tier: "uncommon",
     pool: "shared",
     hooks: {
-      atDamageGive: (ctx, d, _type, card) => {
-        if (!card)
+      atDamageGive: (ctx, d, _type, card2) => {
+        if (!card2)
           return d;
-        const def = ctx.bundle.cards.get(card.defId);
-        if (def && effectiveKeywords(def, card).includes("strike"))
+        const def = ctx.bundle.cards.get(card2.defId);
+        if (def && effectiveKeywords(def, card2).includes("strike"))
           return f32add(d, 3);
         return d;
       }
@@ -19290,8 +19391,8 @@ var rareRelics = [
     tier: "rare",
     pool: "shared",
     hooks: {
-      onUseCard: (ctx, card) => {
-        if (ctx.bundle.cards.get(card.defId)?.type === "power") {
+      onUseCard: (ctx, card2) => {
+        if (ctx.bundle.cards.get(card2.defId)?.type === "power") {
           ctx.queue.addToBottom({ kind: "heal", target: PLAYER, amount: 2 });
         }
       }
@@ -19942,8 +20043,8 @@ var bossRelics = [
     tier: "boss",
     pool: "green",
     hooks: {
-      atDamageGive: (ctx, d, _type, card) => {
-        if (card && card.costForTurn === 0 && ctx.bundle.cards.get(card.defId)?.type === "attack") {
+      atDamageGive: (ctx, d, _type, card2) => {
+        if (card2 && card2.costForTurn === 0 && ctx.bundle.cards.get(card2.defId)?.type === "attack") {
           return f32add(d, 4);
         }
         return d;
@@ -20083,8 +20184,8 @@ var shopRelics = [
     pool: "shared",
     hooks: {
       atStartOfTurn: (ctx) => cnt(ctx).set(0),
-      onUseCard: (ctx, card) => {
-        const type = ctx.bundle.cards.get(card.defId)?.type;
+      onUseCard: (ctx, card2) => {
+        const type = ctx.bundle.cards.get(card2.defId)?.type;
         const bit = type === "attack" ? 1 : type === "skill" ? 2 : type === "power" ? 4 : 0;
         if (bit === 0)
           return;
@@ -20181,6 +20282,7 @@ var shopRelics = [
     name: "Cauldron",
     tier: "shop",
     pool: "shared",
+    onEquip: cauldronPickup,
     hooks: {}
   },
   {
@@ -20188,6 +20290,7 @@ var shopRelics = [
     name: "Dolly's Mirror",
     tier: "shop",
     pool: "shared",
+    onEquip: dollysMirrorPickup,
     hooks: {}
   },
   {
@@ -20313,19 +20416,19 @@ var eventRelics = [
     },
     hooks: {
       atStartOfTurn: (ctx) => cnt(ctx).set(0),
-      onUseCard: (ctx, card, target) => {
+      onUseCard: (ctx, card2, target) => {
         const item = ctx.rt.currentItem;
         if (!item || item.autoplayed || item.purgeOnUse)
           return;
         if (cnt(ctx).get() !== 0)
           return;
-        if (ctx.bundle.cards.get(card.defId)?.type !== "attack")
+        if (ctx.bundle.cards.get(card2.defId)?.type !== "attack")
           return;
-        if (card.costForTurn < 2)
+        if (card2.costForTurn < 2)
           return;
         cnt(ctx).set(1);
         ctx.combat.cardQueue.unshift({
-          iid: card.iid,
+          iid: card2.iid,
           target,
           energyOnUse: item.energyOnUse,
           ignoreEnergyTotal: true,
@@ -20378,6 +20481,11 @@ var eventRelics = [
     name: "N'loth's Hungry Face",
     tier: "event",
     pool: "shared",
+    onEquip: (ctx) => {
+      const r = ctx.run.relics.find((x) => x.defId === "NLOTHS_HUNGRY_FACE");
+      if (r)
+        r.counter = 1;
+    },
     hooks: {}
   },
   {
@@ -20429,7 +20537,7 @@ var eventRelics = [
     hooks: {
       atStartOfTurn: (ctx) => {
         const combat = ctx.combat;
-        const candidates = combat.player.piles.hand.filter((iid) => canUpgradeInCombat3(ctx, combat.cards[iid]));
+        const candidates = combat.player.piles.hand.filter((iid2) => canUpgradeInCombat3(ctx, combat.cards[iid2]));
         if (candidates.length === 0)
           return;
         const iid = candidates[ctx.rng("miscRng").random(candidates.length - 1)];
@@ -21062,9 +21170,9 @@ var theCleric = simpleEvent({
     }, (ctx) => ctx.run.gold >= clericPurifyCost(ctx) && removableIndices(ctx).length > 0),
     leaveOption()
   ],
-  onResume: (ctx, tag, chosen) => {
+  onResume: (ctx, tag, chosen2) => {
     if (tag === "purify")
-      removeDeckCards(ctx, chosen);
+      removeDeckCards(ctx, chosen2);
     endEvent(ctx);
   }
 });
@@ -21181,8 +21289,8 @@ var wingStatue = simpleEvent({
     }, (ctx) => deckHasBigSingleHit(ctx, 10)),
     leaveOption()
   ],
-  onResume: (ctx, _tag, chosen) => {
-    removeDeckCards(ctx, chosen);
+  onResume: (ctx, _tag, chosen2) => {
+    removeDeckCards(ctx, chosen2);
     endEvent(ctx);
   }
 });
@@ -21230,8 +21338,8 @@ var livingWall = simpleEvent({
     option("Change: transform a card", (ctx) => requestDeckChoice(ctx, { tag: "transform", indices: removableIndices(ctx), min: 1, max: 1, reason: "event:livingWall" }), (ctx) => removableIndices(ctx).length > 0),
     option("Grow: upgrade a card", (ctx) => requestDeckChoice(ctx, { tag: "upgrade", indices: upgradeableIndices(ctx), min: 1, max: 1, reason: "event:livingWall" }), (ctx) => upgradeableIndices(ctx).length > 0)
   ],
-  onResume: (ctx, tag, chosen) => {
-    const idx = chosen[0];
+  onResume: (ctx, tag, chosen2) => {
+    const idx = chosen2[0];
     if (idx !== undefined) {
       if (tag === "remove")
         removeDeckCards(ctx, [idx]);
@@ -21364,8 +21472,8 @@ var ancientWriting = simpleEvent({
       endEvent(ctx);
     })
   ],
-  onResume: (ctx, _tag, chosen) => {
-    removeDeckCards(ctx, chosen);
+  onResume: (ctx, _tag, chosen2) => {
+    removeDeckCards(ctx, chosen2);
     endEvent(ctx);
   }
 });
@@ -21382,8 +21490,8 @@ var oldBeggar = simpleEvent({
     }, (ctx) => ctx.run.gold >= 75 && removableIndices(ctx).length > 0),
     leaveOption()
   ],
-  onResume: (ctx, _tag, chosen) => {
-    removeDeckCards(ctx, chosen);
+  onResume: (ctx, _tag, chosen2) => {
+    removeDeckCards(ctx, chosen2);
     endEvent(ctx);
   }
 });
@@ -21487,8 +21595,8 @@ var augmenter = simpleEvent({
       endEvent(ctx);
     })
   ],
-  onResume: (ctx, _tag, chosen) => {
-    for (const i of [...new Set(chosen)].sort((x, y) => y - x))
+  onResume: (ctx, _tag, chosen2) => {
+    for (const i of [...new Set(chosen2)].sort((x, y) => y - x))
       transformDeckCard(ctx, i);
     endEvent(ctx);
   }
@@ -21611,9 +21719,9 @@ var theLibrary = simpleEvent({
       endEvent(ctx);
     })
   ],
-  onResume: (ctx, _tag, chosen, extra) => {
+  onResume: (ctx, _tag, chosen2, extra) => {
     const cards = extra.cards;
-    const id = cards[chosen[0] ?? 0];
+    const id = cards[chosen2[0] ?? 0];
     if (id)
       obtainCard(ctx, id);
     endEvent(ctx);
@@ -21974,9 +22082,9 @@ var transmogrifier = simpleEvent({
     option("Pray: transform a card", (ctx) => requestDeckChoice(ctx, { tag: "transform", indices: removableIndices(ctx), min: 1, max: 1, reason: "event:transmogrifier" }), (ctx) => removableIndices(ctx).length > 0),
     leaveOption()
   ],
-  onResume: (ctx, _tag, chosen) => {
-    if (chosen[0] !== undefined)
-      transformDeckCard(ctx, chosen[0]);
+  onResume: (ctx, _tag, chosen2) => {
+    if (chosen2[0] !== undefined)
+      transformDeckCard(ctx, chosen2[0]);
     endEvent(ctx);
   }
 });
@@ -21989,8 +22097,8 @@ var purifier = simpleEvent({
     option("Pray: remove a card", (ctx) => requestDeckChoice(ctx, { tag: "remove", indices: removableIndices(ctx), min: 1, max: 1, reason: "event:purifier" }), (ctx) => removableIndices(ctx).length > 0),
     leaveOption()
   ],
-  onResume: (ctx, _tag, chosen) => {
-    removeDeckCards(ctx, chosen);
+  onResume: (ctx, _tag, chosen2) => {
+    removeDeckCards(ctx, chosen2);
     endEvent(ctx);
   }
 });
@@ -22003,9 +22111,9 @@ var upgradeShrine = simpleEvent({
     option("Pray: upgrade a card", (ctx) => requestDeckChoice(ctx, { tag: "upgrade", indices: upgradeableIndices(ctx), min: 1, max: 1, reason: "event:upgradeShrine" }), (ctx) => upgradeableIndices(ctx).length > 0),
     leaveOption()
   ],
-  onResume: (ctx, _tag, chosen) => {
-    if (chosen[0] !== undefined)
-      upgradeDeckCard(ctx, chosen[0]);
+  onResume: (ctx, _tag, chosen2) => {
+    if (chosen2[0] !== undefined)
+      upgradeDeckCard(ctx, chosen2[0]);
     endEvent(ctx);
   }
 });
@@ -22049,8 +22157,8 @@ var wheelOfChange = simpleEvent({
       }
     })
   ],
-  onResume: (ctx, _tag, chosen) => {
-    removeDeckCards(ctx, chosen);
+  onResume: (ctx, _tag, chosen2) => {
+    removeDeckCards(ctx, chosen2);
     endEvent(ctx);
   }
 });
@@ -22071,9 +22179,9 @@ var ominousForge = simpleEvent({
     }),
     leaveOption()
   ],
-  onResume: (ctx, _tag, chosen) => {
-    if (chosen[0] !== undefined)
-      upgradeDeckCard(ctx, chosen[0]);
+  onResume: (ctx, _tag, chosen2) => {
+    if (chosen2[0] !== undefined)
+      upgradeDeckCard(ctx, chosen2[0]);
     endEvent(ctx);
   }
 });
@@ -22085,8 +22193,8 @@ var bonfireSpirits = simpleEvent({
   options: () => [
     option("Offer a card: remove it; reward scales with rarity", (ctx) => requestDeckChoice(ctx, { tag: "offer", indices: removableIndices(ctx), min: 1, max: 1, reason: "event:bonfire" }), (ctx) => removableIndices(ctx).length > 0)
   ],
-  onResume: (ctx, _tag, chosen) => {
-    const idx = chosen[0];
+  onResume: (ctx, _tag, chosen2) => {
+    const idx = chosen2[0];
     if (idx !== undefined && ctx.run.deck[idx]) {
       const def = ctx.bundle.cards.get(ctx.run.deck[idx].defId);
       removeDeckCards(ctx, [idx]);
@@ -22165,8 +22273,8 @@ var designerInSpire = {
       ]
     };
   },
-  onResume: (ctx, tag, chosen) => {
-    const idx = chosen[0];
+  onResume: (ctx, tag, chosen2) => {
+    const idx = chosen2[0];
     if (idx !== undefined) {
       if (tag === "upgrade1")
         upgradeDeckCard(ctx, idx);
@@ -22192,8 +22300,8 @@ var duplicator = simpleEvent({
     option("Pray: duplicate a card (gain a copy)", (ctx) => requestDeckChoice(ctx, { tag: "dup", indices: ctx.run.deck.map((_, i) => i), min: 1, max: 1, reason: "event:duplicator" }), (ctx) => ctx.run.deck.length > 0),
     leaveOption()
   ],
-  onResume: (ctx, _tag, chosen) => {
-    const mc = chosen[0] !== undefined ? ctx.run.deck[chosen[0]] : undefined;
+  onResume: (ctx, _tag, chosen2) => {
+    const mc = chosen2[0] !== undefined ? ctx.run.deck[chosen2[0]] : undefined;
     if (mc)
       obtainCard(ctx, mc.defId, mc.upgrades, mc.misc);
     endEvent(ctx);
@@ -22362,8 +22470,8 @@ var noteForYourself = simpleEvent({
     }),
     option("Ignore: no effect", (ctx) => endEvent(ctx))
   ],
-  onResume: (ctx, _tag, chosen) => {
-    removeDeckCards(ctx, chosen);
+  onResume: (ctx, _tag, chosen2) => {
+    removeDeckCards(ctx, chosen2);
     endEvent(ctx);
   }
 });
@@ -22508,11 +22616,11 @@ var oneTimeEvents = [
 // src/content/events/index.ts
 var allEvents = [...act1Events, ...act2Events, ...act3Events, ...shrineEvents, ...oneTimeEvents];
 var eventChoiceResume = (ctx, args) => {
-  const { eventId, tag, extra, chosen } = args;
+  const { eventId, tag, extra, chosen: chosen2 } = args;
   const def = ctx.bundle.events.get(eventId);
   if (!def?.onResume)
     throw new Error(`event ${eventId} has no onResume for tag ${tag}`);
-  def.onResume(ctx, tag, chosen ?? [], extra);
+  def.onResume(ctx, tag, chosen2 ?? [], extra);
 };
 var eventEffects = [["__eventChoice", eventChoiceResume]];
 
@@ -23178,8 +23286,8 @@ function listLines(list, width, theme, maxLines, accent = C.current) {
     }
   }
   const pageLine = list.pages > 1 ? [theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [p] 上一页`)] : [];
-  const chosen = withSubs.length + pageLine.length <= maxLines ? withSubs : noSubs;
-  const lines = [...chosen, ...pageLine];
+  const chosen2 = withSubs.length + pageLine.length <= maxLines ? withSubs : noSubs;
+  const lines = [...chosen2, ...pageLine];
   return lines.slice(0, maxLines).map((l) => padClip(l, width));
 }
 function boxLines(title, body, width, theme) {
@@ -24515,8 +24623,8 @@ function legalMapPicks(run) {
     return [];
   if (run.position === null) {
     const out = [];
-    map.rows[0]?.forEach((node, x) => {
-      if (node && node.edges.length > 0)
+    map.rows[0]?.forEach((node2, x) => {
+      if (node2 && node2.edges.length > 0)
         out.push({ x, y: 0 });
     });
     return out;
@@ -29230,7 +29338,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli",
-  version: "0.4.0",
+  version: "0.5.0",
   private: true,
   type: "module",
   scripts: {
@@ -29642,31 +29750,31 @@ function previewRow(preview, iw, theme, dim) {
     return theme.bold(theme.fg(C.bad, text));
   return theme.dim(text);
 }
-function cardBox(card, w, h, theme) {
+function cardBox(card2, w, h, theme) {
   const iw = w - 4;
-  const hasTypeRow = h >= 6 && card.type.length > 0;
+  const hasTypeRow = h >= 6 && card2.type.length > 0;
   const previewFits = h >= (hasTypeRow ? 5 : 4);
-  const note = (previewFits ? card.note ?? null : null) ?? null;
-  const preview = (previewFits && note === null ? card.preview : null) ?? null;
+  const note = (previewFits ? card2.note ?? null : null) ?? null;
+  const preview = (previewFits && note === null ? card2.preview : null) ?? null;
   const lastRow = note !== null || preview !== null;
   const rulesRows = Math.max(0, h - (hasTypeRow ? 4 : 3) - (lastRow ? 1 : 0));
-  const mark = card.targeted ? ">" : "";
+  const mark = card2.targeted ? ">" : "";
   let nameRow;
-  const rawName = padClip(card.name, hasTypeRow || mark.length === 0 ? iw : iw - 2);
-  if (card.dim) {
+  const rawName = padClip(card2.name, hasTypeRow || mark.length === 0 ? iw : iw - 2);
+  if (card2.dim) {
     nameRow = inner(hasTypeRow || mark.length === 0 ? rawName : `${rawName} ${mark}`, w);
   } else {
-    const styled = theme.bold(card.color !== null ? theme.fg(card.color, rawName) : rawName);
+    const styled = theme.bold(card2.color !== null ? theme.fg(card2.color, rawName) : rawName);
     nameRow = inner(hasTypeRow || mark.length === 0 ? styled : `${styled} ${mark}`, w);
   }
   let typeRow = null;
   if (hasTypeRow) {
-    const t = padClip(card.type, iw - (mark.length > 0 ? 2 : 0));
+    const t = padClip(card2.type, iw - (mark.length > 0 ? 2 : 0));
     const content = mark.length > 0 ? `${t} ${mark}` : t;
-    typeRow = inner(card.dim ? content : theme.dim(content), w);
+    typeRow = inner(card2.dim ? content : theme.dim(content), w);
   }
   const wrapped = [];
-  for (const line of card.rules) {
+  for (const line of card2.rules) {
     if (line.length === 0) {
       if (wrapped.length > 0)
         wrapped.push("");
@@ -29692,19 +29800,19 @@ function cardBox(card, w, h, theme) {
   while (shown.length < rulesRows)
     shown.push("");
   const rows = [];
-  rows.push(topBorder(card.cost, w, theme, card.dim));
+  rows.push(topBorder(card2.cost, w, theme, card2.dim));
   rows.push(nameRow);
   if (typeRow !== null)
     rows.push(typeRow);
   for (const r of shown)
-    rows.push(inner(card.dim ? r : theme.dim(r), w));
+    rows.push(inner(card2.dim ? r : theme.dim(r), w));
   if (note !== null)
-    rows.push(inner(card.dim ? `(${note})` : theme.dim(`(${note})`), w));
+    rows.push(inner(card2.dim ? `(${note})` : theme.dim(`(${note})`), w));
   else if (preview !== null)
-    rows.push(inner(previewRow(preview, iw, theme, card.dim), w));
-  rows.push(bottomBorder(card.key, w, theme, card.dim));
+    rows.push(inner(previewRow(preview, iw, theme, card2.dim), w));
+  rows.push(bottomBorder(card2.key, w, theme, card2.dim));
   const out = rows.slice(0, h).map((r) => padClip(r, w));
-  if (card.dim)
+  if (card2.dim)
     return out.map((r) => theme.dim(r));
   return out;
 }
@@ -29812,8 +29920,8 @@ function enemyPanel(e, w, theme) {
   };
   const artRows = e.art.map((r) => line(e.gone !== null ? theme.dim(centered(r)) : theme.fg(e.tint, centered(r))));
   if (e.gone !== null) {
-    const rows = [border, line(""), ...artRows, line(e.name), line(`x ${e.gone} x`), line(""), border];
-    return rows.map((r) => theme.dim(padClip(r, w)));
+    const rows2 = [border, line(""), ...artRows, line(e.name), line(`x ${e.gone} x`), line(""), border];
+    return rows2.map((r) => theme.dim(padClip(r, w)));
   }
   const key = e.key !== null ? `[${e.key}]` : "";
   const glyph = theme.bold(theme.fg(INTENT_COLORS[e.intentKind], e.intentGlyph));
@@ -30266,7 +30374,7 @@ function inkStyle(ink, run, theme) {
   }
 }
 function tintNeow(row, theme) {
-  const ink = (i) => NEOW_INK[row[i]] ?? "hide";
+  const ink = (i2) => NEOW_INK[row[i2]] ?? "hide";
   let out = "";
   let i = 0;
   while (i < row.length) {
@@ -30325,13 +30433,13 @@ function renderEvent(screen, width, height, theme, accent = C.current) {
   const items = screen.list.items;
   const k = items.length;
   const panelW = clamp(width - 8, 40, 78);
-  const inner = panelW - 4;
+  const inner2 = panelW - 4;
   const story = [];
   for (const para of screen.intro) {
     if (para.length === 0)
       story.push("");
     else
-      story.push(...wrapPlain(para, inner));
+      story.push(...wrapPlain(para, inner2));
   }
   const panelH = story.length + 2;
   const buttons = items.map((it) => itemButton(it, panelW - 4));
@@ -30343,7 +30451,7 @@ function renderEvent(screen, width, height, theme, accent = C.current) {
   const out = [];
   out.push(`${pad}+${"-".repeat(panelW - 2)}+`);
   for (const line of story)
-    out.push(`${pad}| ${padClip(line, inner)} |`);
+    out.push(`${pad}| ${padClip(line, inner2)} |`);
   out.push(`${pad}+${"-".repeat(panelW - 2)}+`);
   out.push("");
   items.forEach((it, i) => {
@@ -30437,8 +30545,8 @@ function renderShop(screen, width, height, theme, accent = C.current) {
   let priceRow = " ".repeat(leftPad);
   screen.cards.forEach((c, k) => {
     const len = priceLen(c);
-    const inner = Math.max(0, Math.floor((w - len) / 2));
-    priceRow += " ".repeat(inner) + priceLabel(c, theme) + " ".repeat(Math.max(0, w - inner - len));
+    const inner2 = Math.max(0, Math.floor((w - len) / 2));
+    priceRow += " ".repeat(inner2) + priceLabel(c, theme) + " ".repeat(Math.max(0, w - inner2 - len));
     if (k < nCards - 1)
       priceRow += " ".repeat(gap);
   });
@@ -30504,21 +30612,21 @@ function renderRest(screen, width, height, theme, accent = C.current) {
 function keyOf2(items, i) {
   return items.find((it) => it.i === i)?.key ?? ".";
 }
-function singleSubs(row, inner) {
+function singleSubs(row, inner2) {
   if (row.text === null)
     return [];
-  return wrapPlain(row.text, Math.max(10, inner - 6)).slice(0, 2);
+  return wrapPlain(row.text, Math.max(10, inner2 - 6)).slice(0, 2);
 }
 function renderRewards(screen, width, height, theme, accent = C.current) {
   const panelW = Math.min(width - 4, 72);
-  const inner = panelW - 4;
-  const avail = inner - 1;
+  const inner2 = panelW - 4;
+  const avail = inner2 - 1;
   const cardH = cardBoxHeight(height);
   const groupBoxes = (g) => g.items.length > 0 && clamp(Math.floor(avail / g.items.length), 0, 22) >= 12;
   let bodyRows = 0;
   for (const row of screen.rows) {
     if (row.type === "single")
-      bodyRows += 1 + singleSubs(row, inner).length;
+      bodyRows += 1 + singleSubs(row, inner2).length;
     else
       bodyRows += 1 + (groupBoxes(row) ? cardH : row.items.length);
   }
@@ -30542,7 +30650,7 @@ function renderRewards(screen, width, height, theme, accent = C.current) {
         body.push(theme.bold(theme.fg(accent, plain)));
       else
         body.push(`${cursor}${theme.bold(key)} ${theme.fg(C.gold, row.icon)} ${row.label}${theme.dim(note)}`);
-      for (const line of singleSubs(row, inner))
+      for (const line of singleSubs(row, inner2))
         body.push(theme.dim(`      ${line}`));
     } else {
       body.push(theme.dim(row.title));
@@ -30575,7 +30683,7 @@ function renderRewards(screen, width, height, theme, accent = C.current) {
           if (!it.enabled)
             body.push(theme.dim(plain));
           else if (focused)
-            body.push(theme.bold(theme.fg(accent, padClip(plain, inner))));
+            body.push(theme.bold(theme.fg(accent, padClip(plain, inner2))));
           else
             body.push(plain);
         }
@@ -30599,7 +30707,7 @@ function renderRewards(screen, width, height, theme, accent = C.current) {
     out.push("");
   out.push(`${pad}+${"-".repeat(panelW - 2)}+`);
   for (const line of body)
-    out.push(`${pad}| ${padClip(line, inner)} |`);
+    out.push(`${pad}| ${padClip(line, inner2)} |`);
   out.push(`${pad}+${"-".repeat(panelW - 2)}+`);
   return out.slice(0, height).map((l) => padClip(l, width));
 }
@@ -30820,8 +30928,8 @@ function renderOverlay(overlay, width, height, theme, accent = C.current) {
     case "inspect":
       return inspectRows(overlay, width, height, theme);
     case "map": {
-      const out = renderMap(overlay.map, width, height, theme, accent);
-      return out.slice(0, height).map((l) => padClip(l, width));
+      const out2 = renderMap(overlay.map, width, height, theme, accent);
+      return out2.slice(0, height).map((l) => padClip(l, width));
     }
     case "log": {
       title = overlay.title;
@@ -31119,8 +31227,8 @@ function getIntents(state, bundle) {
 }
 
 // src/engine/combat/preview.ts
-function worthPreviewing(bundle, card) {
-  const def = bundle.cards.get(card.defId);
+function worthPreviewing(bundle, card2) {
+  const def = bundle.cards.get(card2.defId);
   if (!def)
     return false;
   return def.values.damage !== undefined || def.values.block !== undefined;
@@ -31129,10 +31237,10 @@ function computeCardPreview(ctx, iid, targetIdx) {
   const combat = ctx.combat;
   if (!combat)
     return null;
-  const card = combat.cards[iid];
-  if (!card || !worthPreviewing(ctx.bundle, card))
+  const card2 = combat.cards[iid];
+  if (!card2 || !worthPreviewing(ctx.bundle, card2))
     return null;
-  const def = ctx.bundle.cards.get(card.defId);
+  const def = ctx.bundle.cards.get(card2.defId);
   if (!def)
     return null;
   try {
@@ -41745,9 +41853,9 @@ var cards_default = [
 function pickUpgrade(text, upgraded) {
   let s = text.replace(/<br\s*\/?>/gi, `
 `);
-  s = s.replace(/\[\[([^[\]]*)\]\]/g, (_m, inner) => {
-    const parts = inner.split("|");
-    return parts[parts.length - 1] ?? inner;
+  s = s.replace(/\[\[([^[\]]*)\]\]/g, (_m, inner2) => {
+    const parts = inner2.split("|");
+    return parts[parts.length - 1] ?? inner2;
   });
   return s.replace(/\[([^[\]|]*)\|([^[\]]*)\]/g, (_m, base, up) => upgraded ? up : base);
 }
@@ -45931,17 +46039,17 @@ function zhResolveMarkup(text, upgraded) {
   s = s.split(`
 `).map((line) => zhLine(line)).join(`
 `);
-  s = s.replace(/\[\[([^[\]]*)\]\]/g, (_m, inner) => {
-    const parts = inner.split("|");
-    const shown = parts.length > 1 ? parts[parts.length - 1] ?? inner : inner;
+  s = s.replace(/\[\[([^[\]]*)\]\]/g, (_m, inner2) => {
+    const parts = inner2.split("|");
+    const shown = parts.length > 1 ? parts[parts.length - 1] ?? inner2 : inner2;
     return LABEL_ZH[shown] ?? CARD_ZH[toId(shown)] ?? shown;
   });
   s = pickUpgrade(s, upgraded);
   s = s.split(`
 `).map((line) => zhLine(line)).join(`
 `);
-  s = s.replace(/\{\{([^{}]*)\}\}/g, (_m, inner) => {
-    const parts = inner.split("|");
+  s = s.replace(/\{\{([^{}]*)\}\}/g, (_m, inner2) => {
+    const parts = inner2.split("|");
     for (const c of parts) {
       const typed = TYPE_ZH[c];
       if (typed)
@@ -45953,7 +46061,7 @@ function zhResolveMarkup(text, upgraded) {
       if (hit)
         return hit;
     }
-    return parts[parts.length - 1] ?? inner;
+    return parts[parts.length - 1] ?? inner2;
   });
   s = s.replace(/\$([A-Za-z-]+)/g, (whole, name) => KEYWORD_ZH[name] ?? POWER_ZH[toId(name)] ?? name);
   for (const name of KEYWORD_NAMES) {
@@ -51307,17 +51415,17 @@ function isWide2(cp) {
 function toAscii(s) {
   let out = "";
   for (const ch of s) {
-    const code = ch.codePointAt(0);
-    if (code === 10) {
+    const code2 = ch.codePointAt(0);
+    if (code2 === 10) {
       out += `
 `;
-    } else if (code < 32 || code === 127) {
+    } else if (code2 < 32 || code2 === 127) {
       out += " ";
-    } else if (code < 127) {
+    } else if (code2 < 127) {
       out += ch;
     } else if (MAP[ch] !== undefined) {
       out += MAP[ch];
-    } else if (isWide2(code)) {
+    } else if (isWide2(code2)) {
       out += ch;
     } else {
       out += "?";
@@ -51726,12 +51834,12 @@ function makeList(all, page, focusI = null) {
   }));
   return { items, page: p, pages, total: all.length, focusI: fI };
 }
-function instCostLabel(card) {
-  if (card.cost === -1)
+function instCostLabel(card2) {
+  if (card2.cost === -1)
     return "X";
-  if (card.cost === -2)
+  if (card2.cost === -2)
     return "-";
-  return String(card.costForTurn);
+  return String(card2.costForTurn);
 }
 function masterCostLabel(cost) {
   return costText(cost);
@@ -51898,14 +52006,20 @@ function powerChips(bundle, powers) {
 function relicAbbrev(name) {
   return name;
 }
-function isPlayable(card, energy) {
-  if (card.cost === -2)
+function isPlayable(bundle, card2, energy, relics) {
+  if (card2.cost === -2) {
+    const type = bundle.cards.get(card2.defId)?.type;
+    if (type === "curse" && relics.some((r) => r.defId === "BLUE_CANDLE"))
+      return true;
+    if (type === "status" && relics.some((r) => r.defId === "MEDICAL_KIT"))
+      return true;
     return false;
-  if (card.cost === -1)
+  }
+  if (card2.cost === -1)
     return true;
-  if (card.freeToPlayOnce)
+  if (card2.freeToPlayOnce)
     return true;
-  return energy >= card.costForTurn;
+  return energy >= card2.costForTurn;
 }
 function firstRulesLine(defId, upgrades) {
   const t = cardRulesText(defId, upgrades);
@@ -51947,21 +52061,21 @@ function updateNoticeText(update) {
   const n = update.behind;
   return `尖塔已更新: 领先 ${n} 个提交。运行 slay --update`;
 }
-function buildMenu(ui, bundle, focusI) {
-  const continueDesc = ui.menuSave ? toAscii(ui.menuSave.desc) : null;
+function buildMenu(ui2, bundle, focusI) {
+  const continueDesc = ui2.menuSave ? toAscii(ui2.menuSave.desc) : null;
   const count = menuFocusCount(continueDesc !== null);
   return {
     kind: "menu",
-    seed: ui.seed,
-    seedEdit: ui.seedEdit ? ui.seedEdit.value : null,
-    ascension: ui.ascension,
-    ascensionLabel: ascensionLabel(ui.ascension),
+    seed: ui2.seed,
+    seedEdit: ui2.seedEdit ? ui2.seedEdit.value : null,
+    ascension: ui2.ascension,
+    ascensionLabel: ascensionLabel(ui2.ascension),
     characters: CHARACTER_IDS.map((id, i) => {
       const s = characterSummary(bundle, id);
-      return { key: String(i + 1), id, name: s.name, maxHp: s.maxHp, relic: toAscii(s.relic), selected: ui.character === id };
+      return { key: String(i + 1), id, name: s.name, maxHp: s.maxHp, relic: toAscii(s.relic), selected: ui2.character === id };
     }),
     continueDesc,
-    updateNotice: updateNoticeText(ui.update),
+    updateNotice: updateNoticeText(ui2.update),
     settingsIdx: menuSettingsIdx(continueDesc !== null),
     focusIdx: focusI !== null ? Math.min(focusI, count - 1) : null
   };
@@ -51979,7 +52093,7 @@ function buildNeow(room, page, focusI) {
     list: makeList(items, page, focusI)
   };
 }
-function buildMap(g, ui, bundle) {
+function buildMap(g, ui2, bundle) {
   const map = g.run.map;
   const picksRaw = legalMapPicks(g.run);
   const pos = g.run.position;
@@ -52012,7 +52126,7 @@ function buildMap(g, ui, bundle) {
     });
   }
   const keysOwned = `${g.run.keys.emerald ? "绿" : "-"}${g.run.keys.ruby ? "红" : "-"}${g.run.keys.sapphire ? "蓝" : "-"}`;
-  const rawFocus = ui.focus && ui.focus.scope === "map" ? ui.focus.idx : null;
+  const rawFocus = ui2.focus && ui2.focus.scope === "map" ? ui2.focus.idx : null;
   return {
     kind: "map",
     act: g.run.act,
@@ -52025,7 +52139,7 @@ function buildMap(g, ui, bundle) {
     maxY,
     position: pos ? [pos[0], pos[1]] : null,
     picks,
-    scroll: ui.mapScroll,
+    scroll: ui2.mapScroll,
     keysOwned,
     deckCount: g.run.deck.length,
     relicCount: g.run.relics.length,
@@ -52033,7 +52147,7 @@ function buildMap(g, ui, bundle) {
     focusPick: rawFocus !== null && picks.length > 0 ? Math.min(rawFocus, picks.length - 1) : null
   };
 }
-function buildCombat(g, ui, bundle, screenFocus) {
+function buildCombat(g, ui2, bundle, screenFocus) {
   const c = g.combat;
   const intents = getIntents(g, bundle);
   let targetNo = 0;
@@ -52082,19 +52196,19 @@ function buildCombat(g, ui, bundle, screenFocus) {
   const previewTarget = cursorEnemy ?? (firstAlive === -1 ? 0 : firstAlive);
   const previews = getCardPreviews(g, bundle, previewTarget);
   const hand = c.player.piles.hand.map((iid, i) => {
-    const card = c.cards[iid];
-    const def = bundle.cards.get(card.defId);
+    const card2 = c.cards[iid];
+    const def = bundle.cards.get(card2.defId);
     return {
       key: keyFor(i),
-      name: toAscii(cardName2(bundle, card.defId, card.upgrades)),
-      cost: instCostLabel(card),
+      name: toAscii(cardName2(bundle, card2.defId, card2.upgrades)),
+      cost: instCostLabel(card2),
       type: def?.type ?? "?",
       rarity: def?.rarity ?? "?",
       targeted: def?.target === "enemy",
-      playable: isPlayable(card, p.energy),
-      rules: cardRulesText(card.defId, card.upgrades).split(`
+      playable: isPlayable(bundle, card2, p.energy, g.run.relics),
+      rules: cardRulesText(card2.defId, card2.upgrades).split(`
 `).filter((l) => l.trim().length > 0).map(toAscii),
-      preview: handPreview(def, card.upgrades, previews[i] ?? null)
+      preview: handPreview(def, card2.upgrades, previews[i] ?? null)
     };
   });
   let focusHand = null;
@@ -52106,7 +52220,7 @@ function buildCombat(g, ui, bundle, screenFocus) {
       if (!m.isDead && !m.isEscaped)
         aliveIdx.push(idx);
     });
-    const potionSlots = g.run.potions.map((id, slot) => ({ id, slot })).filter((p) => p.id !== null);
+    const potionSlots = g.run.potions.map((id, slot) => ({ id, slot })).filter((p2) => p2.id !== null);
     let k = screenFocus;
     if (k < hand.length) {
       focusHand = k;
@@ -52147,7 +52261,7 @@ function buildCombat(g, ui, bundle, screenFocus) {
       return { name, abbrev: relicAbbrev(name), counter: r.counter };
     }),
     potions: g.run.potions.map((id) => id === null ? null : potionSlotView(bundle, id)),
-    log: ui.log.filter((l) => l.era === ui.logEra).slice(-8).map((l) => toAscii(l.text)),
+    log: ui2.log.filter((l) => l.era === ui2.logEra).slice(-8).map((l) => toAscii(l.text)),
     focusHand,
     focusEnemy,
     focusPotionSlot
@@ -52170,10 +52284,6 @@ function buildRewards(g, room, page, focusI, bundle) {
       note: e.taken ? "已拾取" : blocked ?? rewardAdvisory(e, g.run),
       action: cmd({ cmd: "takeReward", i })
     };
-  });
-  items.push({
-    label: room.source === "boss" ? "进入下一幕" : "继续",
-    action: cmd({ cmd: "skipRewards" })
   });
   const rows = rewardRows(room.entries).map((row) => {
     if (row.type === "single") {
@@ -52199,7 +52309,7 @@ function buildRewards(g, room, page, focusI, bundle) {
         const def = entry.kind === "card" ? bundle.cards.get(entry.id) : undefined;
         return {
           i: idx,
-          name: toAscii(rewardLabel(entry, bundle)),
+          name: toAscii(entry.kind === "card" ? cardName2(bundle, entry.id, up) : rewardLabel(entry, bundle)),
           cost: entry.kind === "card" && def ? masterCostLabel(masterCardCost(def, up)) : "",
           cardType: entry.kind === "card" ? def?.type ?? "?" : "relic",
           rules: entry.kind === "card" ? cardRulesText(entry.id, up).split(`
@@ -52210,11 +52320,34 @@ function buildRewards(g, room, page, focusI, bundle) {
       })
     };
   });
+  if (g.run.relics.some((r) => r.defId === "SINGING_BOWL")) {
+    const seen = new Set;
+    for (const e of room.entries) {
+      if (e.kind !== "card" || e.taken || seen.has(e.group))
+        continue;
+      seen.add(e.group);
+      const i = items.length;
+      items.push({ label: "颂钵  最大生命 +2", action: cmd({ cmd: "singingBowl", group: e.group }) });
+      rows.push({
+        type: "single",
+        i,
+        icon: "(+)",
+        label: toAscii("颂钵  最大生命 +2"),
+        text: toAscii("不领取这张牌，最大生命 +2。"),
+        enabled: true,
+        note: null
+      });
+    }
+  }
+  items.push({
+    label: room.source === "boss" ? "进入下一幕" : "继续",
+    action: cmd({ cmd: "skipRewards" })
+  });
   return {
     kind: "rewards",
-    title: `战利品 - ${room.source === "monster" ? "敌人" : room.source === "elite" ? "精英" : room.source === "boss" ? "首领" : room.source}`,
+    title: `战利品 - ${room.source === "monster" ? "敌人" : room.source === "elite" ? "精英" : room.source === "boss" ? "首领" : room.source === "cauldron" ? "大锅" : room.source}`,
     rows,
-    continueI: room.entries.length,
+    continueI: items.length - 1,
     list: makeList(items, page, focusI)
   };
 }
@@ -52227,8 +52360,9 @@ function buildShop(g, room, page, focusI, bundle) {
   const potions = [];
   shop.cards.forEach((slot, idx) => {
     const def = bundle.cards.get(slot.id);
+    const up = slot.upgraded ? 1 : 0;
     items.push({
-      label: `卡牌   ${cardName2(bundle, slot.id)} (${def ? masterCostLabel(def.cost) : "?"})  ${slot.price} 金`,
+      label: `卡牌   ${cardName2(bundle, slot.id, up)} (${def ? masterCostLabel(masterCardCost(def, up)) : "?"})  ${slot.price} 金`,
       sub: null,
       enabled: !slot.sold,
       note: slot.sold ? "已售出" : gold < slot.price ? `需要 ${slot.price} 金` : null,
@@ -52236,10 +52370,10 @@ function buildShop(g, room, page, focusI, bundle) {
     });
     cards.push({
       i: items.length - 1,
-      name: toAscii(cardName2(bundle, slot.id)),
-      cost: def ? masterCostLabel(def.cost) : "?",
+      name: toAscii(cardName2(bundle, slot.id, up)),
+      cost: def ? masterCostLabel(masterCardCost(def, up)) : "?",
       cardType: def?.type ?? "?",
-      rules: cardRulesText(slot.id, 0).split(`
+      rules: cardRulesText(slot.id, up).split(`
 `).filter((l) => l.trim().length > 0).map(toAscii),
       price: slot.price,
       sold: slot.sold,
@@ -52368,10 +52502,10 @@ function buildRest(g, room, page, focusI, bundle) {
   }
   return { kind: "rest", title: "休整处", intro, list: makeList(items, page, focusI) };
 }
-function buildTreasure(g, room, ui, page, focusI, bundle) {
+function buildTreasure(g, room, ui2, page, focusI, bundle) {
   const chest = room.chest;
   const relic = chest.opened ? null : toAscii(relicName(bundle, peekRelicFromPool(g.run, chest.relicTier)));
-  const intro = [chest.opened ? ui.lastLoot ?? "宝箱已打开。" : `里面装着: ${relic}`];
+  const intro = [chest.opened ? ui2.lastLoot ?? "宝箱已打开。" : `里面装着: ${relic}`];
   const items = [];
   if (!chest.opened) {
     items.push({ label: "打开宝箱", action: cmd({ cmd: "openChest" }) });
@@ -52452,7 +52586,7 @@ function zhChoiceLabel(bundle, label) {
   }
   return choiceLabelZh.get(label) ?? label;
 }
-function buildChoiceOverlay(g, pending, ui, focusI, bundle) {
+function buildChoiceOverlay(g, pending, ui2, focusI, bundle) {
   const req = pending.request;
   const min = req.kind === "cards" ? req.min : req.kind === "option" ? 1 : 0;
   const max = req.kind === "cards" ? req.max : req.kind === "option" ? 1 : req.iids.length;
@@ -52472,8 +52606,8 @@ function buildChoiceOverlay(g, pending, ui, focusI, bundle) {
         const def = mc ? bundle.cards.get(mc.defId) : undefined;
         label = mc ? `${cardName2(bundle, mc.defId, mc.upgrades)} (${def ? masterCostLabel(masterCardCost(def, mc.upgrades)) : "?"})` : `deck #${iid}`;
       } else {
-        const card = g.combat?.cards[iid];
-        label = card ? `${cardName2(bundle, card.defId, card.upgrades)} (${instCostLabel(card)})` : `card #${iid}`;
+        const card2 = g.combat?.cards[iid];
+        label = card2 ? `${cardName2(bundle, card2.defId, card2.upgrades)} (${instCostLabel(card2)})` : `card #${iid}`;
       }
       if (req.kind === "scry" && i === 0)
         label += "  (top of draw)";
@@ -52484,16 +52618,16 @@ function buildChoiceOverlay(g, pending, ui, focusI, bundle) {
     kind: "choice",
     title: toAscii(title),
     constraint,
-    list: makeList(raw, ui.choicePage, focusI),
-    selected: [...ui.choiceSel],
+    list: makeList(raw, ui2.choicePage, focusI),
+    selected: [...ui2.choiceSel],
     min,
     max,
     canCancel,
     single
   };
 }
-function pileTitle(pile, count) {
-  const note = pile === "draw" ? "（顺序隐藏 - 已排序）" : "";
+function pileTitle(g, pile, count) {
+  const note = pile === "draw" ? g.run.relics.some((r) => r.defId === "FROZEN_EYE") ? "（真实顺序）" : "（顺序隐藏 - 已排序）" : "";
   return `${pileName(pile)} - ${count} 张牌${note}`;
 }
 function pileEntries(g, pile) {
@@ -52502,9 +52636,9 @@ function pileEntries(g, pile) {
     return [];
   const out = [];
   for (const iid of c.player.piles[pile]) {
-    const card = c.cards[iid];
-    if (card)
-      out.push({ iid, card });
+    const card2 = c.cards[iid];
+    if (card2)
+      out.push({ iid, card: card2 });
   }
   return out;
 }
@@ -52532,20 +52666,20 @@ function inspectables(g, source, bundle) {
       if (!c)
         return [];
       return c.player.piles.hand.flatMap((iid, at) => {
-        const card = c.cards[iid];
-        return card ? [{ kind: "card", at, enter: null, defId: card.defId, upgrades: card.upgrades, cost: instCostLabel(card) }] : [];
+        const card2 = c.cards[iid];
+        return card2 ? [{ kind: "card", at, enter: null, defId: card2.defId, upgrades: card2.upgrades, cost: instCostLabel(card2) }] : [];
       });
     }
     case "deck":
       return g.run.deck.map((mc, at) => masterCard(bundle, mc.defId, mc.upgrades, at));
     case "pile":
-      return pileEntries(g, source.pile).map(({ card }, at) => ({
+      return pileEntries(g, source.pile).map(({ card: card2 }, at) => ({
         kind: "card",
         at,
         enter: null,
-        defId: card.defId,
-        upgrades: card.upgrades,
-        cost: instCostLabel(card)
+        defId: card2.defId,
+        upgrades: card2.upgrades,
+        cost: instCostLabel(card2)
       }));
     case "relics":
       return g.run.relics.map((r, at) => ({ kind: "relic", at, enter: null, defId: r.defId }));
@@ -52604,8 +52738,8 @@ function inspectables(g, source, bundle) {
           const mc = g.run.deck[iid];
           return mc ? [masterCard(bundle, mc.defId, mc.upgrades, at)] : [];
         }
-        const card = c.cards[iid];
-        return card ? [{ kind: "card", at, enter: null, defId: card.defId, upgrades: card.upgrades, cost: instCostLabel(card) }] : [];
+        const card2 = c.cards[iid];
+        return card2 ? [{ kind: "card", at, enter: null, defId: card2.defId, upgrades: card2.upgrades, cost: instCostLabel(card2) }] : [];
       });
     }
   }
@@ -52620,14 +52754,14 @@ function inspectAt(g, source, bundle, at) {
 function describeInspect(g, source, ref, index, count, bundle) {
   const common = { kind: "inspect", source, enter: ref.enter, index, count };
   if (ref.kind === "relic") {
-    const def = bundle.relics.get(ref.defId);
+    const def2 = bundle.relics.get(ref.defId);
     return {
       ...common,
       chip: "遗物",
       name: toAscii(relicName(bundle, ref.defId)),
       cost: null,
       color: TIP_COLOR.relic,
-      type: `遗物 - ${RARITY_ZH[def?.tier ?? ""] ?? "?"}`,
+      type: `遗物 - ${RARITY_ZH[def2?.tier ?? ""] ?? "?"}`,
       targeted: false,
       rules: relicLines(ref.defId),
       keywords: relicGlossary(ref.defId),
@@ -52635,7 +52769,7 @@ function describeInspect(g, source, ref, index, count, bundle) {
     };
   }
   if (ref.kind === "potion") {
-    const def = bundle.potions.get(ref.defId);
+    const def2 = bundle.potions.get(ref.defId);
     const doubled = sacredBark(g);
     return {
       ...common,
@@ -52643,8 +52777,8 @@ function describeInspect(g, source, ref, index, count, bundle) {
       name: toAscii(potionName(bundle, ref.defId)),
       cost: null,
       color: TIP_COLOR.potion,
-      type: `药水 - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
-      targeted: def?.targeted ?? false,
+      type: `药水 - ${RARITY_ZH[def2?.rarity ?? ""] ?? "?"}`,
+      targeted: def2?.targeted ?? false,
       rules: potionLines(ref.defId, doubled),
       keywords: potionGlossary(ref.defId, doubled),
       alt: null
@@ -52746,21 +52880,22 @@ function buildOverlay(g, top, ui2, focusI, bundle) {
     case "pile": {
       const c = g.combat;
       const iids = c ? c.player.piles[top.pile] : [];
+      const frozenEye = g.run.relics.some((r) => r.defId === "FROZEN_EYE");
       let rows = iids.map((iid) => {
-        const card = c?.cards[iid];
-        const def = card ? bundle.cards.get(card.defId) : undefined;
+        const card2 = c?.cards[iid];
+        const def = card2 ? bundle.cards.get(card2.defId) : undefined;
         return {
-          name: card ? cardName2(bundle, card.defId, card.upgrades) : `#${iid}`,
-          cost: card ? instCostLabel(card) : "?",
+          name: card2 ? cardName2(bundle, card2.defId, card2.upgrades) : `#${iid}`,
+          cost: card2 ? instCostLabel(card2) : "?",
           type: def?.type ?? "?"
         };
       });
-      if (top.pile === "draw")
+      if (top.pile === "draw" && !frozenEye)
         rows = rows.sort((a, b) => a.name.localeCompare(b.name));
       const items = rows.map((r) => ({ label: `${r.name} (${r.cost}) [${r.type}]`, action: null }));
       if (items.length === 0)
         items.push({ label: "(empty)", enabled: false, action: null });
-      return { kind: "list", id: "pile", title: pileTitle(top.pile, iids.length), list: makeList(items, top.page, focusI) };
+      return { kind: "list", id: "pile", title: pileTitle(g, top.pile, iids.length), list: makeList(items, top.page, focusI) };
     }
     case "potions": {
       const items = g.run.potions.map((id, slot) => {
@@ -52818,15 +52953,15 @@ function buildOverlay(g, top, ui2, focusI, bundle) {
     }
   }
 }
-function buildTargeting(g, ui, bundle) {
-  const t = ui.targeting;
+function buildTargeting(g, ui2, bundle) {
+  const t = ui2.targeting;
   if (!t || !g.combat)
     return null;
   let what;
   if (t.kind === "card") {
-    const iid = g.combat.player.piles.hand[t.handIdx];
-    const card = iid !== undefined ? g.combat.cards[iid] : undefined;
-    what = card ? cardName2(bundle, card.defId, card.upgrades) : "这张牌";
+    const iid2 = g.combat.player.piles.hand[t.handIdx];
+    const card2 = iid2 !== undefined ? g.combat.cards[iid2] : undefined;
+    what = card2 ? cardName2(bundle, card2.defId, card2.upgrades) : "这张牌";
   } else {
     const id = g.run.potions[t.slot];
     what = id ? potionName(bundle, id) : "这瓶药水";
@@ -52845,7 +52980,7 @@ function buildTargeting(g, ui, bundle) {
     damage: damageAt(idx),
     action: t.kind === "card" ? cmd({ cmd: "playCard", handIdx: t.handIdx, target: idx }) : cmd({ cmd: "usePotion", slot: t.slot, target: idx })
   }));
-  const raw = ui.focus && ui.focus.scope === "targeting" ? ui.focus.idx : 0;
+  const raw = ui2.focus && ui2.focus.scope === "targeting" ? ui2.focus.idx : 0;
   const focusIdx = targets.length > 0 ? Math.max(0, Math.min(raw, targets.length - 1)) : 0;
   return { prompt: toAscii(`为 ${what} 选择目标`), targets, focusIdx };
 }
@@ -53020,7 +53155,7 @@ function tipChoiceItem(list, idx, accent) {
   };
 }
 var NO_FOCUS = { count: 0, idx: null, tooltip: null };
-function menuFocus(ui, bundle, screen) {
+function menuFocus(ui2, bundle, screen) {
   const count = menuFocusCount(screen.continueDesc !== null);
   const idx = screen.focusIdx;
   if (idx === null)
@@ -53053,7 +53188,7 @@ function menuFocus(ui, bundle, screen) {
       idx,
       tooltip: {
         chip: "选项",
-        color: CHARACTER_COLORS[ui.character] ?? TIP_COLOR.choice,
+        color: CHARACTER_COLORS[ui2.character] ?? TIP_COLOR.choice,
         name: "开始攀登",
         meta: "",
         lines: ["用选定的英雄、进阶等级和种子开始一次新的攀登。"]
@@ -53066,7 +53201,7 @@ function menuFocus(ui, bundle, screen) {
       idx,
       tooltip: {
         chip: "选项",
-        color: CHARACTER_COLORS[ui.character] ?? TIP_COLOR.choice,
+        color: CHARACTER_COLORS[ui2.character] ?? TIP_COLOR.choice,
         name: "设置",
         meta: "",
         lines: ["vim 键位，以及其他值得在局间保留的设置。"]
@@ -53078,7 +53213,7 @@ function menuFocus(ui, bundle, screen) {
     idx,
     tooltip: {
       chip: "选项",
-      color: CHARACTER_COLORS[ui.character] ?? TIP_COLOR.choice,
+      color: CHARACTER_COLORS[ui2.character] ?? TIP_COLOR.choice,
       name: "继续",
       meta: "",
       lines: [screen.continueDesc ?? ""]
@@ -53090,7 +53225,7 @@ var STANCE_TIPS = {
   WRATH: "愤怒。造成双倍伤害。受到双倍伤害。",
   DIVINITY: "神格。造成三倍伤害。回合结束时退出神格。"
 };
-function combatFocus(g, ui, bundle, accent) {
+function combatFocus(g, ui2, bundle, accent) {
   const c = g.combat;
   if (!c)
     return NO_FOCUS;
@@ -53099,19 +53234,19 @@ function combatFocus(g, ui, bundle, accent) {
   const relics = g.run.relics;
   const potions = g.run.potions.map((id, slot) => ({ id, slot })).filter((p) => p.id !== null);
   const orbs = c.player.orbs.filter((o) => o != null);
-  const stances = c.player.stance !== "NEUTRAL" ? 1 : 0;
-  const count = hand.length + alive.length + relics.length + potions.length + orbs.length + stances;
-  const raw = ui.focus && ui.focus.scope === "combat" ? ui.focus.idx : null;
+  const stances2 = c.player.stance !== "NEUTRAL" ? 1 : 0;
+  const count = hand.length + alive.length + relics.length + potions.length + orbs.length + stances2;
+  const raw = ui2.focus && ui2.focus.scope === "combat" ? ui2.focus.idx : null;
   if (raw === null || count === 0)
     return { count, idx: null, tooltip: null };
   let k = Math.min(raw, count - 1);
   const idx = k;
   if (k < hand.length) {
-    const card = c.cards[hand[k]];
+    const card2 = c.cards[hand[k]];
     return {
       count,
       idx,
-      tooltip: tipCard(bundle, card.defId, card.upgrades, instCostLabel(card)),
+      tooltip: tipCard(bundle, card2.defId, card2.upgrades, instCostLabel(card2)),
       inspect: inspectAt(g, { of: "hand" }, bundle, k)
     };
   }
@@ -53188,10 +53323,10 @@ function targetingFocus(g, bundle, targeting) {
   const info = g.combat ? getIntents(g, bundle)[t.i] ?? null : null;
   return { count, idx, tooltip: tipEnemy(bundle, t.m, info) };
 }
-function mapFocus(g, ui, screen) {
+function mapFocus(g, ui2, screen) {
   const picks = screen.picks;
   const count = picks.length;
-  const raw = ui.focus && ui.focus.scope === "map" ? ui.focus.idx : null;
+  const raw = ui2.focus && ui2.focus.scope === "map" ? ui2.focus.idx : null;
   if (raw === null || count === 0)
     return { count, idx: null, tooltip: null };
   const idx = Math.min(raw, count - 1);
@@ -53227,10 +53362,10 @@ function choiceFocus(g, pending, overlay, bundle, accent) {
       inspect
     };
   }
-  const card = g.combat.cards[iid];
-  if (!card)
+  const card2 = g.combat.cards[iid];
+  if (!card2)
     return { count, idx, tooltip: tipChoiceItem(overlay.list, idx, accent) };
-  return { count, idx, tooltip: tipCard(bundle, card.defId, card.upgrades, instCostLabel(card)), inspect };
+  return { count, idx, tooltip: tipCard(bundle, card2.defId, card2.upgrades, instCostLabel(card2)), inspect };
 }
 function overlayFocus(g, top, overlay, bundle, accent) {
   if (overlay.kind !== "list")
@@ -53446,85 +53581,85 @@ function hintFor(mode, view) {
       return "[1] 新游戏  [2] 主菜单  [q] 退出";
   }
 }
-function buildView(game, ui, bundle) {
+function buildView(game, ui2, bundle) {
   const room = game?.run.room ?? null;
-  if (ui.screen === "menu" || !game || !room) {
-    const menuTop = ui.overlays[ui.overlays.length - 1];
-    const overlayRaw = ui.focus && ui.focus.scope === "overlay" ? ui.focus.idx : null;
-    const overlay = menuTop?.kind === "settings" ? buildSettingsOverlay(ui, overlayRaw) : null;
-    const mode = overlay ? "overlay" : ui.seedEdit ? "textInput" : "menu";
-    const menuRaw = mode === "menu" && ui.focus && ui.focus.scope === "menu" ? ui.focus.idx : null;
-    const screen = buildMenu(ui, bundle, menuRaw);
-    const accent = CHARACTER_COLORS[ui.character] ?? "#54689a";
-    const focus = overlay ? settingsFocus(overlay, accent) : mode === "menu" ? menuFocus(ui, bundle, screen) : NO_FOCUS;
+  if (ui2.screen === "menu" || !game || !room) {
+    const menuTop = ui2.overlays[ui2.overlays.length - 1];
+    const overlayRaw = ui2.focus && ui2.focus.scope === "overlay" ? ui2.focus.idx : null;
+    const overlay2 = menuTop?.kind === "settings" ? buildSettingsOverlay(ui2, overlayRaw) : null;
+    const mode2 = overlay2 ? "overlay" : ui2.seedEdit ? "textInput" : "menu";
+    const menuRaw = mode2 === "menu" && ui2.focus && ui2.focus.scope === "menu" ? ui2.focus.idx : null;
+    const screen2 = buildMenu(ui2, bundle, menuRaw);
+    const accent = CHARACTER_COLORS[ui2.character] ?? "#54689a";
+    const focus2 = overlay2 ? settingsFocus(overlay2, accent) : mode2 === "menu" ? menuFocus(ui2, bundle, screen2) : NO_FOCUS;
     return {
-      mode,
+      mode: mode2,
       accent,
       header: null,
-      screen,
-      overlay,
+      screen: screen2,
+      overlay: overlay2,
       targeting: null,
-      toast: ui.toast != null ? toAscii(ui.toast) : null,
+      toast: ui2.toast != null ? toAscii(ui2.toast) : null,
       log: [],
-      hint: hintFor(mode, { screen, overlay, inspect: null, vimKeys: ui.vimKeys }),
-      tooltip: focus.tooltip,
+      hint: hintFor(mode2, { screen: screen2, overlay: overlay2, inspect: null, vimKeys: ui2.vimKeys }),
+      tooltip: focus2.tooltip,
       inspect: null,
-      focusCount: focus.count,
-      focusIdx: focus.idx,
-      vimKeys: ui.vimKeys
+      focusCount: focus2.count,
+      focusIdx: focus2.idx,
+      vimKeys: ui2.vimKeys
     };
   }
-  const top = ui.overlays[ui.overlays.length - 1];
+  const top = ui2.overlays[ui2.overlays.length - 1];
   let targeting = null;
   let mode;
   if (top) {
     mode = "overlay";
   } else if (game.pending) {
     mode = "choice";
-  } else if (ui.targeting) {
-    targeting = buildTargeting(game, ui, bundle);
+  } else if (ui2.targeting) {
+    targeting = buildTargeting(game, ui2, bundle);
     mode = targeting ? "targeting" : room.kind;
   } else {
     mode = room.kind;
   }
-  const rawFocus = ui.focus && ui.focus.scope === mode ? ui.focus.idx : null;
+  const rawFocus = ui2.focus && ui2.focus.scope === mode ? ui2.focus.idx : null;
   const screenFocus = mode === room.kind ? rawFocus : null;
   const header = buildHeader(game, bundle);
   let screen;
   switch (room.kind) {
     case "neow":
-      screen = buildNeow(room, ui.page, screenFocus);
+      screen = buildNeow(room, ui2.page, screenFocus);
       break;
     case "map":
-      screen = buildMap(game, ui, bundle);
+      screen = buildMap(game, ui2, bundle);
       break;
     case "combat":
-      screen = buildCombat(game, ui, bundle, screenFocus);
+      screen = buildCombat(game, ui2, bundle, screenFocus);
       break;
     case "rewards":
-      screen = buildRewards(game, room, ui.page, screenFocus, bundle);
+      screen = buildRewards(game, room, ui2.page, screenFocus, bundle);
       break;
     case "shop":
-      screen = buildShop(game, room, ui.page, screenFocus, bundle);
+      screen = buildShop(game, room, ui2.page, screenFocus, bundle);
       break;
     case "rest":
-      screen = buildRest(game, room, ui.page, screenFocus, bundle);
+      screen = buildRest(game, room, ui2.page, screenFocus, bundle);
       break;
     case "treasure":
-      screen = buildTreasure(game, room, ui, ui.page, screenFocus, bundle);
+      screen = buildTreasure(game, room, ui2, ui2.page, screenFocus, bundle);
       break;
     case "event":
-      screen = buildEvent(game, room, ui.page, screenFocus, bundle);
+      screen = buildEvent(game, room, ui2.page, screenFocus, bundle);
       break;
     case "gameOver":
-      screen = buildGameOver(game, room, ui.page, screenFocus, bundle);
+      screen = buildGameOver(game, room, ui2.page, screenFocus, bundle);
       break;
   }
   let overlay = null;
   if (top) {
-    overlay = buildOverlay(game, top, ui, rawFocus, bundle);
+    overlay = buildOverlay(game, top, ui2, rawFocus, bundle);
   } else if (game.pending) {
-    overlay = buildChoiceOverlay(game, game.pending, ui, rawFocus, bundle);
+    overlay = buildChoiceOverlay(game, game.pending, ui2, rawFocus, bundle);
   }
   let focus;
   if (mode === "overlay" && top && overlay) {
@@ -53534,9 +53669,9 @@ function buildView(game, ui, bundle) {
   } else if (mode === "targeting" && targeting) {
     focus = targetingFocus(game, bundle, targeting);
   } else if (mode === "combat") {
-    focus = combatFocus(game, ui, bundle, header.accent);
+    focus = combatFocus(game, ui2, bundle, header.accent);
   } else if (mode === "map" && screen.kind === "map") {
-    focus = mapFocus(game, ui, screen);
+    focus = mapFocus(game, ui2, screen);
   } else if (screen.kind !== "map" && screen.kind !== "combat" && mode === room.kind) {
     focus = listScreenFocus(game, room, screen, bundle, header.accent);
   } else {
@@ -53550,14 +53685,14 @@ function buildView(game, ui, bundle) {
     screen,
     overlay,
     targeting,
-    toast: ui.toast != null ? toAscii(ui.toast) : null,
-    log: ui.log.slice(-8).map((l) => toAscii(l.text)),
-    hint: hintFor(mode, { screen, overlay, inspect, vimKeys: ui.vimKeys }),
+    toast: ui2.toast != null ? toAscii(ui2.toast) : null,
+    log: ui2.log.slice(-8).map((l) => toAscii(l.text)),
+    hint: hintFor(mode, { screen, overlay, inspect, vimKeys: ui2.vimKeys }),
     tooltip: focus.tooltip,
     inspect,
     focusCount: focus.count,
     focusIdx: focus.idx,
-    vimKeys: ui.vimKeys
+    vimKeys: ui2.vimKeys
   };
 }
 
@@ -54114,7 +54249,7 @@ function runApp(deps) {
     ...bundle.events.values(),
     ...bundle.monsters.values()
   ].map((def) => def.name);
-  let ui = initialUiState({
+  let ui2 = initialUiState({
     seed: options.seed ?? wordSeed(seedNames, new Date, Math.random),
     character: options.character ?? prefs.character,
     ascension: options.ascension ?? prefs.ascension,
@@ -54124,29 +54259,29 @@ function runApp(deps) {
   });
   const savePrefs = () => {
     saves.writePrefs({
-      seed: ui.seed,
-      character: ui.character,
-      ascension: ui.ascension,
+      seed: ui2.seed,
+      character: ui2.character,
+      ascension: ui2.ascension,
       color: theme !== THEME_PLAIN,
-      vimKeys: ui.vimKeys,
-      theme: ui.theme
+      vimKeys: ui2.vimKeys,
+      theme: ui2.theme
     });
   };
   const refreshMenuSave = () => {
     const saved = saves.readSave();
     if (!saved) {
-      ui = { ...ui, menuSave: null };
+      ui2 = { ...ui2, menuSave: null };
       return;
     }
     const name = characterName(bundle, saved.run.character);
     const desc = saved.run.room?.kind === "gameOver" ? "本局已结束" : `${name} 进阶${saved.run.ascension} - 第${saved.run.floor}层 - 第${saved.run.act}幕`;
-    ui = { ...ui, menuSave: { desc } };
+    ui2 = { ...ui2, menuSave: { desc } };
   };
   refreshMenuSave();
   const rosterOf = (from) => (from?.combat?.monsters ?? []).map((m) => bundle.monsters.get(m.id)?.name ?? m.id);
   const absorbEvents = (events, was = null) => {
     const live = rosterOf(game);
-    ui = pushLog(ui, events, bundle, live.length > 0 ? live : rosterOf(was));
+    ui2 = pushLog(ui2, events, bundle, live.length > 0 ? live : rosterOf(was));
     const gained = [];
     for (const ev of events) {
       if (ev.event !== "deckCardObtained")
@@ -54155,7 +54290,7 @@ function runApp(deps) {
       gained.push(cardName2(bundle, p.defId ?? "?", p.upgrades ?? 0));
     }
     if (gained.length > 0)
-      ui = { ...ui, toast: `获得 ${gained.join("、")}` };
+      ui2 = { ...ui2, toast: `获得 ${gained.join("、")}` };
   };
   let look = undefined;
   const applyLook = () => {
@@ -54167,30 +54302,30 @@ function runApp(deps) {
   const paint = () => {
     const cols = term.cols() || 80;
     const rows = term.rows() || 24;
-    const view = buildView(game, ui, bundle);
+    const view = buildView(game, ui2, bundle);
     const lines = renderFrame(view, { cols, rows }, theme);
     applyLook();
     const frame = SYNC_START + CURSOR_HOME + theme.frame + lines.map((l) => l + CLEAR_TO_EOL).join(`\r
 `) + SYNC_END;
     term.write(frame);
   };
-  const doAdvance = (cmd) => {
+  const doAdvance = (cmd2) => {
     if (!game)
       return;
     const prev = game;
-    ui = { ...ui, targeting: null };
+    ui2 = { ...ui2, targeting: null };
     try {
-      const next = advance(game, cmd, bundle);
+      const next = advance(game, cmd2, bundle);
       game = next;
-      ui = { ...ui, choiceSel: [], choicePage: 0, overlays: [] };
+      ui2 = { ...ui2, choiceSel: [], choicePage: 0, overlays: [] };
       absorbEvents(next.eventLog, prev);
-      if (cmd.cmd === "openChest" || cmd.cmd === "takeSapphireKey") {
-        ui = { ...ui, lastLoot: chestLootSummary(prev, next, bundle) };
-      } else if (cmd.cmd === "proceed" || cmd.cmd === "mapPick") {
-        ui = { ...ui, lastLoot: null };
+      if (cmd2.cmd === "openChest" || cmd2.cmd === "takeSapphireKey") {
+        ui2 = { ...ui2, lastLoot: chestLootSummary(prev, next, bundle) };
+      } else if (cmd2.cmd === "proceed" || cmd2.cmd === "mapPick") {
+        ui2 = { ...ui2, lastLoot: null };
       }
       if (prev.run.room?.kind !== next.run.room?.kind) {
-        ui = { ...ui, page: 0, mapScroll: 0, focus: null };
+        ui2 = { ...ui2, page: 0, mapScroll: 0, focus: null };
       }
       if (next.run.room?.kind === "gameOver") {
         saves.deleteSave();
@@ -54199,59 +54334,59 @@ function runApp(deps) {
       }
     } catch (e) {
       const msg = errMsg(e);
-      ui = { ...ui, toast: /invariant/i.test(msg) ? "当前不能这样做" : zhEngineError(msg) };
+      ui2 = { ...ui2, toast: /invariant/i.test(msg) ? "当前不能这样做" : zhEngineError(msg) };
     }
   };
   const newRun = () => {
     savePrefs();
     let created;
     try {
-      created = createRun({ seed: ui.seed, bundle, character: ui.character, ascension: ui.ascension });
+      created = createRun({ seed: ui2.seed, bundle, character: ui2.character, ascension: ui2.ascension });
     } catch (e) {
-      ui = { ...ui, toast: zhEngineError(errMsg(e)) };
+      ui2 = { ...ui2, toast: zhEngineError(errMsg(e)) };
       return;
     }
     game = created;
-    ui = resetRunUi({ ...ui, screen: "run", log: [] });
+    ui2 = resetRunUi({ ...ui2, screen: "run", log: [] });
     absorbEvents(created.eventLog);
     saves.writeSave(created);
   };
   const continueRun = () => {
     const restored = saves.readSave();
     if (!restored) {
-      ui = { ...ui, toast: "没有可用的存档" };
+      ui2 = { ...ui2, toast: "没有可用的存档" };
       return;
     }
     const prevGame = game;
-    const prevUi = ui;
+    const prevUi = ui2;
     game = restored;
-    ui = resetRunUi({
-      ...ui,
+    ui2 = resetRunUi({
+      ...ui2,
       screen: "run",
       seed: restored.seed,
-      character: isCharacterId(restored.run.character) ? restored.run.character : ui.character,
+      character: isCharacterId(restored.run.character) ? restored.run.character : ui2.character,
       ascension: clampAscension(restored.run.ascension)
     });
-    ui = pushLogLines(ui, ["(已恢复存档)"]);
+    ui2 = pushLogLines(ui2, ["(已恢复存档)"]);
     try {
-      renderFrame(buildView(game, ui, bundle), { cols: 100, rows: 30 }, THEME_PLAIN);
+      renderFrame(buildView(game, ui2, bundle), { cols: 100, rows: 30 }, THEME_PLAIN);
     } catch {
       saves.deleteSave();
       game = prevGame;
-      ui = { ...prevUi, screen: "menu", menuSave: null, toast: "存档来自旧版本，已丢弃" };
+      ui2 = { ...prevUi, screen: "menu", menuSave: null, toast: "存档来自旧版本，已丢弃" };
     }
   };
   const backToMenu = () => {
-    ui = resetRunUi({ ...ui, screen: "menu" });
+    ui2 = resetRunUi({ ...ui2, screen: "menu" });
     refreshMenuSave();
   };
   const rerun = () => {
     if (!game)
       return;
-    ui = {
-      ...ui,
+    ui2 = {
+      ...ui2,
       seed: bumpSeed(game.seed),
-      character: isCharacterId(game.run.character) ? game.run.character : ui.character,
+      character: isCharacterId(game.run.character) ? game.run.character : ui2.character,
       ascension: clampAscension(game.run.ascension)
     };
     newRun();
@@ -54263,7 +54398,7 @@ function runApp(deps) {
         return;
       done = true;
       term.restore();
-      resolve({ game, ui });
+      resolve({ game, ui: ui2 });
     };
     const handleAppAction = (act) => {
       switch (act.type) {
@@ -54296,12 +54431,12 @@ function runApp(deps) {
       for (const key of parseKeys(chunk)) {
         if (done)
           break;
-        ui = { ...ui, toast: null };
+        ui2 = { ...ui2, toast: null };
         if (key.kind === "ctrlC") {
           quit();
           break;
         }
-        const view = buildView(game, ui, bundle);
+        const view = buildView(game, ui2, bundle);
         const action = mapKey(key, view);
         if (!action)
           continue;
@@ -54310,11 +54445,11 @@ function runApp(deps) {
         } else if (isAppAction(action.act)) {
           handleAppAction(action.act);
         } else {
-          ui = applyUiAction(ui, action.act);
+          ui2 = applyUiAction(ui2, action.act);
           if (action.act.type === "toggleVimKeys")
             savePrefs();
           if (action.act.type === "toggleTheme") {
-            theme = themeFor(ui.theme, noColor);
+            theme = themeFor(ui2.theme, noColor);
             savePrefs();
           }
         }
@@ -54634,7 +54769,7 @@ var De = class s {
     return this.extended.underlineVariantOffset;
   }
 };
-var rt = class s {
+var rt = class s2 {
   constructor(t = 0, e = 0) {
     this._ext = 0;
     this._urlId = 0;
@@ -54672,13 +54807,13 @@ var rt = class s {
     this._ext &= 536870911, this._ext |= t << 29 & 3758096384;
   }
   clone() {
-    return new s(this._ext, this._urlId);
+    return new s2(this._ext, this._urlId);
   }
   isEmpty() {
     return this.underlineStyle === 0 && this._urlId === 0;
   }
 };
-var q = class s extends De {
+var q = class s3 extends De {
   constructor() {
     super(...arguments);
     this.content = 0;
@@ -54688,7 +54823,7 @@ var q = class s extends De {
     this.combinedData = "";
   }
   static fromCharData(e) {
-    let i = new s;
+    let i = new s3;
     return i.setFromCharData(e), i;
   }
   isCombined() {
@@ -54726,21 +54861,21 @@ var q = class s extends De {
 var js = "di$target";
 var Hn = "di$dependencies";
 var Fn = new Map;
-function Xs(s) {
-  return s[Hn] || [];
+function Xs(s4) {
+  return s4[Hn] || [];
 }
-function ie(s) {
-  if (Fn.has(s))
-    return Fn.get(s);
+function ie(s4) {
+  if (Fn.has(s4))
+    return Fn.get(s4);
   let t = function(e, i, r) {
     if (arguments.length !== 3)
       throw new Error("@IServiceName-decorator can only be used to decorate a parameter");
     Pl(t, e, r);
   };
-  return t._id = s, Fn.set(s, t), t;
+  return t._id = s4, Fn.set(s4, t), t;
 }
-function Pl(s, t, e) {
-  t[js] === t ? t[Hn].push({ id: s, index: e }) : (t[Hn] = [{ id: s, index: e }], t[js] = t);
+function Pl(s4, t, e) {
+  t[js] === t ? t[Hn].push({ id: s4, index: e }) : (t[Hn] = [{ id: s4, index: e }], t[js] = t);
 }
 var F = ie("BufferService");
 var rr = ie("CoreMouseService");
@@ -54795,7 +54930,7 @@ var wt = class {
   }
 };
 wt = M([S(0, F), S(1, H), S(2, sr)], wt);
-function Ol(s, t) {
+function Ol(s4, t) {
   if (confirm(`Do you want to navigate to ${t}?
 
 WARNING: This link could potentially be dangerous`)) {
@@ -54856,55 +54991,55 @@ var Wn = class {
   }
 };
 var Bl = new Wn;
-function Lt(s) {
-  Nl(s) || Bl.onUnexpectedError(s);
+function Lt(s4) {
+  Nl(s4) || Bl.onUnexpectedError(s4);
 }
 var Un = "Canceled";
-function Nl(s) {
-  return s instanceof bi ? true : s instanceof Error && s.name === Un && s.message === Un;
+function Nl(s4) {
+  return s4 instanceof bi ? true : s4 instanceof Error && s4.name === Un && s4.message === Un;
 }
 var bi = class extends Error {
   constructor() {
     super(Un), this.name = this.message;
   }
 };
-function eo(s) {
-  return s ? new Error(`Illegal argument: ${s}`) : new Error("Illegal argument");
+function eo(s4) {
+  return s4 ? new Error(`Illegal argument: ${s4}`) : new Error("Illegal argument");
 }
-var ar = class s extends Error {
+var ar = class s4 extends Error {
   constructor(t) {
     super(t), this.name = "CodeExpectedError";
   }
   static fromError(t) {
-    if (t instanceof s)
+    if (t instanceof s4)
       return t;
-    let e = new s;
+    let e = new s4;
     return e.message = t.message, e.stack = t.stack, e;
   }
   static isErrorNoTelemetry(t) {
     return t.name === "CodeExpectedError";
   }
 };
-var Rt = class s extends Error {
+var Rt = class s5 extends Error {
   constructor(t) {
-    super(t || "An unexpected bug occurred."), Object.setPrototypeOf(this, s.prototype);
+    super(t || "An unexpected bug occurred."), Object.setPrototypeOf(this, s5.prototype);
   }
 };
-function Fl(s, t, e = 0, i = s.length) {
+function Fl(s6, t, e = 0, i = s6.length) {
   let r = e, n = i;
   for (;r < n; ) {
     let o = Math.floor((r + n) / 2);
-    t(s[o]) ? r = o + 1 : n = o;
+    t(s6[o]) ? r = o + 1 : n = o;
   }
   return r - 1;
 }
-var cr = class cr {
+var cr = class cr2 {
   constructor(t) {
     this._array = t;
     this._findLastMonotonousLastIdx = 0;
   }
   findLastMonotonous(t) {
-    if (cr.assertInvariants) {
+    if (cr2.assertInvariants) {
       if (this._prevFindLastPredicate) {
         for (let i of this._array)
           if (this._prevFindLastPredicate(i) && !t(i))
@@ -54917,15 +55052,15 @@ var cr = class cr {
   }
 };
 cr.assertInvariants = false;
-function Se(s, t = 0) {
-  return s[s.length - (1 + t)];
+function Se(s6, t = 0) {
+  return s6[s6.length - (1 + t)];
 }
 var ro;
 ((l) => {
-  function s(a) {
+  function s6(a) {
     return a < 0;
   }
-  l.isLessThan = s;
+  l.isLessThan = s6;
   function t(a) {
     return a <= 0;
   }
@@ -54939,11 +55074,11 @@ var ro;
   }
   l.isNeitherLessOrGreaterThan = i, l.greaterThan = 1, l.lessThan = -1, l.neitherLessOrGreaterThan = 0;
 })(ro ||= {});
-function no(s, t) {
-  return (e, i) => t(s(e), s(i));
+function no(s6, t) {
+  return (e, i) => t(s6(e), s6(i));
 }
-var so = (s, t) => s - t;
-var At = class At {
+var so = (s6, t) => s6 - t;
+var At = class At2 {
   constructor(t) {
     this.iterate = t;
   }
@@ -54955,10 +55090,10 @@ var At = class At {
     return this.iterate((e) => (t.push(e), true)), t;
   }
   filter(t) {
-    return new At((e) => this.iterate((i) => t(i) ? e(i) : true));
+    return new At2((e) => this.iterate((i) => t(i) ? e(i) : true));
   }
   map(t) {
-    return new At((e) => this.iterate((i) => e(t(i))));
+    return new At2((e) => this.iterate((i) => e(t(i))));
   }
   some(t) {
     let e = false;
@@ -54978,9 +55113,9 @@ var At = class At {
   }
 };
 At.empty = new At((t) => {});
-function co(s, t) {
+function co(s6, t) {
   let e = Object.create(null);
-  for (let i of s) {
+  for (let i of s6) {
     let r = t(i), n = e[r];
     n || (n = e[r] = []), n.push(i);
   }
@@ -55051,28 +55186,28 @@ var ur = class {
     return e || new Set;
   }
 };
-function Kn(s, t) {
+function Kn(s6, t) {
   let e = this, i = false, r;
   return function() {
     if (i)
       return r;
     if (i = true, t)
       try {
-        r = s.apply(e, arguments);
+        r = s6.apply(e, arguments);
       } finally {
         t();
       }
     else
-      r = s.apply(e, arguments);
+      r = s6.apply(e, arguments);
     return r;
   };
 }
 var zn;
 ((O) => {
-  function s(I) {
+  function s6(I) {
     return I && typeof I == "object" && typeof I[Symbol.iterator] == "function";
   }
-  O.is = s;
+  O.is = s6;
   let t = Object.freeze([]);
   function e() {
     return t;
@@ -55083,7 +55218,7 @@ var zn;
   }
   O.single = i;
   function r(I) {
-    return s(I) ? I : i(I);
+    return s6(I) ? I : i(I);
   }
   O.wrap = r;
   function n(I) {
@@ -55177,13 +55312,13 @@ var zn;
 })(zn ||= {});
 var Wl = false;
 var dt = null;
-var hr = class hr {
+var hr = class hr2 {
   constructor() {
     this.livingDisposables = new Map;
   }
   getDisposableData(t) {
     let e = this.livingDisposables.get(t);
-    return e || (e = { parent: null, source: null, isSingleton: false, value: t, idx: hr.idx++ }, this.livingDisposables.set(t, e)), e;
+    return e || (e = { parent: null, source: null, isSingleton: false, value: t, idx: hr2.idx++ }, this.livingDisposables.set(t, e)), e;
   }
   trackDisposable(t) {
     let e = this.getDisposableData(t);
@@ -55275,54 +55410,54 @@ ${h.join(`
   }
 };
 hr.idx = 0;
-function Ul(s) {
-  dt = s;
+function Ul(s6) {
+  dt = s6;
 }
 if (Wl) {
-  let s = "__is_disposable_tracked__";
+  let s6 = "__is_disposable_tracked__";
   Ul(new class {
     trackDisposable(t) {
       let e = new Error("Potentially leaked disposable").stack;
       setTimeout(() => {
-        t[s] || console.log(e);
+        t[s6] || console.log(e);
       }, 3000);
     }
     setParent(t, e) {
       if (t && t !== D.None)
         try {
-          t[s] = true;
+          t[s6] = true;
         } catch {}
     }
     markAsDisposed(t) {
       if (t && t !== D.None)
         try {
-          t[s] = true;
+          t[s6] = true;
         } catch {}
     }
     markAsSingleton(t) {}
   });
 }
-function fr(s) {
-  return dt?.trackDisposable(s), s;
+function fr(s6) {
+  return dt?.trackDisposable(s6), s6;
 }
-function pr(s) {
-  dt?.markAsDisposed(s);
+function pr(s6) {
+  dt?.markAsDisposed(s6);
 }
-function vi(s, t) {
-  dt?.setParent(s, t);
+function vi(s6, t) {
+  dt?.setParent(s6, t);
 }
-function Kl(s, t) {
+function Kl(s6, t) {
   if (dt)
-    for (let e of s)
+    for (let e of s6)
       dt.setParent(e, t);
 }
-function Gn(s) {
-  return dt?.markAsSingleton(s), s;
+function Gn(s6) {
+  return dt?.markAsSingleton(s6), s6;
 }
-function Ne(s) {
-  if (zn.is(s)) {
+function Ne(s6) {
+  if (zn.is(s6)) {
     let t = [];
-    for (let e of s)
+    for (let e of s6)
       if (e)
         try {
           e.dispose();
@@ -55333,21 +55468,21 @@ function Ne(s) {
       throw t[0];
     if (t.length > 1)
       throw new AggregateError(t, "Encountered errors while disposing of store");
-    return Array.isArray(s) ? [] : s;
-  } else if (s)
-    return s.dispose(), s;
+    return Array.isArray(s6) ? [] : s6;
+  } else if (s6)
+    return s6.dispose(), s6;
 }
-function ho(...s) {
-  let t = C2(() => Ne(s));
-  return Kl(s, t), t;
+function ho(...s6) {
+  let t = C2(() => Ne(s6));
+  return Kl(s6, t), t;
 }
-function C2(s) {
+function C2(s6) {
   let t = fr({ dispose: Kn(() => {
-    pr(t), s();
+    pr(t), s6();
   }) });
   return t;
 }
-var dr = class dr {
+var dr = class dr2 {
   constructor() {
     this._toDispose = new Set;
     this._isDisposed = false;
@@ -55372,7 +55507,7 @@ var dr = class dr {
       return t;
     if (t === this)
       throw new Error("Cannot register a disposable on itself!");
-    return vi(t, this), this._isDisposed ? dr.DISABLE_DISPOSED_WARNING || console.warn(new Error("Trying to add a disposable to a DisposableStore that has already been disposed of. The added object will be leaked!").stack) : this._toDispose.add(t), t;
+    return vi(t, this), this._isDisposed ? dr2.DISABLE_DISPOSED_WARNING || console.warn(new Error("Trying to add a disposable to a DisposableStore that has already been disposed of. The added object will be leaked!").stack) : this._toDispose.add(t), t;
   }
   delete(t) {
     if (t) {
@@ -55425,9 +55560,9 @@ var ye = class {
   }
 };
 var fe = typeof window == "object" ? window : globalThis;
-var kt = class kt {
+var kt = class kt2 {
   constructor(t) {
-    this.element = t, this.next = kt.Undefined, this.prev = kt.Undefined;
+    this.element = t, this.next = kt2.Undefined, this.prev = kt2.Undefined;
   }
 };
 kt.Undefined = new kt(undefined);
@@ -55502,9 +55637,9 @@ var Ct = class {
   }
 };
 var zl = globalThis.performance && typeof globalThis.performance.now == "function";
-var mr = class s {
+var mr = class s6 {
   static create(t) {
-    return new s(t);
+    return new s6(t);
   }
   constructor(t) {
     this._now = zl && t === false ? Date.now : globalThis.performance.now.bind(globalThis.performance), this._startTime = this._now(), this._stopTime = -1;
@@ -55763,13 +55898,13 @@ var $;
   }
   Qe.fromObservableLight = V;
 })($ ||= {});
-var Mt = class Mt {
+var Mt = class Mt2 {
   constructor(t) {
     this.listenerCount = 0;
     this.invocationCount = 0;
     this.elapsedOverall = 0;
     this.durations = [];
-    this.name = `${t}_${Mt._idPool++}`, Mt.all.add(this);
+    this.name = `${t}_${Mt2._idPool++}`, Mt2.all.add(this);
   }
   start(t) {
     this._stopWatch = new mr, this.listenerCount = t;
@@ -55784,8 +55919,8 @@ var Mt = class Mt {
 Mt.all = new Set, Mt._idPool = 0;
 var $n = Mt;
 var po = -1;
-var br = class br {
-  constructor(t, e, i = (br._idPool++).toString(16).padStart(3, "0")) {
+var br = class br2 {
+  constructor(t, e, i = (br2._idPool++).toString(16).padStart(3, "0")) {
     this._errorHandler = t;
     this.threshold = e;
     this.name = i;
@@ -55823,13 +55958,13 @@ var br = class br {
 };
 br._idPool = 1;
 var Vn = br;
-var gi = class s {
+var gi = class s7 {
   constructor(t) {
     this.value = t;
   }
   static create() {
     let t = new Error;
-    return new s(t.stack ?? "");
+    return new s7(t.stack ?? "");
   }
   print() {
     console.warn(this.value.split(`
@@ -55855,23 +55990,23 @@ var Pt = class {
   }
 };
 var ql = 2;
-var Yl = (s, t) => {
-  if (s instanceof Pt)
-    t(s);
+var Yl = (s8, t) => {
+  if (s8 instanceof Pt)
+    t(s8);
   else
-    for (let e = 0;e < s.length; e++) {
-      let i = s[e];
+    for (let e = 0;e < s8.length; e++) {
+      let i = s8[e];
       i && t(i);
     }
 };
 var _r;
 if (Gl) {
-  let s = [];
+  let s8 = [];
   setInterval(() => {
-    s.length !== 0 && (console.warn("[LEAKING LISTENERS] GC'ed these listeners that were NOT yet disposed:"), console.warn(s.join(`
-`)), s.length = 0);
+    s8.length !== 0 && (console.warn("[LEAKING LISTENERS] GC'ed these listeners that were NOT yet disposed:"), console.warn(s8.join(`
+`)), s8.length = 0);
   }, 3000), _r = new FinalizationRegistry((t) => {
-    typeof t == "string" && s.push(t);
+    typeof t == "string" && s8.push(t);
   });
 }
 var v = class {
@@ -55983,7 +56118,7 @@ var jn = class {
     this.i = this.end, this.current = undefined, this.value = undefined;
   }
 };
-var gr = class gr {
+var gr = class gr2 {
   constructor() {
     this.mapWindowIdToZoomLevel = new Map;
     this._onDidChangeZoomLevel = new v;
@@ -56023,12 +56158,12 @@ var gr = class gr {
 };
 gr.INSTANCE = new gr;
 var Si = gr;
-function Xl(s, t, e) {
-  typeof t == "string" && (t = s.matchMedia(t)), t.addEventListener("change", e);
+function Xl(s8, t, e) {
+  typeof t == "string" && (t = s8.matchMedia(t)), t.addEventListener("change", e);
 }
 var Eu = Si.INSTANCE.onDidChangeZoomLevel;
-function mo(s) {
-  return Si.INSTANCE.getZoomFactor(s);
+function mo(s8) {
+  return Si.INSTANCE.getZoomFactor(s8);
 }
 var Tu = Si.INSTANCE.onDidChangeFullscreen;
 var Ot = typeof navigator == "object" ? navigator.userAgent : "";
@@ -56040,8 +56175,8 @@ var Iu = Ot.indexOf("Electron/") >= 0;
 var yu = Ot.indexOf("Android") >= 0;
 var vr = false;
 if (typeof fe.matchMedia == "function") {
-  let s = fe.matchMedia("(display-mode: standalone) or (display-mode: window-controls-overlay)"), t = fe.matchMedia("(display-mode: fullscreen)");
-  vr = s.matches, Xl(fe, s, ({ matches: e }) => {
+  let s8 = fe.matchMedia("(display-mode: standalone) or (display-mode: window-controls-overlay)"), t = fe.matchMedia("(display-mode: fullscreen)");
+  vr = s8.matches, Xl(fe, s8, ({ matches: e }) => {
     vr && t.matches || (vr = e);
   });
 }
@@ -56071,10 +56206,10 @@ var So = typeof xe?.versions?.electron == "string";
 var ra = So && xe?.type === "renderer";
 if (typeof xe == "object") {
   yr = xe.platform === "win32", xr = xe.platform === "darwin", Ii = xe.platform === "linux", Zl = Ii && !!xe.env.SNAP && !!xe.env.SNAP_REVISION, Jl = So, ea = !!xe.env.CI || !!xe.env.BUILD_ARTIFACTSTAGINGDIRECTORY, Tr = Nt, Ir = Nt;
-  let s = xe.env.VSCODE_NLS_CONFIG;
-  if (s)
+  let s8 = xe.env.VSCODE_NLS_CONFIG;
+  if (s8)
     try {
-      let t = JSON.parse(s);
+      let t = JSON.parse(s8);
       Tr = t.userLocale, bo = t.osLocale, Ir = t.resolvedLanguage || Nt, ia = t.languagePack?.translationsConfigFile;
     } catch {}
   vo = true;
@@ -56092,10 +56227,10 @@ var Fe = $e;
 var st = Ir;
 var sa;
 ((i) => {
-  function s() {
+  function s8() {
     return st;
   }
-  i.value = s;
+  i.value = s8;
   function t() {
     return st.length === 2 ? st === "en" : st.length >= 3 ? st[0] === "e" && st[1] === "n" && st[2] === "-" : false;
   }
@@ -56108,13 +56243,13 @@ var sa;
 var oa = typeof Ve.postMessage == "function" && !Ve.importScripts;
 var Eo = (() => {
   if (oa) {
-    let s = [];
+    let s8 = [];
     Ve.addEventListener("message", (e) => {
       if (e.data && e.data.vscodeScheduleAsyncWork)
-        for (let i = 0, r = s.length;i < r; i++) {
-          let n = s[i];
+        for (let i = 0, r = s8.length;i < r; i++) {
+          let n = s8[i];
           if (n.id === e.data.vscodeScheduleAsyncWork) {
-            s.splice(i, 1), n.callback();
+            s8.splice(i, 1), n.callback();
             return;
           }
         }
@@ -56122,10 +56257,10 @@ var Eo = (() => {
     let t = 0;
     return (e) => {
       let i = ++t;
-      s.push({ id: i, callback: e }), Ve.postMessage({ vscodeScheduleAsyncWork: i }, "*");
+      s8.push({ id: i, callback: e }), Ve.postMessage({ vscodeScheduleAsyncWork: i }, "*");
     };
   }
-  return (s) => setTimeout(s);
+  return (s8) => setTimeout(s8);
 })();
 var la = !!(Fe && Fe.indexOf("Chrome") >= 0);
 var wu = !!(Fe && Fe.indexOf("Firefox") >= 0);
@@ -56154,10 +56289,10 @@ var Io = new yi;
 var yo = new Array(230);
 var Qn;
 ((o) => {
-  function s(l) {
+  function s8(l) {
     return Jn.keyCodeToStr(l);
   }
-  o.toString = s;
+  o.toString = s8;
   function t(l) {
     return Jn.strToKeyCode(l);
   }
@@ -56191,7 +56326,7 @@ var Qn;
   }
   o.toElectronAccelerator = n;
 })(Qn ||= {});
-var Rr = class s {
+var Rr = class s8 {
   constructor(t, e, i, r, n) {
     this.ctrlKey = t;
     this.shiftKey = e;
@@ -56200,7 +56335,7 @@ var Rr = class s {
     this.keyCode = n;
   }
   equals(t) {
-    return t instanceof s && this.ctrlKey === t.ctrlKey && this.shiftKey === t.shiftKey && this.altKey === t.altKey && this.metaKey === t.metaKey && this.keyCode === t.keyCode;
+    return t instanceof s8 && this.ctrlKey === t.ctrlKey && this.shiftKey === t.shiftKey && this.altKey === t.altKey && this.metaKey === t.metaKey && this.keyCode === t.keyCode;
   }
   getHashCode() {
     let t = this.ctrlKey ? "1" : "0", e = this.shiftKey ? "1" : "0", i = this.altKey ? "1" : "0", r = this.metaKey ? "1" : "0";
@@ -56237,12 +56372,12 @@ var es = class {
     return true;
   }
 };
-function ca(s) {
-  if (s.charCode) {
-    let e = String.fromCharCode(s.charCode).toUpperCase();
+function ca(s9) {
+  if (s9.charCode) {
+    let e = String.fromCharCode(s9.charCode).toUpperCase();
     return Qn.fromString(e);
   }
-  let t = s.keyCode;
+  let t = s9.keyCode;
   if (t === 3)
     return 7;
   if (Ei)
@@ -56308,17 +56443,17 @@ var ft = class {
   }
 };
 var wo = new WeakMap;
-function pa(s) {
-  if (!s.parent || s.parent === s)
+function pa(s9) {
+  if (!s9.parent || s9.parent === s9)
     return null;
   try {
-    let t = s.location, e = s.parent.location;
+    let t = s9.location, e = s9.parent.location;
     if (t.origin !== "null" && e.origin !== "null" && t.origin !== e.origin)
       return null;
   } catch {
     return null;
   }
-  return s.parent;
+  return s9.parent;
 }
 var Lr = class {
   static getSameOriginWindowChain(t) {
@@ -56395,18 +56530,18 @@ var xi = class {
     this.browserEvent?.stopPropagation();
   }
 };
-var Do = Object.freeze(function(s, t) {
-  let e = setTimeout(s.bind(t), 0);
+var Do = Object.freeze(function(s9, t) {
+  let e = setTimeout(s9.bind(t), 0);
   return { dispose() {
     clearTimeout(e);
   } };
 });
 var ma;
 ((i) => {
-  function s(r) {
+  function s9(r) {
     return r === i.None || r === i.Cancelled || r instanceof ts ? true : !r || typeof r != "object" ? false : typeof r.isCancellationRequested == "boolean" && typeof r.onCancellationRequested == "function";
   }
-  i.isCancellationToken = s, i.None = Object.freeze({ isCancellationRequested: false, onCancellationRequested: $.None }), i.Cancelled = Object.freeze({ isCancellationRequested: true, onCancellationRequested: Do });
+  i.isCancellationToken = s9, i.None = Object.freeze({ isCancellationRequested: false, onCancellationRequested: $.None }), i.Cancelled = Object.freeze({ isCancellationRequested: true, onCancellationRequested: Do });
 })(ma ||= {});
 var ts = class {
   constructor() {
@@ -56479,7 +56614,7 @@ var kr = class {
 var ba;
 var Ar;
 (function() {
-  typeof globalThis.requestIdleCallback != "function" || typeof globalThis.cancelIdleCallback != "function" ? Ar = (s, t) => {
+  typeof globalThis.requestIdleCallback != "function" || typeof globalThis.cancelIdleCallback != "function" ? Ar = (s9, t) => {
     Eo(() => {
       if (e)
         return;
@@ -56492,16 +56627,16 @@ var Ar;
     return { dispose() {
       e || (e = true);
     } };
-  } : Ar = (s, t, e) => {
-    let i = s.requestIdleCallback(t, typeof e == "number" ? { timeout: e } : undefined), r = false;
+  } : Ar = (s9, t, e) => {
+    let i = s9.requestIdleCallback(t, typeof e == "number" ? { timeout: e } : undefined), r = false;
     return { dispose() {
-      r || (r = true, s.cancelIdleCallback(i));
+      r || (r = true, s9.cancelIdleCallback(i));
     } };
-  }, ba = (s) => Ar(globalThis, s);
+  }, ba = (s9) => Ar(globalThis, s9);
 })();
 var va;
 ((e) => {
-  async function s(i) {
+  async function s9(i) {
     let r, n = await Promise.all(i.map((o) => o.then((l) => l, (l) => {
       r || (r = l);
     })));
@@ -56509,7 +56644,7 @@ var va;
       throw r;
     return n;
   }
-  e.settled = s;
+  e.settled = s9;
   function t(i) {
     return new Promise(async (r, n) => {
       try {
@@ -56521,24 +56656,24 @@ var va;
   }
   e.withAsyncBody = t;
 })(va ||= {});
-var _e = class _e {
+var _e = class _e2 {
   static fromArray(t) {
-    return new _e((e) => {
+    return new _e2((e) => {
       e.emitMany(t);
     });
   }
   static fromPromise(t) {
-    return new _e(async (e) => {
+    return new _e2(async (e) => {
       e.emitMany(await t);
     });
   }
   static fromPromises(t) {
-    return new _e(async (e) => {
+    return new _e2(async (e) => {
       await Promise.all(t.map(async (i) => e.emitOne(await i)));
     });
   }
   static merge(t) {
-    return new _e(async (e) => {
+    return new _e2(async (e) => {
       await Promise.all(t.map(async (i) => {
         for await (let r of i)
           e.emitOne(r);
@@ -56572,28 +56707,28 @@ var _e = class _e {
     }, return: async () => (this._onReturn?.(), { done: true, value: undefined }) };
   }
   static map(t, e) {
-    return new _e(async (i) => {
+    return new _e2(async (i) => {
       for await (let r of t)
         i.emitOne(e(r));
     });
   }
   map(t) {
-    return _e.map(this, t);
+    return _e2.map(this, t);
   }
   static filter(t, e) {
-    return new _e(async (i) => {
+    return new _e2(async (i) => {
       for await (let r of t)
         e(r) && i.emitOne(r);
     });
   }
   filter(t) {
-    return _e.filter(this, t);
+    return _e2.filter(this, t);
   }
   static coalesce(t) {
-    return _e.filter(t, (e) => !!e);
+    return _e2.filter(t, (e) => !!e);
   }
   coalesce() {
-    return _e.coalesce(this);
+    return _e2.coalesce(this);
   }
   static async toPromise(t) {
     let e = [];
@@ -56602,7 +56737,7 @@ var _e = class _e {
     return e;
   }
   toPromise() {
-    return _e.toPromise(this);
+    return _e2.toPromise(this);
   }
   emitOne(t) {
     this._state === 0 && (this._results.push(t), this._onStateChanged.fire());
@@ -56618,69 +56753,69 @@ var _e = class _e {
   }
 };
 _e.EMPTY = _e.fromArray([]);
-function Lo(s) {
-  return 55296 <= s && s <= 56319;
+function Lo(s9) {
+  return 55296 <= s9 && s9 <= 56319;
 }
-function is(s) {
-  return 56320 <= s && s <= 57343;
+function is(s9) {
+  return 56320 <= s9 && s9 <= 57343;
 }
-function Ao(s, t) {
-  return (s - 55296 << 10) + (t - 56320) + 65536;
+function Ao(s9, t) {
+  return (s9 - 55296 << 10) + (t - 56320) + 65536;
 }
-function Mo(s) {
-  return ns(s, 0);
+function Mo(s9) {
+  return ns(s9, 0);
 }
-function ns(s, t) {
-  switch (typeof s) {
+function ns(s9, t) {
+  switch (typeof s9) {
     case "object":
-      return s === null ? je(349, t) : Array.isArray(s) ? Ea(s, t) : Ta(s, t);
+      return s9 === null ? je(349, t) : Array.isArray(s9) ? Ea(s9, t) : Ta(s9, t);
     case "string":
-      return Po(s, t);
+      return Po(s9, t);
     case "boolean":
-      return Sa(s, t);
+      return Sa(s9, t);
     case "number":
-      return je(s, t);
+      return je(s9, t);
     case "undefined":
       return je(937, t);
     default:
       return je(617, t);
   }
 }
-function je(s, t) {
-  return (t << 5) - t + s | 0;
+function je(s9, t) {
+  return (t << 5) - t + s9 | 0;
 }
-function Sa(s, t) {
-  return je(s ? 433 : 863, t);
+function Sa(s9, t) {
+  return je(s9 ? 433 : 863, t);
 }
-function Po(s, t) {
+function Po(s9, t) {
   t = je(149417, t);
-  for (let e = 0, i = s.length;e < i; e++)
-    t = je(s.charCodeAt(e), t);
+  for (let e = 0, i = s9.length;e < i; e++)
+    t = je(s9.charCodeAt(e), t);
   return t;
 }
-function Ea(s, t) {
-  return t = je(104579, t), s.reduce((e, i) => ns(i, e), t);
+function Ea(s9, t) {
+  return t = je(104579, t), s9.reduce((e, i) => ns(i, e), t);
 }
-function Ta(s, t) {
-  return t = je(181387, t), Object.keys(s).sort().reduce((e, i) => (e = Po(i, e), ns(s[i], e)), t);
+function Ta(s9, t) {
+  return t = je(181387, t), Object.keys(s9).sort().reduce((e, i) => (e = Po(i, e), ns(s9[i], e)), t);
 }
-function rs(s, t, e = 32) {
+function rs(s9, t, e = 32) {
   let i = e - t, r = ~((1 << i) - 1);
-  return (s << t | (r & s) >>> i) >>> 0;
+  return (s9 << t | (r & s9) >>> i) >>> 0;
 }
-function ko(s, t = 0, e = s.byteLength, i = 0) {
+function ko(s9, t = 0, e = s9.byteLength, i = 0) {
   for (let r = 0;r < e; r++)
-    s[t + r] = i;
+    s9[t + r] = i;
 }
-function Ia(s, t, e = "0") {
-  for (;s.length < t; )
-    s = e + s;
-  return s;
+function Ia(s9, t, e = "0") {
+  for (;s9.length < t; )
+    s9 = e + s9;
+  return s9;
 }
-function wi(s, t = 32) {
-  return s instanceof ArrayBuffer ? Array.from(new Uint8Array(s)).map((e) => e.toString(16).padStart(2, "0")).join("") : Ia((s >>> 0).toString(16), t / 4);
+function wi(s9, t = 32) {
+  return s9 instanceof ArrayBuffer ? Array.from(new Uint8Array(s9)).map((e) => e.toString(16).padStart(2, "0")).join("") : Ia((s9 >>> 0).toString(16), t / 4);
 }
-var Cr = class Cr {
+var Cr = class Cr2 {
   constructor() {
     this._h0 = 1732584193;
     this._h1 = 4023233417;
@@ -56725,7 +56860,7 @@ var Cr = class Cr {
     this._buffDV.setUint32(56, Math.floor(t / 4294967296), false), this._buffDV.setUint32(60, t % 4294967296, false), this._step();
   }
   _step() {
-    let t = Cr._bigBlock32, e = this._buffDV;
+    let t = Cr2._bigBlock32, e = this._buffDV;
     for (let c = 0;c < 64; c += 4)
       t.setUint32(c, e.getUint32(c, false), false);
     for (let c = 64;c < 320; c += 4)
@@ -56738,30 +56873,30 @@ var Cr = class Cr {
 };
 Cr._bigBlock32 = new DataView(new ArrayBuffer(320));
 var { registerWindow: Bh, getWindow: be, getDocument: Nh, getWindows: Fh, getWindowsCount: Hh, getWindowId: Oo, getWindowById: Wh, hasWindow: Uh, onDidRegisterWindow: No, onWillUnregisterWindow: Kh, onDidUnregisterWindow: zh } = function() {
-  let s = new Map;
+  let s9 = new Map;
   let t = { window: fe, disposables: new Ee };
-  s.set(fe.vscodeWindowId, t);
+  s9.set(fe.vscodeWindowId, t);
   let e = new v, i = new v, r = new v;
   function n(o, l) {
-    return (typeof o == "number" ? s.get(o) : undefined) ?? (l ? t : undefined);
+    return (typeof o == "number" ? s9.get(o) : undefined) ?? (l ? t : undefined);
   }
   return { onDidRegisterWindow: e.event, onWillUnregisterWindow: r.event, onDidUnregisterWindow: i.event, registerWindow(o) {
-    if (s.has(o.vscodeWindowId))
+    if (s9.has(o.vscodeWindowId))
       return D.None;
     let l = new Ee, a = { window: o, disposables: l.add(new Ee) };
-    return s.set(o.vscodeWindowId, a), l.add(C2(() => {
-      s.delete(o.vscodeWindowId), i.fire(o);
+    return s9.set(o.vscodeWindowId, a), l.add(C2(() => {
+      s9.delete(o.vscodeWindowId), i.fire(o);
     })), l.add(L(o, Y.BEFORE_UNLOAD, () => {
       r.fire(o);
     })), e.fire(a), l;
   }, getWindows() {
-    return s.values();
+    return s9.values();
   }, getWindowsCount() {
-    return s.size;
+    return s9.size;
   }, getWindowId(o) {
     return o.vscodeWindowId;
   }, hasWindow(o) {
-    return s.has(o);
+    return s9.has(o);
   }, getWindowById: n, getWindow(o) {
     let l = o;
     if (l?.ownerDocument?.defaultView)
@@ -56780,17 +56915,17 @@ var ss = class {
     this._handler && (this._node.removeEventListener(this._type, this._handler, this._options), this._node = null, this._handler = null);
   }
 };
-function L(s, t, e, i) {
-  return new ss(s, t, e, i);
+function L(s9, t, e, i) {
+  return new ss(s9, t, e, i);
 }
-function ya(s, t) {
+function ya(s9, t) {
   return function(e) {
-    return t(new qe(s, e));
+    return t(new qe(s9, e));
   };
 }
-function xa(s) {
+function xa(s9) {
   return function(t) {
-    return s(new ft(t));
+    return s9(new ft(t));
   };
 }
 var os = function(t, e, i, r) {
@@ -56827,16 +56962,16 @@ var Di = class {
   }
 };
 (function() {
-  let s = new Map, t = new Map, e = new Map, i = new Map, r = (n) => {
+  let s9 = new Map, t = new Map, e = new Map, i = new Map, r = (n) => {
     e.set(n, false);
-    let o = s.get(n) ?? [];
-    for (t.set(n, o), s.set(n, []), i.set(n, true);o.length > 0; )
+    let o = s9.get(n) ?? [];
+    for (t.set(n, o), s9.set(n, []), i.set(n, true);o.length > 0; )
       o.sort(Di.sort), o.shift().execute();
     i.set(n, false);
   };
   mt = (n, o, l = 0) => {
-    let a = Oo(n), u = new Di(o, l), h = s.get(a);
-    return h || (h = [], s.set(a, h)), h.push(u), e.get(a) || (e.set(a, true), n.requestAnimationFrame(() => r(a))), u;
+    let a = Oo(n), u = new Di(o, l), h = s9.get(a);
+    return h || (h = [], s9.set(a, h)), h.push(u), e.get(a) || (e.set(a, true), n.requestAnimationFrame(() => r(a))), u;
   }, wa = (n, o, l) => {
     let a = Oo(n);
     if (i.get(a)) {
@@ -56846,45 +56981,45 @@ var Di = class {
       return mt(n, o, l);
   };
 })();
-var pt = class pt {
+var pt = class pt2 {
   constructor(t, e) {
     this.width = t;
     this.height = e;
   }
   with(t = this.width, e = this.height) {
-    return t !== this.width || e !== this.height ? new pt(t, e) : this;
+    return t !== this.width || e !== this.height ? new pt2(t, e) : this;
   }
   static is(t) {
     return typeof t == "object" && typeof t.height == "number" && typeof t.width == "number";
   }
   static lift(t) {
-    return t instanceof pt ? t : new pt(t.width, t.height);
+    return t instanceof pt2 ? t : new pt2(t.width, t.height);
   }
   static equals(t, e) {
     return t === e ? true : !t || !e ? false : t.width === e.width && t.height === e.height;
   }
 };
 pt.None = new pt(0, 0);
-function Fo(s) {
-  let t = s.getBoundingClientRect(), e = be(s);
+function Fo(s9) {
+  let t = s9.getBoundingClientRect(), e = be(s9);
   return { left: t.left + e.scrollX, top: t.top + e.scrollY, width: t.width, height: t.height };
 }
 var Gh = new class {
   constructor() {
     this.mutationObservers = new Map;
   }
-  observe(s, t, e) {
-    let i = this.mutationObservers.get(s);
-    i || (i = new Map, this.mutationObservers.set(s, i));
+  observe(s9, t, e) {
+    let i = this.mutationObservers.get(s9);
+    i || (i = new Map, this.mutationObservers.set(s9, i));
     let r = Mo(e), n = i.get(r);
     if (n)
       n.users += 1;
     else {
       let o = new v, l = new MutationObserver((u) => o.fire(u));
-      l.observe(s, e);
+      l.observe(s9, e);
       let a = n = { users: 1, observer: l, onDidMutate: o.event };
       t.add(C2(() => {
-        a.users -= 1, a.users === 0 && (o.dispose(), l.disconnect(), i?.delete(r), i?.size === 0 && this.mutationObservers.delete(s));
+        a.users -= 1, a.users === 0 && (o.dispose(), l.disconnect(), i?.delete(r), i?.size === 0 && this.mutationObservers.delete(s9));
       })), i.set(r, n);
     }
     return n.onDidMutate;
@@ -56892,20 +57027,20 @@ var Gh = new class {
 };
 var Y = { CLICK: "click", AUXCLICK: "auxclick", DBLCLICK: "dblclick", MOUSE_UP: "mouseup", MOUSE_DOWN: "mousedown", MOUSE_OVER: "mouseover", MOUSE_MOVE: "mousemove", MOUSE_OUT: "mouseout", MOUSE_ENTER: "mouseenter", MOUSE_LEAVE: "mouseleave", MOUSE_WHEEL: "wheel", POINTER_UP: "pointerup", POINTER_DOWN: "pointerdown", POINTER_MOVE: "pointermove", POINTER_LEAVE: "pointerleave", CONTEXT_MENU: "contextmenu", WHEEL: "wheel", KEY_DOWN: "keydown", KEY_PRESS: "keypress", KEY_UP: "keyup", LOAD: "load", BEFORE_UNLOAD: "beforeunload", UNLOAD: "unload", PAGE_SHOW: "pageshow", PAGE_HIDE: "pagehide", PASTE: "paste", ABORT: "abort", ERROR: "error", RESIZE: "resize", SCROLL: "scroll", FULLSCREEN_CHANGE: "fullscreenchange", WK_FULLSCREEN_CHANGE: "webkitfullscreenchange", SELECT: "select", CHANGE: "change", SUBMIT: "submit", RESET: "reset", FOCUS: "focus", FOCUS_IN: "focusin", FOCUS_OUT: "focusout", BLUR: "blur", INPUT: "input", STORAGE: "storage", DRAG_START: "dragstart", DRAG: "drag", DRAG_ENTER: "dragenter", DRAG_LEAVE: "dragleave", DRAG_OVER: "dragover", DROP: "drop", DRAG_END: "dragend", ANIMATION_START: Bt ? "webkitAnimationStart" : "animationstart", ANIMATION_END: Bt ? "webkitAnimationEnd" : "animationend", ANIMATION_ITERATION: Bt ? "webkitAnimationIteration" : "animationiteration" };
 var Da = /([\w\-]+)?(#([\w\-]+))?((\.([\w\-]+))*)/;
-function Ho(s, t, e, ...i) {
+function Ho(s9, t, e, ...i) {
   let r = Da.exec(t);
   if (!r)
     throw new Error("Bad use of emmet");
   let n = r[1] || "div", o;
-  return s !== "http://www.w3.org/1999/xhtml" ? o = document.createElementNS(s, n) : o = document.createElement(n), r[3] && (o.id = r[3]), r[4] && (o.className = r[4].replace(/\./g, " ").trim()), e && Object.entries(e).forEach(([l, a]) => {
+  return s9 !== "http://www.w3.org/1999/xhtml" ? o = document.createElementNS(s9, n) : o = document.createElement(n), r[3] && (o.id = r[3]), r[4] && (o.className = r[4].replace(/\./g, " ").trim()), e && Object.entries(e).forEach(([l, a]) => {
     typeof a > "u" || (/^on\w+$/.test(l) ? o[l] = a : l === "selected" ? a && o.setAttribute(l, "true") : o.setAttribute(l, a));
   }), o.append(...i), o;
 }
-function Ra(s, t, ...e) {
-  return Ho("http://www.w3.org/1999/xhtml", s, t, ...e);
+function Ra(s9, t, ...e) {
+  return Ho("http://www.w3.org/1999/xhtml", s9, t, ...e);
 }
-Ra.SVG = function(s, t, ...e) {
-  return Ho("http://www.w3.org/2000/svg", s, t, ...e);
+Ra.SVG = function(s9, t, ...e) {
+  return Ho("http://www.w3.org/2000/svg", s9, t, ...e);
 };
 var ls = class {
   constructor(t) {
@@ -57057,11 +57192,11 @@ var ls = class {
     this.domNode.removeChild(t.domNode);
   }
 };
-function Ie(s) {
-  return typeof s == "number" ? `${s}px` : s;
+function Ie(s9) {
+  return typeof s9 == "number" ? `${s9}px` : s9;
 }
-function _t(s) {
-  return new ls(s);
+function _t(s9) {
+  return new ls(s9);
 }
 var Wt = class {
   constructor() {
@@ -57103,7 +57238,7 @@ var Wt = class {
     })), this._hooks.add(L(o, Y.POINTER_UP, (l) => this.stopMonitoring(true)));
   }
 };
-function Wo(s, t, e) {
+function Wo(s9, t, e) {
   let i = null, r = null;
   if (typeof e.value == "function" ? (i = "value", r = e.value, r.length !== 0 && console.warn("Memoize should only be used in functions with zero parameters")) : typeof e.get == "function" && (i = "get", r = e.get), !r)
     throw new Error("not supported");
@@ -57114,7 +57249,7 @@ function Wo(s, t, e) {
 }
 var He;
 ((n) => (n.Tap = "-xterm-gesturetap", n.Change = "-xterm-gesturechange", n.Start = "-xterm-gesturestart", n.End = "-xterm-gesturesend", n.Contextmenu = "-xterm-gesturecontextmenu"))(He ||= {});
-var Q = class Q extends D {
+var Q = class Q2 extends D {
   constructor() {
     super();
     this.dispatched = false;
@@ -57125,17 +57260,17 @@ var Q = class Q extends D {
     }, { window: fe, disposables: this._store }));
   }
   static addTarget(e) {
-    if (!Q.isTouchDevice())
+    if (!Q2.isTouchDevice())
       return D.None;
-    Q.INSTANCE || (Q.INSTANCE = Gn(new Q));
-    let i = Q.INSTANCE.targets.push(e);
+    Q2.INSTANCE || (Q2.INSTANCE = Gn(new Q2));
+    let i = Q2.INSTANCE.targets.push(e);
     return C2(i);
   }
   static ignoreTarget(e) {
-    if (!Q.isTouchDevice())
+    if (!Q2.isTouchDevice())
       return D.None;
-    Q.INSTANCE || (Q.INSTANCE = Gn(new Q));
-    let i = Q.INSTANCE.ignoreTargets.push(e);
+    Q2.INSTANCE || (Q2.INSTANCE = Gn(new Q2));
+    let i = Q2.INSTANCE.ignoreTargets.push(e);
     return C2(i);
   }
   static isTouchDevice() {
@@ -57164,10 +57299,10 @@ var Q = class Q extends D {
         continue;
       }
       let u = this.activeTouches[a.identifier], h = Date.now() - u.initialTimeStamp;
-      if (h < Q.HOLD_DELAY && Math.abs(u.initialPageX - Se(u.rollingPageX)) < 30 && Math.abs(u.initialPageY - Se(u.rollingPageY)) < 30) {
+      if (h < Q2.HOLD_DELAY && Math.abs(u.initialPageX - Se(u.rollingPageX)) < 30 && Math.abs(u.initialPageY - Se(u.rollingPageY)) < 30) {
         let c = this.newGestureEvent(He.Tap, u.initialTarget);
         c.pageX = Se(u.rollingPageX), c.pageY = Se(u.rollingPageY), this.dispatchEvent(c);
-      } else if (h >= Q.HOLD_DELAY && Math.abs(u.initialPageX - Se(u.rollingPageX)) < 30 && Math.abs(u.initialPageY - Se(u.rollingPageY)) < 30) {
+      } else if (h >= Q2.HOLD_DELAY && Math.abs(u.initialPageX - Se(u.rollingPageX)) < 30 && Math.abs(u.initialPageY - Se(u.rollingPageY)) < 30) {
         let c = this.newGestureEvent(He.Contextmenu, u.initialTarget);
         c.pageX = Se(u.rollingPageX), c.pageY = Se(u.rollingPageY), this.dispatchEvent(c);
       } else if (n === 1) {
@@ -57185,7 +57320,7 @@ var Q = class Q extends D {
   dispatchEvent(e) {
     if (e.type === He.Tap) {
       let i = new Date().getTime(), r = 0;
-      i - this._lastSetTapCountTime > Q.CLEAR_TAP_COUNT_TIME ? r = 1 : r = 2, this._lastSetTapCountTime = i, e.tapCount = r;
+      i - this._lastSetTapCountTime > Q2.CLEAR_TAP_COUNT_TIME ? r = 1 : r = 2, this._lastSetTapCountTime = i, e.tapCount = r;
     } else
       (e.type === He.Change || e.type === He.Contextmenu) && (this._lastSetTapCountTime = 0);
     if (e.initialTarget instanceof Node) {
@@ -57208,7 +57343,7 @@ var Q = class Q extends D {
   inertia(e, i, r, n, o, l, a, u, h) {
     this.handle = mt(e, () => {
       let c = Date.now(), d = c - r, _ = 0, p = 0, m = true;
-      n += Q.SCROLL_FRICTION * d, a += Q.SCROLL_FRICTION * d, n > 0 && (m = false, _ = o * n * d), a > 0 && (m = false, p = u * a * d);
+      n += Q2.SCROLL_FRICTION * d, a += Q2.SCROLL_FRICTION * d, n > 0 && (m = false, _ = o * n * d), a > 0 && (m = false, p = u * a * d);
       let f = this.newGestureEvent(He.Change);
       f.translationX = _, f.translationY = p, i.forEach((A) => A.dispatchEvent(f)), m || this.inertia(e, i, c, n, o, l + _, a, u, h + p);
     });
@@ -57280,7 +57415,7 @@ var Or = class extends lt {
     }), t.preventDefault();
   }
 };
-var cs = class s {
+var cs = class s9 {
   constructor(t, e, i, r, n, o, l) {
     this._forceIntegerValues = t;
     this._scrollStateBrand = undefined;
@@ -57290,10 +57425,10 @@ var cs = class s {
     return this.rawScrollLeft === t.rawScrollLeft && this.rawScrollTop === t.rawScrollTop && this.width === t.width && this.scrollWidth === t.scrollWidth && this.scrollLeft === t.scrollLeft && this.height === t.height && this.scrollHeight === t.scrollHeight && this.scrollTop === t.scrollTop;
   }
   withScrollDimensions(t, e) {
-    return new s(this._forceIntegerValues, typeof t.width < "u" ? t.width : this.width, typeof t.scrollWidth < "u" ? t.scrollWidth : this.scrollWidth, e ? this.rawScrollLeft : this.scrollLeft, typeof t.height < "u" ? t.height : this.height, typeof t.scrollHeight < "u" ? t.scrollHeight : this.scrollHeight, e ? this.rawScrollTop : this.scrollTop);
+    return new s9(this._forceIntegerValues, typeof t.width < "u" ? t.width : this.width, typeof t.scrollWidth < "u" ? t.scrollWidth : this.scrollWidth, e ? this.rawScrollLeft : this.scrollLeft, typeof t.height < "u" ? t.height : this.height, typeof t.scrollHeight < "u" ? t.scrollHeight : this.scrollHeight, e ? this.rawScrollTop : this.scrollTop);
   }
   withScrollPosition(t) {
-    return new s(this._forceIntegerValues, this.width, this.scrollWidth, typeof t.scrollLeft < "u" ? t.scrollLeft : this.rawScrollLeft, this.height, this.scrollHeight, typeof t.scrollTop < "u" ? t.scrollTop : this.rawScrollTop);
+    return new s9(this._forceIntegerValues, this.width, this.scrollWidth, typeof t.scrollLeft < "u" ? t.scrollLeft : this.rawScrollLeft, this.height, this.scrollHeight, typeof t.scrollTop < "u" ? t.scrollTop : this.rawScrollTop);
   }
   createScrollEvent(t, e) {
     let i = this.width !== t.width, r = this.scrollWidth !== t.scrollWidth, n = this.scrollLeft !== t.scrollLeft, o = this.height !== t.height, l = this.scrollHeight !== t.scrollHeight, a = this.scrollTop !== t.scrollTop;
@@ -57379,18 +57514,18 @@ var Br = class {
     this.scrollLeft = t, this.scrollTop = e, this.isDone = i;
   }
 };
-function as(s, t) {
-  let e = t - s;
+function as(s10, t) {
+  let e = t - s10;
   return function(i) {
-    return s + e * ka(i);
+    return s10 + e * ka(i);
   };
 }
-function La(s, t, e) {
+function La(s10, t, e) {
   return function(i) {
-    return i < e ? s(i / e) : t((i - e) / (1 - e));
+    return i < e ? s10(i / e) : t((i - e) / (1 - e));
   };
 }
-var Nr = class s {
+var Nr = class s10 {
   constructor(t, e, i, r) {
     this.from = t, this.to = e, this.duration = r, this.startTime = i, this.animationFrameDisposable = null, this._initAnimations();
   }
@@ -57422,19 +57557,19 @@ var Nr = class s {
     return new Br(this.to.scrollLeft, this.to.scrollTop, true);
   }
   combine(t, e, i) {
-    return s.start(t, e, i);
+    return s10.start(t, e, i);
   }
   static start(t, e, i) {
     i = i + 10;
     let r = Date.now() - 10;
-    return new s(t, e, r, i);
+    return new s10(t, e, r, i);
   }
 };
-function Aa(s) {
-  return Math.pow(s, 3);
+function Aa(s11) {
+  return Math.pow(s11, 3);
 }
-function ka(s) {
-  return 1 - Aa(1 - s);
+function ka(s11) {
+  return 1 - Aa(1 - s11);
 }
 var Fr = class extends D {
   constructor(t, e, i) {
@@ -57554,12 +57689,12 @@ var Ut = class extends lt {
     return this._scrollbarState.isNeeded();
   }
 };
-var Kt = class s {
+var Kt = class s11 {
   constructor(t, e, i, r, n, o) {
     this._scrollbarSize = Math.round(e), this._oppositeScrollbarSize = Math.round(i), this._arrowSize = Math.round(t), this._visibleSize = r, this._scrollSize = n, this._scrollPosition = o, this._computedAvailableSize = 0, this._computedIsNeeded = false, this._computedSliderSize = 0, this._computedSliderRatio = 0, this._computedSliderPosition = 0, this._refreshComputedValues();
   }
   clone() {
-    return new s(this._arrowSize, this._scrollbarSize, this._oppositeScrollbarSize, this._visibleSize, this._scrollSize, this._scrollPosition);
+    return new s11(this._arrowSize, this._scrollbarSize, this._oppositeScrollbarSize, this._visibleSize, this._scrollSize, this._scrollPosition);
   }
   setVisibleSize(t) {
     let e = Math.round(t);
@@ -57587,7 +57722,7 @@ var Kt = class s {
     return { computedAvailableSize: Math.round(o), computedIsNeeded: a, computedSliderSize: Math.round(u), computedSliderRatio: h, computedSliderPosition: Math.round(c) };
   }
   _refreshComputedValues() {
-    let t = s._computeValues(this._oppositeScrollbarSize, this._arrowSize, this._visibleSize, this._scrollSize, this._scrollPosition);
+    let t = s11._computeValues(this._oppositeScrollbarSize, this._arrowSize, this._visibleSize, this._scrollSize, this._scrollPosition);
     this._computedAvailableSize = t.computedAvailableSize, this._computedIsNeeded = t.computedIsNeeded, this._computedSliderSize = t.computedSliderSize, this._computedSliderRatio = t.computedSliderRatio, this._computedSliderPosition = t.computedSliderPosition;
   }
   getArrowSize() {
@@ -57708,7 +57843,7 @@ var us = class {
     this.timestamp = t, this.deltaX = e, this.deltaY = i, this.score = 0;
   }
 };
-var zr = class zr {
+var zr = class zr2 {
   constructor() {
     this._capacity = 5, this._memory = [], this._front = -1, this._rear = -1;
   }
@@ -57877,9 +58012,9 @@ var Kr = class extends ds {
     return this._scrollable.getCurrentScrollPosition();
   }
 };
-function Pa(s) {
-  let t = { lazyRender: typeof s.lazyRender < "u" ? s.lazyRender : false, className: typeof s.className < "u" ? s.className : "", useShadows: typeof s.useShadows < "u" ? s.useShadows : true, handleMouseWheel: typeof s.handleMouseWheel < "u" ? s.handleMouseWheel : true, flipAxes: typeof s.flipAxes < "u" ? s.flipAxes : false, consumeMouseWheelIfScrollbarIsNeeded: typeof s.consumeMouseWheelIfScrollbarIsNeeded < "u" ? s.consumeMouseWheelIfScrollbarIsNeeded : false, alwaysConsumeMouseWheel: typeof s.alwaysConsumeMouseWheel < "u" ? s.alwaysConsumeMouseWheel : false, scrollYToX: typeof s.scrollYToX < "u" ? s.scrollYToX : false, mouseWheelScrollSensitivity: typeof s.mouseWheelScrollSensitivity < "u" ? s.mouseWheelScrollSensitivity : 1, fastScrollSensitivity: typeof s.fastScrollSensitivity < "u" ? s.fastScrollSensitivity : 5, scrollPredominantAxis: typeof s.scrollPredominantAxis < "u" ? s.scrollPredominantAxis : true, mouseWheelSmoothScroll: typeof s.mouseWheelSmoothScroll < "u" ? s.mouseWheelSmoothScroll : true, arrowSize: typeof s.arrowSize < "u" ? s.arrowSize : 11, listenOnDomNode: typeof s.listenOnDomNode < "u" ? s.listenOnDomNode : null, horizontal: typeof s.horizontal < "u" ? s.horizontal : 1, horizontalScrollbarSize: typeof s.horizontalScrollbarSize < "u" ? s.horizontalScrollbarSize : 10, horizontalSliderSize: typeof s.horizontalSliderSize < "u" ? s.horizontalSliderSize : 0, horizontalHasArrows: typeof s.horizontalHasArrows < "u" ? s.horizontalHasArrows : false, vertical: typeof s.vertical < "u" ? s.vertical : 1, verticalScrollbarSize: typeof s.verticalScrollbarSize < "u" ? s.verticalScrollbarSize : 10, verticalHasArrows: typeof s.verticalHasArrows < "u" ? s.verticalHasArrows : false, verticalSliderSize: typeof s.verticalSliderSize < "u" ? s.verticalSliderSize : 0, scrollByPage: typeof s.scrollByPage < "u" ? s.scrollByPage : false };
-  return t.horizontalSliderSize = typeof s.horizontalSliderSize < "u" ? s.horizontalSliderSize : t.horizontalScrollbarSize, t.verticalSliderSize = typeof s.verticalSliderSize < "u" ? s.verticalSliderSize : t.verticalScrollbarSize, Te && (t.className += " mac"), t;
+function Pa(s12) {
+  let t = { lazyRender: typeof s12.lazyRender < "u" ? s12.lazyRender : false, className: typeof s12.className < "u" ? s12.className : "", useShadows: typeof s12.useShadows < "u" ? s12.useShadows : true, handleMouseWheel: typeof s12.handleMouseWheel < "u" ? s12.handleMouseWheel : true, flipAxes: typeof s12.flipAxes < "u" ? s12.flipAxes : false, consumeMouseWheelIfScrollbarIsNeeded: typeof s12.consumeMouseWheelIfScrollbarIsNeeded < "u" ? s12.consumeMouseWheelIfScrollbarIsNeeded : false, alwaysConsumeMouseWheel: typeof s12.alwaysConsumeMouseWheel < "u" ? s12.alwaysConsumeMouseWheel : false, scrollYToX: typeof s12.scrollYToX < "u" ? s12.scrollYToX : false, mouseWheelScrollSensitivity: typeof s12.mouseWheelScrollSensitivity < "u" ? s12.mouseWheelScrollSensitivity : 1, fastScrollSensitivity: typeof s12.fastScrollSensitivity < "u" ? s12.fastScrollSensitivity : 5, scrollPredominantAxis: typeof s12.scrollPredominantAxis < "u" ? s12.scrollPredominantAxis : true, mouseWheelSmoothScroll: typeof s12.mouseWheelSmoothScroll < "u" ? s12.mouseWheelSmoothScroll : true, arrowSize: typeof s12.arrowSize < "u" ? s12.arrowSize : 11, listenOnDomNode: typeof s12.listenOnDomNode < "u" ? s12.listenOnDomNode : null, horizontal: typeof s12.horizontal < "u" ? s12.horizontal : 1, horizontalScrollbarSize: typeof s12.horizontalScrollbarSize < "u" ? s12.horizontalScrollbarSize : 10, horizontalSliderSize: typeof s12.horizontalSliderSize < "u" ? s12.horizontalSliderSize : 0, horizontalHasArrows: typeof s12.horizontalHasArrows < "u" ? s12.horizontalHasArrows : false, vertical: typeof s12.vertical < "u" ? s12.vertical : 1, verticalScrollbarSize: typeof s12.verticalScrollbarSize < "u" ? s12.verticalScrollbarSize : 10, verticalHasArrows: typeof s12.verticalHasArrows < "u" ? s12.verticalHasArrows : false, verticalSliderSize: typeof s12.verticalSliderSize < "u" ? s12.verticalSliderSize : 0, scrollByPage: typeof s12.scrollByPage < "u" ? s12.scrollByPage : false };
+  return t.horizontalSliderSize = typeof s12.horizontalSliderSize < "u" ? s12.horizontalSliderSize : t.horizontalScrollbarSize, t.verticalSliderSize = typeof s12.verticalSliderSize < "u" ? s12.verticalSliderSize : t.verticalScrollbarSize, Te && (t.className += " mac"), t;
 }
 var zt = class extends D {
   constructor(e, i, r, n, o, l, a, u) {
@@ -58196,10 +58331,10 @@ var J = 0;
 var ps = { css: "#00000000", rgba: 0 };
 var j;
 ((i) => {
-  function s(r, n, o, l) {
+  function s12(r, n, o, l) {
     return l !== undefined ? `#${vt(r)}${vt(n)}${vt(o)}${vt(l)}` : `#${vt(r)}${vt(n)}${vt(o)}`;
   }
-  i.toCss = s;
+  i.toCss = s12;
   function t(r, n, o, l = 255) {
     return (r << 24 | n << 16 | o << 8 | l) >>> 0;
   }
@@ -58211,7 +58346,7 @@ var j;
 })(j ||= {});
 var U;
 ((l) => {
-  function s(a, u) {
+  function s12(a, u) {
     if (J = (u.rgba & 255) / 255, J === 1)
       return { css: u.css, rgba: u.rgba };
     let h = u.rgba >> 24 & 255, c = u.rgba >> 16 & 255, d = u.rgba >> 8 & 255, _ = a.rgba >> 24 & 255, p = a.rgba >> 16 & 255, m = a.rgba >> 8 & 255;
@@ -58219,7 +58354,7 @@ var U;
     let f = j.toCss(ue, he, de), A = j.toRgba(ue, he, de);
     return { css: f, rgba: A };
   }
-  l.blend = s;
+  l.blend = s12;
   function t(a) {
     return (a.rgba & 255) === 255;
   }
@@ -58250,12 +58385,12 @@ var U;
 })(U ||= {});
 var z;
 ((i) => {
-  let s, t;
+  let s12, t;
   try {
     let r = document.createElement("canvas");
     r.width = 1, r.height = 1;
     let n = r.getContext("2d", { willReadFrequently: true });
-    n && (s = n, s.globalCompositeOperation = "copy", t = s.createLinearGradient(0, 0, 1, 1));
+    n && (s12 = n, s12.globalCompositeOperation = "copy", t = s12.createLinearGradient(0, 0, 1, 1));
   } catch {}
   function e(r) {
     if (r.match(/#[\da-f]{3,8}/i))
@@ -58272,11 +58407,11 @@ var z;
     let n = r.match(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(,\s*(0|1|\d?\.(\d+))\s*)?\)/);
     if (n)
       return ue = parseInt(n[1]), he = parseInt(n[2]), de = parseInt(n[3]), J = Math.round((n[5] === undefined ? 1 : parseFloat(n[5])) * 255), j.toColor(ue, he, de, J);
-    if (!s || !t)
+    if (!s12 || !t)
       throw new Error("css.toColor: Unsupported css format");
-    if (s.fillStyle = t, s.fillStyle = r, typeof s.fillStyle != "string")
+    if (s12.fillStyle = t, s12.fillStyle = r, typeof s12.fillStyle != "string")
       throw new Error("css.toColor: Unsupported css format");
-    if (s.fillRect(0, 0, 1, 1), [ue, he, de, J] = s.getImageData(0, 0, 1, 1).data, J !== 255)
+    if (s12.fillRect(0, 0, 1, 1), [ue, he, de, J] = s12.getImageData(0, 0, 1, 1).data, J !== 255)
       throw new Error("css.toColor: Unsupported css format");
     return { rgba: j.toRgba(ue, he, de, J), css: r };
   }
@@ -58284,10 +58419,10 @@ var z;
 })(z ||= {});
 var ve;
 ((e) => {
-  function s(i) {
+  function s12(i) {
     return t(i >> 16 & 255, i >> 8 & 255, i & 255);
   }
-  e.relativeLuminance = s;
+  e.relativeLuminance = s12;
   function t(i, r, n) {
     let o = i / 255, l = r / 255, a = n / 255, u = o <= 0.03928 ? o / 12.92 : Math.pow((o + 0.055) / 1.055, 2.4), h = l <= 0.03928 ? l / 12.92 : Math.pow((l + 0.055) / 1.055, 2.4), c = a <= 0.03928 ? a / 12.92 : Math.pow((a + 0.055) / 1.055, 2.4);
     return u * 0.2126 + h * 0.7152 + c * 0.0722;
@@ -58296,13 +58431,13 @@ var ve;
 })(ve ||= {});
 var $r;
 ((n) => {
-  function s(o, l) {
+  function s12(o, l) {
     if (J = (l & 255) / 255, J === 1)
       return l;
     let a = l >> 24 & 255, u = l >> 16 & 255, h = l >> 8 & 255, c = o >> 24 & 255, d = o >> 16 & 255, _ = o >> 8 & 255;
     return ue = c + Math.round((a - c) * J), he = d + Math.round((u - d) * J), de = _ + Math.round((h - _) * J), j.toRgba(ue, he, de);
   }
-  n.blend = s;
+  n.blend = s12;
   function t(o, l, a) {
     let u = ve.relativeLuminance(o >> 8), h = ve.relativeLuminance(l >> 8);
     if (Xe(u, h) < a) {
@@ -58342,12 +58477,12 @@ var $r;
   }
   n.toChannels = r;
 })($r ||= {});
-function vt(s) {
-  let t = s.toString(16);
+function vt(s12) {
+  let t = s12.toString(16);
   return t.length < 2 ? "0" + t : t;
 }
-function Xe(s, t) {
-  return s < t ? (t + 0.05) / (s + 0.05) : (s + 0.05) / (t + 0.05);
+function Xe(s12, t) {
+  return s12 < t ? (t + 0.05) / (s12 + 0.05) : (s12 + 0.05) / (t + 0.05);
 }
 var Vr = class extends De {
   constructor(e, i, r) {
@@ -58475,14 +58610,14 @@ var ct = class {
   }
 };
 ct = M([S(0, F)], ct);
-function Oa(s) {
-  return 57508 <= s && s <= 57558;
+function Oa(s12) {
+  return 57508 <= s12 && s12 <= 57558;
 }
-function Ba(s) {
-  return 9472 <= s && s <= 9631;
+function Ba(s12) {
+  return 9472 <= s12 && s12 <= 9631;
 }
-function $o(s) {
-  return Oa(s) || Ba(s);
+function $o(s12) {
+  return Oa(s12) || Ba(s12);
 }
 function Vo() {
   return { css: { canvas: qr(), cell: qr() }, device: { canvas: qr(), cell: qr(), char: { width: 0, height: 0, left: 0, top: 0 } } };
@@ -58626,10 +58761,10 @@ var Vt = class {
   }
 };
 Vt = M([S(1, or), S(2, H), S(3, ae), S(4, ge), S(5, Be), S(6, Re)], Vt);
-function qo(s, t, e) {
-  for (;s.length < e; )
-    s = t + s;
-  return s;
+function qo(s12, t, e) {
+  for (;s12.length < e; )
+    s12 = t + s12;
+  return s12;
 }
 var Yr = class {
   constructor(t, e) {
@@ -58971,14 +59106,14 @@ var Qr = class extends D {
     } };
   }
 };
-function Ci(s, t, e) {
-  let i = e.getBoundingClientRect(), r = s.getComputedStyle(e), n = parseInt(r.getPropertyValue("padding-left")), o = parseInt(r.getPropertyValue("padding-top"));
+function Ci(s12, t, e) {
+  let i = e.getBoundingClientRect(), r = s12.getComputedStyle(e), n = parseInt(r.getPropertyValue("padding-left")), o = parseInt(r.getPropertyValue("padding-top"));
   return [t.clientX - i.left - n, t.clientY - i.top - o];
 }
-function Xo(s, t, e, i, r, n, o, l, a) {
+function Xo(s12, t, e, i, r, n, o, l, a) {
   if (!n)
     return;
-  let u = Ci(s, t, e);
+  let u = Ci(s12, t, e);
   if (u)
     return u[0] = Math.ceil((u[0] + (a ? o / 2 : 0)) / o), u[1] = Math.ceil(u[1] / l), u[0] = Math.min(Math.max(u[0], 1), i + (a ? 1 : 0)), u[1] = Math.min(Math.max(u[1], 1), r), u;
 }
@@ -59037,8 +59172,8 @@ var Zo = /^((?!chrome|android).)*safari/i.test(Pi);
 function Ha() {
   if (!Zo)
     return 0;
-  let s = Pi.match(/Version\/(\d+)/);
-  return s === null || s.length < 2 ? 0 : parseInt(s[1]);
+  let s12 = Pi.match(/Version\/(\d+)/);
+  return s12 === null || s12.length < 2 ? 0 : parseInt(s12[1]);
 }
 var Zt = ["Macintosh", "MacIntel", "MacPPC", "Mac68K"].includes(Oi);
 var Wa = Oi === "iPad";
@@ -59247,71 +59382,71 @@ var xs = class {
     this._timeout !== undefined && (this._coreBrowserService.window.clearTimeout(this._timeout), this._timeout = undefined);
   }
 };
-function Jo(s, t, e, i) {
+function Jo(s12, t, e, i) {
   let r = e.buffer.x, n = e.buffer.y;
   if (!e.buffer.hasScrollback)
-    return Ga(r, n, s, t, e, i) + sn(n, t, e, i) + $a(r, n, s, t, e, i);
+    return Ga(r, n, s12, t, e, i) + sn(n, t, e, i) + $a(r, n, s12, t, e, i);
   let o;
   if (n === t)
-    return o = r > s ? "D" : "C", Fi(Math.abs(r - s), Ni(o, i));
+    return o = r > s12 ? "D" : "C", Fi(Math.abs(r - s12), Ni(o, i));
   o = n > t ? "D" : "C";
-  let l = Math.abs(n - t), a = za(n > t ? s : r, e) + (l - 1) * e.cols + 1 + Ka(n > t ? r : s, e);
+  let l = Math.abs(n - t), a = za(n > t ? s12 : r, e) + (l - 1) * e.cols + 1 + Ka(n > t ? r : s12, e);
   return Fi(a, Ni(o, i));
 }
-function Ka(s, t) {
-  return s - 1;
+function Ka(s12, t) {
+  return s12 - 1;
 }
-function za(s, t) {
-  return t.cols - s;
+function za(s12, t) {
+  return t.cols - s12;
 }
-function Ga(s, t, e, i, r, n) {
-  return sn(t, i, r, n).length === 0 ? "" : Fi(el(s, t, s, t - gt(t, r), false, r).length, Ni("D", n));
+function Ga(s12, t, e, i, r, n) {
+  return sn(t, i, r, n).length === 0 ? "" : Fi(el(s12, t, s12, t - gt(t, r), false, r).length, Ni("D", n));
 }
-function sn(s, t, e, i) {
-  let r = s - gt(s, e), n = t - gt(t, e), o = Math.abs(r - n) - Va(s, t, e);
-  return Fi(o, Ni(Qo(s, t), i));
+function sn(s12, t, e, i) {
+  let r = s12 - gt(s12, e), n = t - gt(t, e), o = Math.abs(r - n) - Va(s12, t, e);
+  return Fi(o, Ni(Qo(s12, t), i));
 }
-function $a(s, t, e, i, r, n) {
+function $a(s12, t, e, i, r, n) {
   let o;
   sn(t, i, r, n).length > 0 ? o = i - gt(i, r) : o = t;
-  let l = i, a = qa(s, t, e, i, r, n);
-  return Fi(el(s, o, e, l, a === "C", r).length, Ni(a, n));
+  let l = i, a = qa(s12, t, e, i, r, n);
+  return Fi(el(s12, o, e, l, a === "C", r).length, Ni(a, n));
 }
-function Va(s, t, e) {
-  let i = 0, r = s - gt(s, e), n = t - gt(t, e);
+function Va(s12, t, e) {
+  let i = 0, r = s12 - gt(s12, e), n = t - gt(t, e);
   for (let o = 0;o < Math.abs(r - n); o++) {
-    let l = Qo(s, t) === "A" ? -1 : 1;
+    let l = Qo(s12, t) === "A" ? -1 : 1;
     e.buffer.lines.get(r + l * o)?.isWrapped && i++;
   }
   return i;
 }
-function gt(s, t) {
-  let e = 0, i = t.buffer.lines.get(s), r = i?.isWrapped;
-  for (;r && s >= 0 && s < t.rows; )
-    e++, i = t.buffer.lines.get(--s), r = i?.isWrapped;
+function gt(s12, t) {
+  let e = 0, i = t.buffer.lines.get(s12), r = i?.isWrapped;
+  for (;r && s12 >= 0 && s12 < t.rows; )
+    e++, i = t.buffer.lines.get(--s12), r = i?.isWrapped;
   return e;
 }
-function qa(s, t, e, i, r, n) {
+function qa(s12, t, e, i, r, n) {
   let o;
-  return sn(e, i, r, n).length > 0 ? o = i - gt(i, r) : o = t, s < e && o <= i || s >= e && o < i ? "C" : "D";
+  return sn(e, i, r, n).length > 0 ? o = i - gt(i, r) : o = t, s12 < e && o <= i || s12 >= e && o < i ? "C" : "D";
 }
-function Qo(s, t) {
-  return s > t ? "A" : "B";
+function Qo(s12, t) {
+  return s12 > t ? "A" : "B";
 }
-function el(s, t, e, i, r, n) {
-  let o = s, l = t, a = "";
+function el(s12, t, e, i, r, n) {
+  let o = s12, l = t, a = "";
   for (;(o !== e || l !== i) && l >= 0 && l < n.buffer.lines.length; )
-    o += r ? 1 : -1, r && o > n.cols - 1 ? (a += n.buffer.translateBufferLineToString(l, false, s, o), o = 0, s = 0, l++) : !r && o < 0 && (a += n.buffer.translateBufferLineToString(l, false, 0, s + 1), o = n.cols - 1, s = o, l--);
-  return a + n.buffer.translateBufferLineToString(l, false, s, o);
+    o += r ? 1 : -1, r && o > n.cols - 1 ? (a += n.buffer.translateBufferLineToString(l, false, s12, o), o = 0, s12 = 0, l++) : !r && o < 0 && (a += n.buffer.translateBufferLineToString(l, false, 0, s12 + 1), o = n.cols - 1, s12 = o, l--);
+  return a + n.buffer.translateBufferLineToString(l, false, s12, o);
 }
-function Ni(s, t) {
+function Ni(s12, t) {
   let e = t ? "O" : "[";
-  return b.ESC + e + s;
+  return b.ESC + e + s12;
 }
-function Fi(s, t) {
-  s = Math.floor(s);
+function Fi(s12, t) {
+  s12 = Math.floor(s12);
   let e = "";
-  for (let i = 0;i < s; i++)
+  for (let i = 0;i < s12; i++)
     e += t;
   return e;
 }
@@ -59350,10 +59485,10 @@ var on = class {
     return this.selectionStart && (this.selectionStart[1] -= t), this.selectionEnd && (this.selectionEnd[1] -= t), this.selectionEnd && this.selectionEnd[1] < 0 ? (this.clearSelection(), true) : (this.selectionStart && this.selectionStart[1] < 0 && (this.selectionStart[1] = 0), false);
   }
 };
-function ws(s, t) {
-  if (s.start.y > s.end.y)
-    throw new Error(`Buffer range end (${s.end.x}, ${s.end.y}) cannot be before start (${s.start.x}, ${s.start.y})`);
-  return t * (s.end.y - s.start.y) + (s.end.x - s.start.x + 1);
+function ws(s12, t) {
+  if (s12.start.y > s12.end.y)
+    throw new Error(`Buffer range end (${s12.end.x}, ${s12.end.y}) cannot be before start (${s12.start.x}, ${s12.start.y})`);
+  return t * (s12.end.y - s12.start.y) + (s12.end.x - s12.start.x + 1);
 }
 var Ds = 50;
 var Ya = 15;
@@ -59707,16 +59842,16 @@ var Wi = class {
   }
 };
 var re = Object.freeze((() => {
-  let s = [z.toColor("#2e3436"), z.toColor("#cc0000"), z.toColor("#4e9a06"), z.toColor("#c4a000"), z.toColor("#3465a4"), z.toColor("#75507b"), z.toColor("#06989a"), z.toColor("#d3d7cf"), z.toColor("#555753"), z.toColor("#ef2929"), z.toColor("#8ae234"), z.toColor("#fce94f"), z.toColor("#729fcf"), z.toColor("#ad7fa8"), z.toColor("#34e2e2"), z.toColor("#eeeeec")], t = [0, 95, 135, 175, 215, 255];
+  let s12 = [z.toColor("#2e3436"), z.toColor("#cc0000"), z.toColor("#4e9a06"), z.toColor("#c4a000"), z.toColor("#3465a4"), z.toColor("#75507b"), z.toColor("#06989a"), z.toColor("#d3d7cf"), z.toColor("#555753"), z.toColor("#ef2929"), z.toColor("#8ae234"), z.toColor("#fce94f"), z.toColor("#729fcf"), z.toColor("#ad7fa8"), z.toColor("#34e2e2"), z.toColor("#eeeeec")], t = [0, 95, 135, 175, 215, 255];
   for (let e = 0;e < 216; e++) {
     let i = t[e / 36 % 6 | 0], r = t[e / 6 % 6 | 0], n = t[e % 6];
-    s.push({ css: j.toCss(i, r, n), rgba: j.toRgba(i, r, n) });
+    s12.push({ css: j.toCss(i, r, n), rgba: j.toRgba(i, r, n) });
   }
   for (let e = 0;e < 24; e++) {
     let i = 8 + e * 10;
-    s.push({ css: j.toCss(i, i, i), rgba: j.toRgba(i, i, i) });
+    s12.push({ css: j.toCss(i, i, i), rgba: j.toRgba(i, i, i) });
   }
-  return s;
+  return s12;
 })());
 var St = z.toColor("#ffffff");
 var Ki = z.toColor("#000000");
@@ -59777,10 +59912,10 @@ var ti = class extends D {
   }
 };
 ti = M([S(0, H)], ti);
-function K(s, t) {
-  if (s !== undefined)
+function K(s12, t) {
+  if (s12 !== undefined)
     try {
-      return z.toColor(s);
+      return z.toColor(s12);
     } catch {}
   return t;
 }
@@ -59967,7 +60102,7 @@ var B = 3;
 var X = Object.freeze(new De);
 var an = 0;
 var Ls = 2;
-var Ze = class s {
+var Ze = class s12 {
   constructor(t, e, i = false) {
     this.isWrapped = i;
     this._combined = {};
@@ -60115,7 +60250,7 @@ var Ze = class s {
     this.isWrapped = t.isWrapped;
   }
   clone() {
-    let t = new s(0);
+    let t = new s12(0);
     t._data = new Uint32Array(this._data), t.length = this.length;
     for (let e in this._combined)
       t._combined[e] = this._combined[e];
@@ -60168,15 +60303,15 @@ var Ze = class s {
     return r && r.push(e), n;
   }
 };
-function sl(s, t, e, i, r, n) {
+function sl(s13, t, e, i, r, n) {
   let o = [];
-  for (let l = 0;l < s.length - 1; l++) {
-    let a = l, u = s.get(++a);
+  for (let l = 0;l < s13.length - 1; l++) {
+    let a = l, u = s13.get(++a);
     if (!u.isWrapped)
       continue;
-    let h = [s.get(l)];
-    for (;a < s.length && u.isWrapped; )
-      h.push(u), u = s.get(++a);
+    let h = [s13.get(l)];
+    for (;a < s13.length && u.isWrapped; )
+      h.push(u), u = s13.get(++a);
     if (!n && i >= l && i < a) {
       l += h.length - 1;
       continue;
@@ -60194,53 +60329,53 @@ function sl(s, t, e, i, r, n) {
   }
   return o;
 }
-function ol(s, t) {
+function ol(s13, t) {
   let e = [], i = 0, r = t[i], n = 0;
-  for (let o = 0;o < s.length; o++)
+  for (let o = 0;o < s13.length; o++)
     if (r === o) {
       let l = t[++i];
-      s.onDeleteEmitter.fire({ index: o - n, amount: l }), o += l - 1, n += l, r = t[++i];
+      s13.onDeleteEmitter.fire({ index: o - n, amount: l }), o += l - 1, n += l, r = t[++i];
     } else
       e.push(o);
   return { layout: e, countRemoved: n };
 }
-function ll(s, t) {
+function ll(s13, t) {
   let e = [];
   for (let i = 0;i < t.length; i++)
-    e.push(s.get(t[i]));
+    e.push(s13.get(t[i]));
   for (let i = 0;i < e.length; i++)
-    s.set(i, e[i]);
-  s.length = t.length;
+    s13.set(i, e[i]);
+  s13.length = t.length;
 }
-function al(s, t, e) {
-  let i = [], r = s.map((a, u) => ri(s, u, t)).reduce((a, u) => a + u), n = 0, o = 0, l = 0;
+function al(s13, t, e) {
+  let i = [], r = s13.map((a, u) => ri(s13, u, t)).reduce((a, u) => a + u), n = 0, o = 0, l = 0;
   for (;l < r; ) {
     if (r - l < e) {
       i.push(r - l);
       break;
     }
     n += e;
-    let a = ri(s, o, t);
+    let a = ri(s13, o, t);
     n > a && (n -= a, o++);
-    let u = s[o].getWidth(n - 1) === 2;
+    let u = s13[o].getWidth(n - 1) === 2;
     u && n--;
     let h = u ? e - 1 : e;
     i.push(h), l += h;
   }
   return i;
 }
-function ri(s, t, e) {
-  if (t === s.length - 1)
-    return s[t].getTrimmedLength();
-  let i = !s[t].hasContent(e - 1) && s[t].getWidth(e - 1) === 1, r = s[t + 1].getWidth(0) === 2;
+function ri(s13, t, e) {
+  if (t === s13.length - 1)
+    return s13[t].getTrimmedLength();
+  let i = !s13[t].hasContent(e - 1) && s13[t].getWidth(e - 1) === 1, r = s13[t + 1].getWidth(0) === 2;
   return i && r ? e - 1 : e;
 }
-var un = class un {
+var un = class un2 {
   constructor(t) {
     this.line = t;
     this.isDisposed = false;
     this._disposables = [];
-    this._id = un._nextId++;
+    this._id = un2._nextId++;
     this._onDispose = this.register(new v);
     this.onDispose = this._onDispose.event;
   }
@@ -60670,15 +60805,15 @@ var dn = class extends D {
     return i;
   }
 };
-function sc(s) {
-  return s === "block" || s === "underline" || s === "bar";
+function sc(s13) {
+  return s13 === "block" || s13 === "underline" || s13 === "bar";
 }
-function oi(s, t = 5) {
-  if (typeof s != "object")
-    return s;
-  let e = Array.isArray(s) ? [] : {};
-  for (let i in s)
-    e[i] = t <= 1 ? s[i] : s[i] && oi(s[i], t - 1);
+function oi(s13, t = 5) {
+  if (typeof s13 != "object")
+    return s13;
+  let e = Array.isArray(s13) ? [] : {};
+  for (let i in s13)
+    e[i] = t <= 1 ? s13[i] : s13[i] && oi(s13[i], t - 1);
   return e;
 }
 var ul = Object.freeze({ insertMode: false });
@@ -60715,21 +60850,21 @@ var li = class extends D {
   }
 };
 li = M([S(0, F), S(1, nr), S(2, H)], li);
-var dl = { NONE: { events: 0, restrict: () => false }, X10: { events: 1, restrict: (s) => s.button === 4 || s.action !== 1 ? false : (s.ctrl = false, s.alt = false, s.shift = false, true) }, VT200: { events: 19, restrict: (s) => s.action !== 32 }, DRAG: { events: 23, restrict: (s) => !(s.action === 32 && s.button === 3) }, ANY: { events: 31, restrict: (s) => true } };
-function Ms(s, t) {
-  let e = (s.ctrl ? 16 : 0) | (s.shift ? 4 : 0) | (s.alt ? 8 : 0);
-  return s.button === 4 ? (e |= 64, e |= s.action) : (e |= s.button & 3, s.button & 4 && (e |= 64), s.button & 8 && (e |= 128), s.action === 32 ? e |= 32 : s.action === 0 && !t && (e |= 3)), e;
+var dl = { NONE: { events: 0, restrict: () => false }, X10: { events: 1, restrict: (s13) => s13.button === 4 || s13.action !== 1 ? false : (s13.ctrl = false, s13.alt = false, s13.shift = false, true) }, VT200: { events: 19, restrict: (s13) => s13.action !== 32 }, DRAG: { events: 23, restrict: (s13) => !(s13.action === 32 && s13.button === 3) }, ANY: { events: 31, restrict: (s13) => true } };
+function Ms(s13, t) {
+  let e = (s13.ctrl ? 16 : 0) | (s13.shift ? 4 : 0) | (s13.alt ? 8 : 0);
+  return s13.button === 4 ? (e |= 64, e |= s13.action) : (e |= s13.button & 3, s13.button & 4 && (e |= 64), s13.button & 8 && (e |= 128), s13.action === 32 ? e |= 32 : s13.action === 0 && !t && (e |= 3)), e;
 }
 var Ps = String.fromCharCode;
-var fl = { DEFAULT: (s) => {
-  let t = [Ms(s, false) + 32, s.col + 32, s.row + 32];
+var fl = { DEFAULT: (s13) => {
+  let t = [Ms(s13, false) + 32, s13.col + 32, s13.row + 32];
   return t[0] > 255 || t[1] > 255 || t[2] > 255 ? "" : `\x1B[M${Ps(t[0])}${Ps(t[1])}${Ps(t[2])}`;
-}, SGR: (s) => {
-  let t = s.action === 0 && s.button !== 4 ? "m" : "M";
-  return `\x1B[<${Ms(s, true)};${s.col};${s.row}${t}`;
-}, SGR_PIXELS: (s) => {
-  let t = s.action === 0 && s.button !== 4 ? "m" : "M";
-  return `\x1B[<${Ms(s, true)};${s.x};${s.y}${t}`;
+}, SGR: (s13) => {
+  let t = s13.action === 0 && s13.button !== 4 ? "m" : "M";
+  return `\x1B[<${Ms(s13, true)};${s13.col};${s13.row}${t}`;
+}, SGR_PIXELS: (s13) => {
+  let t = s13.action === 0 && s13.button !== 4 ? "m" : "M";
+  return `\x1B[<${Ms(s13, true)};${s13.x};${s13.y}${t}`;
 } };
 var ai = class extends D {
   constructor(e, i, r) {
@@ -60810,14 +60945,14 @@ ai = M([S(0, F), S(1, ge), S(2, H)], ai);
 var Os = [[768, 879], [1155, 1158], [1160, 1161], [1425, 1469], [1471, 1471], [1473, 1474], [1476, 1477], [1479, 1479], [1536, 1539], [1552, 1557], [1611, 1630], [1648, 1648], [1750, 1764], [1767, 1768], [1770, 1773], [1807, 1807], [1809, 1809], [1840, 1866], [1958, 1968], [2027, 2035], [2305, 2306], [2364, 2364], [2369, 2376], [2381, 2381], [2385, 2388], [2402, 2403], [2433, 2433], [2492, 2492], [2497, 2500], [2509, 2509], [2530, 2531], [2561, 2562], [2620, 2620], [2625, 2626], [2631, 2632], [2635, 2637], [2672, 2673], [2689, 2690], [2748, 2748], [2753, 2757], [2759, 2760], [2765, 2765], [2786, 2787], [2817, 2817], [2876, 2876], [2879, 2879], [2881, 2883], [2893, 2893], [2902, 2902], [2946, 2946], [3008, 3008], [3021, 3021], [3134, 3136], [3142, 3144], [3146, 3149], [3157, 3158], [3260, 3260], [3263, 3263], [3270, 3270], [3276, 3277], [3298, 3299], [3393, 3395], [3405, 3405], [3530, 3530], [3538, 3540], [3542, 3542], [3633, 3633], [3636, 3642], [3655, 3662], [3761, 3761], [3764, 3769], [3771, 3772], [3784, 3789], [3864, 3865], [3893, 3893], [3895, 3895], [3897, 3897], [3953, 3966], [3968, 3972], [3974, 3975], [3984, 3991], [3993, 4028], [4038, 4038], [4141, 4144], [4146, 4146], [4150, 4151], [4153, 4153], [4184, 4185], [4448, 4607], [4959, 4959], [5906, 5908], [5938, 5940], [5970, 5971], [6002, 6003], [6068, 6069], [6071, 6077], [6086, 6086], [6089, 6099], [6109, 6109], [6155, 6157], [6313, 6313], [6432, 6434], [6439, 6440], [6450, 6450], [6457, 6459], [6679, 6680], [6912, 6915], [6964, 6964], [6966, 6970], [6972, 6972], [6978, 6978], [7019, 7027], [7616, 7626], [7678, 7679], [8203, 8207], [8234, 8238], [8288, 8291], [8298, 8303], [8400, 8431], [12330, 12335], [12441, 12442], [43014, 43014], [43019, 43019], [43045, 43046], [64286, 64286], [65024, 65039], [65056, 65059], [65279, 65279], [65529, 65531]];
 var ac = [[68097, 68099], [68101, 68102], [68108, 68111], [68152, 68154], [68159, 68159], [119143, 119145], [119155, 119170], [119173, 119179], [119210, 119213], [119362, 119364], [917505, 917505], [917536, 917631], [917760, 917999]];
 var se;
-function cc(s, t) {
+function cc(s13, t) {
   let e = 0, i = t.length - 1, r;
-  if (s < t[0][0] || s > t[i][1])
+  if (s13 < t[0][0] || s13 > t[i][1])
     return false;
   for (;i >= e; )
-    if (r = e + i >> 1, s > t[r][1])
+    if (r = e + i >> 1, s13 > t[r][1])
       e = r + 1;
-    else if (s < t[r][0])
+    else if (s13 < t[r][0])
       i = r - 1;
     else
       return true;
@@ -60844,7 +60979,7 @@ var fn = class {
     return Ae.createPropertyValue(0, i, r);
   }
 };
-var Ae = class s {
+var Ae = class s13 {
   constructor() {
     this._providers = Object.create(null);
     this._active = "";
@@ -60895,8 +61030,8 @@ var Ae = class s {
         let u = t.charCodeAt(n);
         56320 <= u && u <= 57343 ? o = (o - 55296) * 1024 + u - 56320 + 65536 : e += this.wcwidth(u);
       }
-      let l = this.charProperties(o, i), a = s.extractWidth(l);
-      s.extractShouldJoin(l) && (a -= s.extractWidth(i)), e += a, i = l;
+      let l = this.charProperties(o, i), a = s13.extractWidth(l);
+      s13.extractShouldJoin(l) && (a -= s13.extractWidth(i)), e += a, i = l;
     }
     return e;
   }
@@ -60919,13 +61054,13 @@ var pn = class {
     this._charsets[t] = e, this.glevel === t && (this.charset = e);
   }
 };
-function Bs(s) {
-  let e = s.buffer.lines.get(s.buffer.ybase + s.buffer.y - 1)?.get(s.cols - 1), i = s.buffer.lines.get(s.buffer.ybase + s.buffer.y);
+function Bs(s14) {
+  let e = s14.buffer.lines.get(s14.buffer.ybase + s14.buffer.y - 1)?.get(s14.cols - 1), i = s14.buffer.lines.get(s14.buffer.ybase + s14.buffer.y);
   i && e && (i.isWrapped = e[3] !== 0 && e[3] !== 32);
 }
 var Vi = 2147483647;
 var uc = 256;
-var ci = class s {
+var ci = class s14 {
   constructor(t = 32, e = 32) {
     this.maxLength = t;
     this.maxSubParamsLength = e;
@@ -60934,7 +61069,7 @@ var ci = class s {
     this.params = new Int32Array(t), this.length = 0, this._subParams = new Int32Array(e), this._subParamsLength = 0, this._subParamsIdx = new Uint16Array(t), this._rejectDigits = false, this._rejectSubDigits = false, this._digitIsSub = false;
   }
   static fromArray(t) {
-    let e = new s;
+    let e = new s14;
     if (!t.length)
       return e;
     for (let i = Array.isArray(t[0]) ? 1 : 0;i < t.length; ++i) {
@@ -60948,7 +61083,7 @@ var ci = class s {
     return e;
   }
   clone() {
-    let t = new s(this.maxLength, this.maxSubParamsLength);
+    let t = new s14(this.maxLength, this.maxSubParamsLength);
     return t.params.set(this.params), t.length = this.length, t._subParams.set(this._subParams), t._subParamsLength = this._subParamsLength, t._subParamsIdx.set(this._subParamsIdx), t._rejectDigits = this._rejectDigits, t._rejectSubDigits = this._rejectSubDigits, t._digitIsSub = this._digitIsSub, t;
   }
   toArray() {
@@ -61221,13 +61356,13 @@ var Fs = class {
 };
 var ke = 160;
 var hc = function() {
-  let s = new Fs(4095), e = Array.apply(null, Array(256)).map((a, u) => u), i = (a, u) => e.slice(a, u), r = i(32, 127), n = i(0, 24);
+  let s15 = new Fs(4095), e = Array.apply(null, Array(256)).map((a, u) => u), i = (a, u) => e.slice(a, u), r = i(32, 127), n = i(0, 24);
   n.push(25), n.push.apply(n, i(28, 32));
   let o = i(0, 14), l;
-  s.setDefault(1, 0), s.addMany(r, 0, 2, 0);
+  s15.setDefault(1, 0), s15.addMany(r, 0, 2, 0);
   for (l in o)
-    s.addMany([24, 26, 153, 154], l, 3, 0), s.addMany(i(128, 144), l, 3, 0), s.addMany(i(144, 152), l, 3, 0), s.add(156, l, 0, 0), s.add(27, l, 11, 1), s.add(157, l, 4, 8), s.addMany([152, 158, 159], l, 0, 7), s.add(155, l, 11, 3), s.add(144, l, 11, 9);
-  return s.addMany(n, 0, 3, 0), s.addMany(n, 1, 3, 1), s.add(127, 1, 0, 1), s.addMany(n, 8, 0, 8), s.addMany(n, 3, 3, 3), s.add(127, 3, 0, 3), s.addMany(n, 4, 3, 4), s.add(127, 4, 0, 4), s.addMany(n, 6, 3, 6), s.addMany(n, 5, 3, 5), s.add(127, 5, 0, 5), s.addMany(n, 2, 3, 2), s.add(127, 2, 0, 2), s.add(93, 1, 4, 8), s.addMany(r, 8, 5, 8), s.add(127, 8, 5, 8), s.addMany([156, 27, 24, 26, 7], 8, 6, 0), s.addMany(i(28, 32), 8, 0, 8), s.addMany([88, 94, 95], 1, 0, 7), s.addMany(r, 7, 0, 7), s.addMany(n, 7, 0, 7), s.add(156, 7, 0, 0), s.add(127, 7, 0, 7), s.add(91, 1, 11, 3), s.addMany(i(64, 127), 3, 7, 0), s.addMany(i(48, 60), 3, 8, 4), s.addMany([60, 61, 62, 63], 3, 9, 4), s.addMany(i(48, 60), 4, 8, 4), s.addMany(i(64, 127), 4, 7, 0), s.addMany([60, 61, 62, 63], 4, 0, 6), s.addMany(i(32, 64), 6, 0, 6), s.add(127, 6, 0, 6), s.addMany(i(64, 127), 6, 0, 0), s.addMany(i(32, 48), 3, 9, 5), s.addMany(i(32, 48), 5, 9, 5), s.addMany(i(48, 64), 5, 0, 6), s.addMany(i(64, 127), 5, 7, 0), s.addMany(i(32, 48), 4, 9, 5), s.addMany(i(32, 48), 1, 9, 2), s.addMany(i(32, 48), 2, 9, 2), s.addMany(i(48, 127), 2, 10, 0), s.addMany(i(48, 80), 1, 10, 0), s.addMany(i(81, 88), 1, 10, 0), s.addMany([89, 90, 92], 1, 10, 0), s.addMany(i(96, 127), 1, 10, 0), s.add(80, 1, 11, 9), s.addMany(n, 9, 0, 9), s.add(127, 9, 0, 9), s.addMany(i(28, 32), 9, 0, 9), s.addMany(i(32, 48), 9, 9, 12), s.addMany(i(48, 60), 9, 8, 10), s.addMany([60, 61, 62, 63], 9, 9, 10), s.addMany(n, 11, 0, 11), s.addMany(i(32, 128), 11, 0, 11), s.addMany(i(28, 32), 11, 0, 11), s.addMany(n, 10, 0, 10), s.add(127, 10, 0, 10), s.addMany(i(28, 32), 10, 0, 10), s.addMany(i(48, 60), 10, 8, 10), s.addMany([60, 61, 62, 63], 10, 0, 11), s.addMany(i(32, 48), 10, 9, 12), s.addMany(n, 12, 0, 12), s.add(127, 12, 0, 12), s.addMany(i(28, 32), 12, 0, 12), s.addMany(i(32, 48), 12, 9, 12), s.addMany(i(48, 64), 12, 0, 11), s.addMany(i(64, 127), 12, 12, 13), s.addMany(i(64, 127), 10, 12, 13), s.addMany(i(64, 127), 9, 12, 13), s.addMany(n, 13, 13, 13), s.addMany(r, 13, 13, 13), s.add(127, 13, 0, 13), s.addMany([27, 156, 24, 26], 13, 14, 0), s.add(ke, 0, 2, 0), s.add(ke, 8, 5, 8), s.add(ke, 6, 0, 6), s.add(ke, 11, 0, 11), s.add(ke, 13, 13, 13), s;
+    s15.addMany([24, 26, 153, 154], l, 3, 0), s15.addMany(i(128, 144), l, 3, 0), s15.addMany(i(144, 152), l, 3, 0), s15.add(156, l, 0, 0), s15.add(27, l, 11, 1), s15.add(157, l, 4, 8), s15.addMany([152, 158, 159], l, 0, 7), s15.add(155, l, 11, 3), s15.add(144, l, 11, 9);
+  return s15.addMany(n, 0, 3, 0), s15.addMany(n, 1, 3, 1), s15.add(127, 1, 0, 1), s15.addMany(n, 8, 0, 8), s15.addMany(n, 3, 3, 3), s15.add(127, 3, 0, 3), s15.addMany(n, 4, 3, 4), s15.add(127, 4, 0, 4), s15.addMany(n, 6, 3, 6), s15.addMany(n, 5, 3, 5), s15.add(127, 5, 0, 5), s15.addMany(n, 2, 3, 2), s15.add(127, 2, 0, 2), s15.add(93, 1, 4, 8), s15.addMany(r, 8, 5, 8), s15.add(127, 8, 5, 8), s15.addMany([156, 27, 24, 26, 7], 8, 6, 0), s15.addMany(i(28, 32), 8, 0, 8), s15.addMany([88, 94, 95], 1, 0, 7), s15.addMany(r, 7, 0, 7), s15.addMany(n, 7, 0, 7), s15.add(156, 7, 0, 0), s15.add(127, 7, 0, 7), s15.add(91, 1, 11, 3), s15.addMany(i(64, 127), 3, 7, 0), s15.addMany(i(48, 60), 3, 8, 4), s15.addMany([60, 61, 62, 63], 3, 9, 4), s15.addMany(i(48, 60), 4, 8, 4), s15.addMany(i(64, 127), 4, 7, 0), s15.addMany([60, 61, 62, 63], 4, 0, 6), s15.addMany(i(32, 64), 6, 0, 6), s15.add(127, 6, 0, 6), s15.addMany(i(64, 127), 6, 0, 0), s15.addMany(i(32, 48), 3, 9, 5), s15.addMany(i(32, 48), 5, 9, 5), s15.addMany(i(48, 64), 5, 0, 6), s15.addMany(i(64, 127), 5, 7, 0), s15.addMany(i(32, 48), 4, 9, 5), s15.addMany(i(32, 48), 1, 9, 2), s15.addMany(i(32, 48), 2, 9, 2), s15.addMany(i(48, 127), 2, 10, 0), s15.addMany(i(48, 80), 1, 10, 0), s15.addMany(i(81, 88), 1, 10, 0), s15.addMany([89, 90, 92], 1, 10, 0), s15.addMany(i(96, 127), 1, 10, 0), s15.add(80, 1, 11, 9), s15.addMany(n, 9, 0, 9), s15.add(127, 9, 0, 9), s15.addMany(i(28, 32), 9, 0, 9), s15.addMany(i(32, 48), 9, 9, 12), s15.addMany(i(48, 60), 9, 8, 10), s15.addMany([60, 61, 62, 63], 9, 9, 10), s15.addMany(n, 11, 0, 11), s15.addMany(i(32, 128), 11, 0, 11), s15.addMany(i(28, 32), 11, 0, 11), s15.addMany(n, 10, 0, 10), s15.add(127, 10, 0, 10), s15.addMany(i(28, 32), 10, 0, 10), s15.addMany(i(48, 60), 10, 8, 10), s15.addMany([60, 61, 62, 63], 10, 0, 11), s15.addMany(i(32, 48), 10, 9, 12), s15.addMany(n, 12, 0, 12), s15.add(127, 12, 0, 12), s15.addMany(i(28, 32), 12, 0, 12), s15.addMany(i(32, 48), 12, 9, 12), s15.addMany(i(48, 64), 12, 0, 11), s15.addMany(i(64, 127), 12, 12, 13), s15.addMany(i(64, 127), 10, 12, 13), s15.addMany(i(64, 127), 9, 12, 13), s15.addMany(n, 13, 13, 13), s15.addMany(r, 13, 13, 13), s15.add(127, 13, 0, 13), s15.addMany([27, 156, 24, 26], 13, 14, 0), s15.add(ke, 0, 2, 0), s15.add(ke, 8, 5, 8), s15.add(ke, 6, 0, 6), s15.add(ke, 11, 0, 11), s15.add(ke, 13, 13, 13), s15;
 }();
 var bn = class extends D {
   constructor(e = hc) {
@@ -61486,10 +61621,10 @@ var bn = class extends D {
 };
 var dc = /^([\da-f])\/([\da-f])\/([\da-f])$|^([\da-f]{2})\/([\da-f]{2})\/([\da-f]{2})$|^([\da-f]{3})\/([\da-f]{3})\/([\da-f]{3})$|^([\da-f]{4})\/([\da-f]{4})\/([\da-f]{4})$/;
 var fc = /^[\da-f]+$/;
-function Ws(s) {
-  if (!s)
+function Ws(s15) {
+  if (!s15)
     return;
-  let t = s.toLowerCase();
+  let t = s15.toLowerCase();
   if (t.indexOf("rgb:") === 0) {
     t = t.slice(4);
     let e = dc.exec(t);
@@ -61506,8 +61641,8 @@ function Ws(s) {
     return i;
   }
 }
-function Hs(s, t) {
-  let e = s.toString(16), i = e.length < 2 ? "0" + e : e;
+function Hs(s15, t) {
+  let e = s15.toString(16), i = e.length < 2 ? "0" + e : e;
   switch (t) {
     case 4:
       return e[0];
@@ -61519,17 +61654,17 @@ function Hs(s, t) {
       return i + i;
   }
 }
-function ml(s, t = 16) {
-  let [e, i, r] = s;
+function ml(s15, t = 16) {
+  let [e, i, r] = s15;
   return `rgb:${Hs(e, t)}/${Hs(i, t)}/${Hs(r, t)}`;
 }
 var mc = { "(": 0, ")": 1, "*": 2, "+": 3, "-": 1, ".": 2 };
 var ut = 131072;
 var _l = 10;
-function bl(s, t) {
-  if (s > 24)
+function bl(s15, t) {
+  if (s15 > 24)
     return t.setWinLines || false;
-  switch (s) {
+  switch (s15) {
     case 1:
       return !!t.restoreWin;
     case 2:
@@ -62457,8 +62592,8 @@ var Zi = class {
   }
 };
 Zi = M([S(0, F)], Zi);
-function Sl(s) {
-  return 0 <= s && s < 256;
+function Sl(s15) {
+  return 0 <= s15 && s15 < 256;
 }
 var _c = 50000000;
 var El = 12;
@@ -62669,50 +62804,50 @@ var Sn = class extends D {
   }
 };
 var gc = { 48: ["0", ")"], 49: ["1", "!"], 50: ["2", "@"], 51: ["3", "#"], 52: ["4", "$"], 53: ["5", "%"], 54: ["6", "^"], 55: ["7", "&"], 56: ["8", "*"], 57: ["9", "("], 186: [";", ":"], 187: ["=", "+"], 188: [",", "<"], 189: ["-", "_"], 190: [".", ">"], 191: ["/", "?"], 192: ["`", "~"], 219: ["[", "{"], 220: ["\\", "|"], 221: ["]", "}"], 222: ["'", '"'] };
-function Il(s, t, e, i) {
-  let r = { type: 0, cancel: false, key: undefined }, n = (s.shiftKey ? 1 : 0) | (s.altKey ? 2 : 0) | (s.ctrlKey ? 4 : 0) | (s.metaKey ? 8 : 0);
-  switch (s.keyCode) {
+function Il(s15, t, e, i) {
+  let r = { type: 0, cancel: false, key: undefined }, n = (s15.shiftKey ? 1 : 0) | (s15.altKey ? 2 : 0) | (s15.ctrlKey ? 4 : 0) | (s15.metaKey ? 8 : 0);
+  switch (s15.keyCode) {
     case 0:
-      s.key === "UIKeyInputUpArrow" ? t ? r.key = b.ESC + "OA" : r.key = b.ESC + "[A" : s.key === "UIKeyInputLeftArrow" ? t ? r.key = b.ESC + "OD" : r.key = b.ESC + "[D" : s.key === "UIKeyInputRightArrow" ? t ? r.key = b.ESC + "OC" : r.key = b.ESC + "[C" : s.key === "UIKeyInputDownArrow" && (t ? r.key = b.ESC + "OB" : r.key = b.ESC + "[B");
+      s15.key === "UIKeyInputUpArrow" ? t ? r.key = b.ESC + "OA" : r.key = b.ESC + "[A" : s15.key === "UIKeyInputLeftArrow" ? t ? r.key = b.ESC + "OD" : r.key = b.ESC + "[D" : s15.key === "UIKeyInputRightArrow" ? t ? r.key = b.ESC + "OC" : r.key = b.ESC + "[C" : s15.key === "UIKeyInputDownArrow" && (t ? r.key = b.ESC + "OB" : r.key = b.ESC + "[B");
       break;
     case 8:
-      r.key = s.ctrlKey ? "\b" : b.DEL, s.altKey && (r.key = b.ESC + r.key);
+      r.key = s15.ctrlKey ? "\b" : b.DEL, s15.altKey && (r.key = b.ESC + r.key);
       break;
     case 9:
-      if (s.shiftKey) {
+      if (s15.shiftKey) {
         r.key = b.ESC + "[Z";
         break;
       }
       r.key = b.HT, r.cancel = true;
       break;
     case 13:
-      r.key = s.altKey ? b.ESC + b.CR : b.CR, r.cancel = true;
+      r.key = s15.altKey ? b.ESC + b.CR : b.CR, r.cancel = true;
       break;
     case 27:
-      r.key = b.ESC, s.altKey && (r.key = b.ESC + b.ESC), r.cancel = true;
+      r.key = b.ESC, s15.altKey && (r.key = b.ESC + b.ESC), r.cancel = true;
       break;
     case 37:
-      if (s.metaKey)
+      if (s15.metaKey)
         break;
       n ? r.key = b.ESC + "[1;" + (n + 1) + "D" : t ? r.key = b.ESC + "OD" : r.key = b.ESC + "[D";
       break;
     case 39:
-      if (s.metaKey)
+      if (s15.metaKey)
         break;
       n ? r.key = b.ESC + "[1;" + (n + 1) + "C" : t ? r.key = b.ESC + "OC" : r.key = b.ESC + "[C";
       break;
     case 38:
-      if (s.metaKey)
+      if (s15.metaKey)
         break;
       n ? r.key = b.ESC + "[1;" + (n + 1) + "A" : t ? r.key = b.ESC + "OA" : r.key = b.ESC + "[A";
       break;
     case 40:
-      if (s.metaKey)
+      if (s15.metaKey)
         break;
       n ? r.key = b.ESC + "[1;" + (n + 1) + "B" : t ? r.key = b.ESC + "OB" : r.key = b.ESC + "[B";
       break;
     case 45:
-      !s.shiftKey && !s.ctrlKey && (r.key = b.ESC + "[2~");
+      !s15.shiftKey && !s15.ctrlKey && (r.key = b.ESC + "[2~");
       break;
     case 46:
       n ? r.key = b.ESC + "[3;" + (n + 1) + "~" : r.key = b.ESC + "[3~";
@@ -62724,10 +62859,10 @@ function Il(s, t, e, i) {
       n ? r.key = b.ESC + "[1;" + (n + 1) + "F" : t ? r.key = b.ESC + "OF" : r.key = b.ESC + "[F";
       break;
     case 33:
-      s.shiftKey ? r.type = 2 : s.ctrlKey ? r.key = b.ESC + "[5;" + (n + 1) + "~" : r.key = b.ESC + "[5~";
+      s15.shiftKey ? r.type = 2 : s15.ctrlKey ? r.key = b.ESC + "[5;" + (n + 1) + "~" : r.key = b.ESC + "[5~";
       break;
     case 34:
-      s.shiftKey ? r.type = 3 : s.ctrlKey ? r.key = b.ESC + "[6;" + (n + 1) + "~" : r.key = b.ESC + "[6~";
+      s15.shiftKey ? r.type = 3 : s15.ctrlKey ? r.key = b.ESC + "[6;" + (n + 1) + "~" : r.key = b.ESC + "[6~";
       break;
     case 112:
       n ? r.key = b.ESC + "[1;" + (n + 1) + "P" : r.key = b.ESC + "OP";
@@ -62766,23 +62901,23 @@ function Il(s, t, e, i) {
       n ? r.key = b.ESC + "[24;" + (n + 1) + "~" : r.key = b.ESC + "[24~";
       break;
     default:
-      if (s.ctrlKey && !s.shiftKey && !s.altKey && !s.metaKey)
-        s.keyCode >= 65 && s.keyCode <= 90 ? r.key = String.fromCharCode(s.keyCode - 64) : s.keyCode === 32 ? r.key = b.NUL : s.keyCode >= 51 && s.keyCode <= 55 ? r.key = String.fromCharCode(s.keyCode - 51 + 27) : s.keyCode === 56 ? r.key = b.DEL : s.keyCode === 219 ? r.key = b.ESC : s.keyCode === 220 ? r.key = b.FS : s.keyCode === 221 && (r.key = b.GS);
-      else if ((!e || i) && s.altKey && !s.metaKey) {
-        let l = gc[s.keyCode]?.[s.shiftKey ? 1 : 0];
+      if (s15.ctrlKey && !s15.shiftKey && !s15.altKey && !s15.metaKey)
+        s15.keyCode >= 65 && s15.keyCode <= 90 ? r.key = String.fromCharCode(s15.keyCode - 64) : s15.keyCode === 32 ? r.key = b.NUL : s15.keyCode >= 51 && s15.keyCode <= 55 ? r.key = String.fromCharCode(s15.keyCode - 51 + 27) : s15.keyCode === 56 ? r.key = b.DEL : s15.keyCode === 219 ? r.key = b.ESC : s15.keyCode === 220 ? r.key = b.FS : s15.keyCode === 221 && (r.key = b.GS);
+      else if ((!e || i) && s15.altKey && !s15.metaKey) {
+        let l = gc[s15.keyCode]?.[s15.shiftKey ? 1 : 0];
         if (l)
           r.key = b.ESC + l;
-        else if (s.keyCode >= 65 && s.keyCode <= 90) {
-          let a = s.ctrlKey ? s.keyCode - 64 : s.keyCode + 32, u = String.fromCharCode(a);
-          s.shiftKey && (u = u.toUpperCase()), r.key = b.ESC + u;
-        } else if (s.keyCode === 32)
-          r.key = b.ESC + (s.ctrlKey ? b.NUL : " ");
-        else if (s.key === "Dead" && s.code.startsWith("Key")) {
-          let a = s.code.slice(3, 4);
-          s.shiftKey || (a = a.toLowerCase()), r.key = b.ESC + a, r.cancel = true;
+        else if (s15.keyCode >= 65 && s15.keyCode <= 90) {
+          let a = s15.ctrlKey ? s15.keyCode - 64 : s15.keyCode + 32, u = String.fromCharCode(a);
+          s15.shiftKey && (u = u.toUpperCase()), r.key = b.ESC + u;
+        } else if (s15.keyCode === 32)
+          r.key = b.ESC + (s15.ctrlKey ? b.NUL : " ");
+        else if (s15.key === "Dead" && s15.code.startsWith("Key")) {
+          let a = s15.code.slice(3, 4);
+          s15.shiftKey || (a = a.toLowerCase()), r.key = b.ESC + a, r.cancel = true;
         }
       } else
-        e && !s.altKey && !s.ctrlKey && !s.shiftKey && s.metaKey ? s.keyCode === 65 && (r.type = 1) : s.key && !s.ctrlKey && !s.altKey && !s.metaKey && s.keyCode >= 48 && s.key.length === 1 ? r.key = s.key : s.key && s.ctrlKey && (s.key === "_" && (r.key = b.US), s.key === "@" && (r.key = b.NUL));
+        e && !s15.altKey && !s15.ctrlKey && !s15.shiftKey && s15.metaKey ? s15.keyCode === 65 && (r.type = 1) : s15.key && !s15.ctrlKey && !s15.altKey && !s15.metaKey && s15.keyCode >= 48 && s15.key.length === 1 ? r.key = s15.key : s15.key && s15.ctrlKey && (s15.key === "_" && (r.key = b.US), s15.key === "@" && (r.key = b.NUL));
       break;
   }
   return r;
@@ -63252,8 +63387,8 @@ var hi = class extends D {
   }
 };
 hi = M([S(1, Dt), S(2, ce), S(3, F), S(4, lr)], hi);
-function Ec(s, t) {
-  return s.text === t.text && s.range.start.x === t.range.start.x && s.range.start.y === t.range.start.y && s.range.end.x === t.range.end.x && s.range.end.y === t.range.end.y;
+function Ec(s15, t) {
+  return s15.text === t.text && s15.range.start.x === t.range.start.x && s15.range.start.y === t.range.start.y && s15.range.end.x === t.range.end.x && s15.range.end.y === t.range.end.y;
 }
 var yn = class extends Sn {
   constructor(e = {}) {
@@ -63650,8 +63785,8 @@ var yn = class extends Sn {
       return e.preventDefault(), e.stopPropagation(), false;
   }
 };
-function Tc(s) {
-  return s.keyCode === 16 || s.keyCode === 17 || s.keyCode === 18;
+function Tc(s15) {
+  return s15.keyCode === 16 || s15.keyCode === 17 || s15.keyCode === 18;
 }
 var xn = class {
   constructor() {
@@ -64047,7 +64182,7 @@ var o = class {
     let t = this._terminal._core._renderService.dimensions;
     if (t.css.cell.width === 0 || t.css.cell.height === 0)
       return;
-    let s = this._terminal.options.scrollback === 0 ? 0 : this._terminal.options.overviewRuler?.width || 14, r = window.getComputedStyle(this._terminal.element.parentElement), l = parseInt(r.getPropertyValue("height")), a = Math.max(0, parseInt(r.getPropertyValue("width"))), i = window.getComputedStyle(this._terminal.element), n = { top: parseInt(i.getPropertyValue("padding-top")), bottom: parseInt(i.getPropertyValue("padding-bottom")), right: parseInt(i.getPropertyValue("padding-right")), left: parseInt(i.getPropertyValue("padding-left")) }, m = n.top + n.bottom, d = n.right + n.left, c = l - m, p = a - d - s;
+    let s15 = this._terminal.options.scrollback === 0 ? 0 : this._terminal.options.overviewRuler?.width || 14, r = window.getComputedStyle(this._terminal.element.parentElement), l = parseInt(r.getPropertyValue("height")), a = Math.max(0, parseInt(r.getPropertyValue("width"))), i = window.getComputedStyle(this._terminal.element), n = { top: parseInt(i.getPropertyValue("padding-top")), bottom: parseInt(i.getPropertyValue("padding-bottom")), right: parseInt(i.getPropertyValue("padding-right")), left: parseInt(i.getPropertyValue("padding-left")) }, m = n.top + n.bottom, d = n.right + n.left, c = l - m, p = a - d - s15;
     return { cols: Math.max(h, Math.floor(p / t.css.cell.width)), rows: Math.max(_, Math.floor(c / t.css.cell.height)) };
   }
 };
@@ -64076,12 +64211,12 @@ function webTerminal(container) {
   term.open(container);
   const encoder = new TextEncoder;
   const overflows = () => {
-    const el = term.element;
-    if (!el)
+    const el2 = term.element;
+    if (!el2)
       return false;
-    const cs = getComputedStyle(container);
-    const available = container.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-    return el.getBoundingClientRect().height > available + 0.5;
+    const cs2 = getComputedStyle(container);
+    const available = container.clientHeight - (parseFloat(cs2.paddingTop) || 0) - (parseFloat(cs2.paddingBottom) || 0);
+    return el2.getBoundingClientRect().height > available + 0.5;
   };
   const fit = () => {
     try {
@@ -64113,8 +64248,8 @@ function webTerminal(container) {
     isTTY: () => true,
     cols: () => term.cols > 0 ? term.cols : 80,
     rows: () => term.rows > 0 ? term.rows : 24,
-    write: (s) => {
-      term.write(s);
+    write: (s15) => {
+      term.write(s15);
     },
     onData: (cb) => {
       term.onData((data) => {
@@ -64238,9 +64373,9 @@ var status = document.getElementById("status");
 var fileInput = document.getElementById("file");
 var term = webTerminal(screen);
 var label = (id, text) => {
-  const el = document.getElementById(id);
-  if (el)
-    el.textContent = text;
+  const el2 = document.getElementById(id);
+  if (el2)
+    el2.textContent = text;
 };
 label("export", "导出存档");
 label("import", "导入存档");
@@ -64302,5 +64437,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=1843983E5F7BC65664756E2164756E21
-//# sourceMappingURL=chunk-z7bem2wt.js.map
+//# debugId=9F0ED290A910BAB664756E2164756E21
+//# sourceMappingURL=chunk-ctnedp3k.js.map

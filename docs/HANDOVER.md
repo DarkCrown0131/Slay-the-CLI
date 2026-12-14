@@ -13,7 +13,7 @@
   2. 浏览器版：同一套游戏代码跑在 xterm.js 上，静态站点可直接玩。
   3. 亮/暗主题切换（白底为默认），选择会被记住。
   4. 存档导出/导入（网页工具栏），与终端版存档格式相同。
-- 版本：`package.json` 的 `version`（当前 `0.4.0`）是唯一版本号，标题页和
+- 版本：`package.json` 的 `version`（当前 `0.5.0`）是唯一版本号，标题页和
   README 会打印它。汉化与网页版属于玩家可见改动，bump 按 `AGENTS.md` 第 9 节走。
 - 技术栈：Bun + TypeScript，`dependencies` 保持为空（零运行时依赖），
   devDependency 只有打包/测试需要的。
@@ -34,7 +34,7 @@
 
 ```sh
 bun src/cli/main.ts        # 直接跑（需要真终端，pty 不算）
-bun test                   # 全量测试，约 20 秒，当前 2038 pass 0 fail
+bun test                   # 全量测试，约 20 秒，当前 2084 pass 0 fail
 bun run fixtures           # 重生成 tests/cli/fixtures/*.txt（改过 UI 才需要）
 bun run shots              # 重生成 docs/shots/*.svg（改过 UI 才需要）
 ```
@@ -48,9 +48,8 @@ PORT=3040 bun run web:serve              # Linux/macOS 换端口
 $env:PORT=3040; bun run web:serve        # Windows PowerShell 换端口
 ```
 
-本机提示：Bun 装在 `D:\workspace\TEMP\bun\node_modules\@oven\bun-windows-x64\bin\bun.exe`
-（TEMP 会定期清空，丢失后 `npm i bun` 重装即可）。`npm` 安装的 bun 包里的
-`bun.exe` 可能是占位符，要以 `@oven/bun-windows-x64` 里的二进制为准。
+本机提示：Bun 装在 `D:\workspace\TEMP\bunbin\node_modules\bun\bin\bun.exe`
+（TEMP 会定期清空，丢失后在 TEMP 目录 `npm i bun` 重装即可）。
 
 ## 3. 汉化实现
 
@@ -120,11 +119,11 @@ bun run fuzz               # 引擎改动后跑
 - 这个 fork 已经放开了上游"ASCII only"的硬约束：界面允许中文，
   但要求每行显示宽度仍严格等于终端列数（中文按两格计）。
 
-## 6. 待修：14 件"定义了但效果没接线"的遗物
+## 6. 14 件遗物接线（已完成）
 
-2026-12-14 全量审计结果。这 14 件的 `hooks` 是空的，或者在引擎层根本没有
-按 id 接线；其中若干条的注释被错误地写成了"RUN-LAYER: 拾取时会…"这种
-已实现口吻（提交 `f1b9875` 留下的假注释），审计时务必以代码为准。
+2026-12-14 全量审计发现 14 件遗物的 `hooks` 是空的，或者在引擎层根本没有
+按 id 接线。当天分四批（A/B/C/D）全部接线并逐批提交。下表保留作为索引，
+英文效果列是当时的审计记录，落实现以代码和 `data/corpus` 为准。
 
 | 优先级 | 遗物 id | 中文名 | 官方效果 | 位置 |
 | --- | --- | --- | --- | --- |
@@ -144,6 +143,8 @@ bun run fuzz               # 引擎改动后跑
 | D2 | NLOTHS_HUNGRY_FACE | 饥饿的脸 | 下个非 Boss 宝箱为空 | `src/content/relics/event.ts:184`（部分：机制待定，注释 NV-LIMIT） |
 
 ### 实现建议（按批）
+
+以下为落地时的实现路径记录，均已实现并测试（见各批提交）。
 
 **第一批 A（影响最大，引擎层）**
 
