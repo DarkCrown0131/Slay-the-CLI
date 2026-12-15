@@ -31,6 +31,8 @@ export interface GameEvent {
 export interface GameState {
   version: number;
   seed: string; // canonical seed string
+  /** The seed text the player started this run with; absent on older saves. */
+  seedInput?: string;
   run: RunState;
   combat: CombatState | null;
   pending: PendingChoice | null;
@@ -141,6 +143,7 @@ export function createRun(opts: {
   return {
     version: 1,
     seed: seedToString(seedLong),
+    seedInput: opts.seed,
     run,
     combat: null,
     pending: null,
@@ -223,6 +226,7 @@ export function createCombatGame(opts: {
   const state: GameState = {
     version: 1,
     seed: seedToString(seedLong),
+    seedInput: opts.seed,
     run,
     combat,
     pending: null,

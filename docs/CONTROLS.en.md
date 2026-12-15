@@ -171,6 +171,12 @@ confirmation to sit through.
 setting, theme and whether vim keys are on, so the menu comes back the way you
 left it.
 
+The top bar, map legend and end screen show the seed text you entered when
+starting the run, keeping its case and underscores instead of rewriting it as
+a different code. Continuing a save keeps that text; climbing again appends
+`-2`, `-3` to it. Older saves that never stored the original input keep
+showing their encoded seed.
+
 `SLAY_DIR` moves both files elsewhere. See
 [INSTALL.md](INSTALL.en.md#where-things-live) for the full layout, and its
 [troubleshooting section](INSTALL.en.md#troubleshooting) if a run seems to have

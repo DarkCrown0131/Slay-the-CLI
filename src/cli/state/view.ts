@@ -50,6 +50,7 @@ import {
   characterName,
   gameOverTitle,
   gameOverSubtitle,
+  seedLabel,
 } from "../text/runlogic";
 import { cardRulesText, cardGlossary } from "../text/cardtext";
 import { relicText, relicLines, relicGlossary } from "../text/relictext";
@@ -780,7 +781,7 @@ function buildHeader(g: GameState, bundle: ContentBundle): HeaderView {
     potions: run.potions.map((id) => (id === null ? null : potionSlotView(bundle, id))),
     deckCount: run.deck.length,
     relicCount: run.relics.length,
-    seed: g.seed,
+    seed: seedLabel(g),
   };
 }
 
@@ -888,7 +889,7 @@ function buildMap(g: GameState, ui: UiState, bundle: ContentBundle): MapView {
     keysOwned,
     deckCount: g.run.deck.length,
     relicCount: g.run.relics.length,
-    seed: g.seed,
+    seed: seedLabel(g),
     focusPick: rawFocus !== null && picks.length > 0 ? Math.min(rawFocus, picks.length - 1) : null,
   };
 }
@@ -1378,7 +1379,7 @@ function buildGameOver(g: GameState, room: Extract<RoomState, { kind: "gameOver"
     stats: [
       toAscii(`${name} - 进阶 ${g.run.ascension}`),
       toAscii(`第 ${g.run.floor} 层 - 第 ${g.run.act} 幕`),
-      toAscii(`种子 ${g.seed}`),
+      toAscii(`种子 ${seedLabel(g)}`),
     ],
     list: makeList(items, page, focusI),
   };

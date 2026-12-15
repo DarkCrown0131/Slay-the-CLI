@@ -51,6 +51,12 @@ export function bumpSeed(seed: string): string {
   return `${seed}-2`;
 }
 
+/** The seed text to show and carry forward. Runs remember what the player
+ *  typed; older saves only stored the canonical base-35 form. */
+export function seedLabel(g: Pick<GameState, "seed" | "seedInput">): string {
+  return typeof g.seedInput === "string" && g.seedInput.length > 0 ? g.seedInput : g.seed;
+}
+
 /** Default seed: one English content word (spaces to underscores) plus today's
  *  month-day, e.g. "Burning_Blood_1211". The clock and the dice stay outside
  *  the engine: the caller passes both, so tests can pin the seed exactly. */

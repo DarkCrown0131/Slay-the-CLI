@@ -3872,6 +3872,7 @@ function createRun(opts) {
   return {
     version: 1,
     seed: seedToString(seedLong),
+    seedInput: opts.seed,
     run,
     combat: null,
     pending: null,
@@ -24467,6 +24468,9 @@ function bumpSeed(seed) {
     return `${m[1]}-${Number.parseInt(m[2], 10) + 1}`;
   return `${seed}-2`;
 }
+function seedLabel(g) {
+  return typeof g.seedInput === "string" && g.seedInput.length > 0 ? g.seedInput : g.seed;
+}
 function wordSeed(names, now, roll) {
   const day = `${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
   const pool = names.filter((n) => /^[A-Za-z][A-Za-z' ]*$/.test(n) && n.length >= 3 && n.length <= 16);
@@ -29368,7 +29372,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.8.2",
+  version: "0.8.3",
   private: true,
   type: "module",
   scripts: {
@@ -30799,7 +30803,7 @@ function renderGameOver(screen, width, height, theme, accent = C.current) {
   out.push("");
   out.push(center(theme.dim(screen.subtitle), width));
   out.push("");
-  const statsW = Math.min(width - 4, Math.max(24, screen.stats.reduce((m, s) => Math.max(m, s.length), 0) + 4));
+  const statsW = Math.min(width - 4, Math.max(24, screen.stats.reduce((m, s) => Math.max(m, visibleWidth(s)), 0) + 4));
   const pad = " ".repeat(Math.max(0, Math.floor((width - statsW) / 2)));
   out.push(`${pad}+${"-".repeat(statsW - 2)}+`);
   for (const s of screen.stats)
@@ -52105,7 +52109,7 @@ function buildHeader(g, bundle) {
     potions: run.potions.map((id) => id === null ? null : potionSlotView(bundle, id)),
     deckCount: run.deck.length,
     relicCount: run.relics.length,
-    seed: g.seed
+    seed: seedLabel(g)
   };
 }
 function menuFocusCount(hasContinue) {
@@ -52202,7 +52206,7 @@ function buildMap(g, ui2, bundle) {
     keysOwned,
     deckCount: g.run.deck.length,
     relicCount: g.run.relics.length,
-    seed: g.seed,
+    seed: seedLabel(g),
     focusPick: rawFocus !== null && picks.length > 0 ? Math.min(rawFocus, picks.length - 1) : null
   };
 }
@@ -52618,7 +52622,7 @@ function buildGameOver(g, room, page, focusI, bundle) {
     stats: [
       toAscii(`${name} - 进阶 ${g.run.ascension}`),
       toAscii(`第 ${g.run.floor} 层 - 第 ${g.run.act} 幕`),
-      toAscii(`种子 ${g.seed}`)
+      toAscii(`种子 ${seedLabel(g)}`)
     ],
     list: makeList(items, page, focusI)
   };
@@ -54586,7 +54590,7 @@ function runApp(deps) {
     ui2 = resetRunUi({
       ...ui2,
       screen: "run",
-      seed: restored.seed,
+      seed: seedLabel(restored),
       character: isCharacterId(restored.run.character) ? restored.run.character : ui2.character,
       ascension: clampAscension(restored.run.ascension)
     });
@@ -54608,7 +54612,7 @@ function runApp(deps) {
       return;
     ui2 = {
       ...ui2,
-      seed: bumpSeed(game.seed),
+      seed: bumpSeed(seedLabel(game)),
       character: isCharacterId(game.run.character) ? game.run.character : ui2.character,
       ascension: clampAscension(game.run.ascension)
     };
@@ -64665,5 +64669,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=8B5C6BDD4D8863C664756E2164756E21
-//# sourceMappingURL=chunk-y82jt0n6.js.map
+//# debugId=7E2C4132455E6E4364756E2164756E21
+//# sourceMappingURL=chunk-j7bzbv1y.js.map

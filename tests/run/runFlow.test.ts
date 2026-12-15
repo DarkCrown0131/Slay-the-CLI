@@ -15,7 +15,7 @@ import {
   NEOW_DRAWBACKS,
 } from "../../src/engine/run/neow";
 import { RngRegistry } from "../../src/engine/core/rngRegistry";
-import { seedFromString } from "../../src/engine/core/rng";
+import { seedFromString, seedToString } from "../../src/engine/core/rng";
 import { MAP_HEIGHT } from "../../src/engine/run/mapGen";
 
 const bundle = makeRunTestBundle();
@@ -23,6 +23,19 @@ const bundle = makeRunTestBundle();
 const run = (seed: string, ascension = 0): GameState => createRun({ seed, bundle, character: "IRONCLAD", ascension });
 
 describe("createRun determinism", () => {
+  test("keeps the entered seed text while RNG uses the canonical seed", () => {
+    const entered = "Burning_Blood_1215";
+    const canonical = seedToString(seedFromString(entered));
+    const a = run(entered);
+    const b = run(canonical);
+
+    expect(a.seed).toBe(canonical);
+    expect(a.seedInput).toBe(entered);
+    expect(b.seedInput).toBe(canonical);
+    expect(a.rng).toEqual(b.rng);
+    expect(a.run).toEqual(b.run);
+  });
+
   test("same seed -> byte-identical state; different seed differs", () => {
     expect(JSON.stringify(run("AAA"))).toBe(JSON.stringify(run("AAA")));
     expect(JSON.stringify(run("AAA"))).not.toBe(JSON.stringify(run("BBB")));

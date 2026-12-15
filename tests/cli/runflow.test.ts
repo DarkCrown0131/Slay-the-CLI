@@ -13,6 +13,7 @@ import {
   PRESET_SEEDS,
   cycleSeed,
   bumpSeed,
+  seedLabel,
   validateSavedRun,
   legalMapPicks,
   BOSS_DOOR_Y,
@@ -32,6 +33,9 @@ import {
   chestTitle,
   titleCase,
 } from "../../src/cli/text/runlogic";
+import { buildView } from "../../src/cli/state/view";
+import { initialUiState } from "../../src/cli/state/uiState";
+import { seedFromString, seedToString } from "../../src/engine/core/rng";
 
 const bundle = buildBaseContentBundle();
 
@@ -43,6 +47,8 @@ describe("pure helpers", () => {
     expect(cycleSeed(PRESET_SEEDS[PRESET_SEEDS.length - 1]!)).toBe(PRESET_SEEDS[0]!);
     expect(bumpSeed("SPIRE")).toBe("SPIRE-2");
     expect(bumpSeed("SPIRE-2")).toBe("SPIRE-3");
+    expect(seedLabel({ seed: "UISMNKE", seedInput: "UISMOKE" })).toBe("UISMOKE");
+    expect(seedLabel({ seed: "UISMNKE" })).toBe("UISMNKE");
   });
 
   test("display helpers", () => {
@@ -275,5 +281,37 @@ describe("scripted run: neow -> map -> combat -> rewards -> map", () => {
     const next = advance(s, { cmd: "mapPick", x: hop!.x, y: hop!.y }, bundle);
     expect(next.run.floor).toBe(before + hop!.y - start![1]);
     expect(next.run.relics.find((r) => r.defId === "WING_BOOTS")!.counter).toBe(2);
+  });
+
+  test("views display the seed text the player entered", () => {
+    const typed = "Burning_Blood_1215";
+    let s = createRun({ seed: typed, bundle, character: "IRONCLAD" });
+    expect(s.seed).toBe(seedToString(seedFromString(typed)));
+    expect(seedLabel(s)).toBe(typed);
+    const ui = { ...initialUiState({ seed: typed }), screen: "run" as const };
+
+    expect(buildView(s, ui, bundle).header?.seed).toBe(typed);
+
+    s = advance(s, { cmd: "neowPick", i: 1 }, bundle);
+    const mapView = buildView(s, ui, bundle);
+    expect(mapView.screen.kind).toBe("map");
+    if (mapView.screen.kind === "map") expect(mapView.screen.seed).toBe(typed);
+
+    const done = structuredClone(s);
+    done.run.room = { kind: "gameOver", victory: true };
+    done.run.act = 3;
+    done.run.floor = 46;
+    done.combat = null;
+    done.pending = null;
+    done.outcome = { kind: "victory" };
+    const overView = buildView(done, ui, bundle);
+    expect(overView.screen.kind).toBe("gameOver");
+    if (overView.screen.kind === "gameOver") expect(overView.screen.stats).toContain(`种子 ${typed}`);
+
+    // Older saves only stored the canonical seed, so they keep showing it.
+    const legacy = structuredClone(s);
+    delete legacy.seedInput;
+    expect(seedLabel(legacy)).toBe(legacy.seed);
+    expect(buildView(legacy, ui, bundle).header?.seed).toBe(legacy.seed);
   });
 });

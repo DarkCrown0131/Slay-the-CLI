@@ -21,6 +21,7 @@ import {
   chestLootSummary,
   clampAscension,
   isCharacterId,
+  seedLabel,
   wordSeed,
   type UICharacterId,
 } from "./text/runlogic";
@@ -203,7 +204,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
     ui = resetRunUi({
       ...ui,
       screen: "run",
-      seed: restored.seed,
+      seed: seedLabel(restored),
       character: isCharacterId(restored.run.character) ? restored.run.character : ui.character,
       ascension: clampAscension(restored.run.ascension),
     });
@@ -228,7 +229,7 @@ export function runApp(deps: AppDeps): Promise<AppResult> {
     if (!game) return;
     ui = {
       ...ui,
-      seed: bumpSeed(game.seed),
+      seed: bumpSeed(seedLabel(game)),
       character: isCharacterId(game.run.character) ? game.run.character : ui.character,
       ascension: clampAscension(game.run.ascension),
     };

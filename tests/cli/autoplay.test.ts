@@ -11,6 +11,9 @@ import { runApp } from "../../src/cli/app";
 import { fakeTerminal } from "../../src/cli/term/terminal";
 import { makeSaveIo } from "../../src/cli/io/saves";
 import { LEAVE_ALT_SCREEN, SHOW_CURSOR, stripAnsi } from "../../src/cli/term/ansi";
+import { createRun } from "../../src/engine/game";
+import { buildBaseContentBundle } from "../../src/content";
+import { seedLabel } from "../../src/cli/text/runlogic";
 
 describe("headless autoplay", () => {
   test("menu -> new run -> neow -> map -> combat -> quit", async () => {
@@ -97,6 +100,32 @@ describe("headless autoplay", () => {
     expect(r2.game).not.toBeNull();
     expect(r2.game!.run.room?.kind).toBe("map");
     expect(r2.game!.seed).toBe(r1.game!.seed);
+    expect(r2.game!.seedInput).toBe("UISMOKE");
+    expect(r2.ui.seed).toBe("UISMOKE");
+    expect(saves.readSave()!.seedInput).toBe("UISMOKE");
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("rerun increments the original seed text, not its canonical encoding", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "slay-rerun-"));
+    const saves = makeSaveIo(dir);
+    const typed = "Burning_Blood_1215";
+    const g = createRun({ seed: typed, bundle: buildBaseContentBundle(), character: "IRONCLAD" });
+    g.run.room = { kind: "gameOver", victory: true };
+    g.run.act = 3;
+    g.run.floor = 46;
+    g.combat = null;
+    g.pending = null;
+    g.outcome = { kind: "victory" };
+    saves.writeSave(g);
+    // c continues into the victory screen; n reruns from it; q,y quits.
+    const term = fakeTerminal({ cols: 160, rows: 40, script: ["c", "n", "q", "y"] });
+    const result = await runApp({ term, saves, options: { noColor: true } });
+
+    expect(result.game!.seedInput).toBe(`${typed}-2`);
+    expect(result.ui.seed).toBe(`${typed}-2`);
+    expect(seedLabel(result.game!)).toBe(`${typed}-2`);
+    expect(stripAnsi(term.output.join(""))).toContain("种子 Burning_Blood_1215");
     rmSync(dir, { recursive: true, force: true });
   });
 

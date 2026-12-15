@@ -7,6 +7,7 @@ import type { Theme } from "./theme";
 import { C } from "./theme";
 import { padClip, center, listLines } from "./widgets";
 import { bigWord, bigWordWidth, BIG_ROWS } from "./bigfont";
+import { visibleWidth } from "../term/ansi";
 
 export function renderGameOver(
   screen: GameOverView,
@@ -38,7 +39,7 @@ export function renderGameOver(
   out.push("");
 
   // stats box, centered
-  const statsW = Math.min(width - 4, Math.max(24, screen.stats.reduce((m, s) => Math.max(m, s.length), 0) + 4));
+  const statsW = Math.min(width - 4, Math.max(24, screen.stats.reduce((m, s) => Math.max(m, visibleWidth(s)), 0) + 4));
   const pad = " ".repeat(Math.max(0, Math.floor((width - statsW) / 2)));
   out.push(`${pad}+${"-".repeat(statsW - 2)}+`);
   for (const s of screen.stats) out.push(`${pad}| ${padClip(s, statsW - 4)} |`);
