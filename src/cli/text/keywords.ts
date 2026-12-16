@@ -86,7 +86,7 @@ const NAME_ZH: Record<string, string> = {
   Frail: "脆弱",
   Poison: "中毒",
   Artifact: "人工制品",
-  Intangible: "无形",
+  Intangible: "无实体",
   Thorns: "荆棘",
   Confused: "混乱",
   Mantra: "真言",
@@ -110,7 +110,7 @@ const NAME_ZH: Record<string, string> = {
   Upgrade: "升级",
   Calm: "平静",
   Wrath: "愤怒",
-  Divinity: "神性",
+  Divinity: "神格",
   Lightning: "闪电",
   Frost: "寒冰",
   Dark: "黑暗",
@@ -129,7 +129,7 @@ function timesZh(n: number): string {
 const STANCE_ZH: Record<string, string> = {
   CALM: "一种姿态。退出时，获得 2 点能量（持有紫莲花遗物时为 3 点）。",
   WRATH: "一种姿态。造成双倍伤害。受到双倍伤害。",
-  DIVINITY: "一种姿态。造成三倍伤害。进入时获得 3 点能量。在你的下个回合开始时退出该姿态。",
+  DIVINITY: "一种姿态。你的攻击造成三倍伤害。进入时获得 3 点能量。在你的下个回合开始时退出该姿态。",
 };
 
 const STANCE: Record<string, string> = {};

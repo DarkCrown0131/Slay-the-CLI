@@ -29379,7 +29379,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.10.2",
+  version: "0.10.3",
   private: true,
   type: "module",
   scripts: {
@@ -45065,7 +45065,7 @@ var SENTENCES = {
   "$Lightning now hits ALL enemies.": "$Lightning 现在击中所有敌人。",
   "$Retain your hand this turn.": "本回合 $Retain 你的手牌。",
   "$Retain.": "保留。",
-  "$Retain. Enter $Divinity. Die next turn. $Exhaust": "$Retain。进入 $Divinity。下个回合死亡。$Exhaust",
+  "$Retain. Enter $Divinity. Die next turn. $Exhaust": "$Retain。进入神格。在下回合死亡。$Exhaust",
   "$Retain. Gain 12 $Block.": "$Retain。获得 12 $Block。",
   "$Retain. Gain 16 $Block.": "$Retain。获得 16 $Block。",
   "$Retain. Gain 5 $Block. Whenever this card is $Retained, increase its $Block by 2.": "$Retain。获得 5 $Block。每当这张牌被 $Retained，使其 $Block 增加 2。",
@@ -45286,16 +45286,16 @@ var SENTENCES = {
   "Choose 1 of 3 Attacks of any color to add to your hand. $Exhaust.": "从 3 张任意颜色的攻击牌中选择 1 张加入手牌。消耗。",
   "Choose 1 of 3 Attacks of any color to add to your hand.It costs 0 this turn. $Exhaust.": "从 3 张任意颜色的攻击牌中选择 1 张加入手牌。它本回合耗能为 0。消耗。",
   "Choose 1 of 3 random Attack cards to add to your hand. It costs 0 this turn.": "从 3 张随机攻击牌中选择 1 张加入手牌。本回合其耗能为 0。",
-  "Choose 1 of 3 random Attack cards to add[|two copies of it] to your hand. [It costs|They cost] 0 this turn.": "随机选择 3 张攻击牌中的 1 张加入手牌，[并额外加入该牌的一张副本|并额外加入该牌的两张副本]。[它本回合|这些牌本回合]耗能为 0。",
+  "Choose 1 of 3 random Attack cards to add[|two copies of it] to your hand. [It costs|They cost] 0 this turn.": "从 3 张随机攻击牌中选择 1 张，将其加入你的手牌[。这张牌在本回合耗能变为 0。| 2 次。这两张牌在本回合耗能变为 0。]",
   "Choose 1 of 3 random Attack cards to addtwo copies of it to your hand. They cost 0 this turn.": "从 3 张随机攻击牌中选择 1 张，将它的 2 张复制品加入手牌。本回合它们耗能为 0。",
   "Choose 1 of 3 random Colorless cards to add to your hand. It costs 0 this turn.": "从 3 张随机无色牌中选择 1 张加入手牌。本回合其耗能为 0。",
   "Choose 1 of 3 random Colorless cards to add2 copies of to your hand. They cost 0 this turn.": "从 3 张随机无色牌中选择 1 张，将其 2 张复制品加入手牌。本回合它们耗能为 0。",
-  "Choose 1 of 3 random Colorless cards to add[|2 copies of] to your hand. [It costs|They cost] 0 this turn.": "随机选择 3 张无色牌中的 1 张加入手牌[，并额外加入两张该牌]。[它本回合|这些牌本回合]耗能为 0。",
+  "Choose 1 of 3 random Colorless cards to add[|2 copies of] to your hand. [It costs|They cost] 0 this turn.": "从 3 张随机无色牌中选择 1 张，将其加入你的手牌[。这张牌在本回合耗能变为 0。| 2 次。这两张牌在本回合耗能变为 0。]",
   "Choose 1 of 3 random Power cards to add to your hand. It costs 0 this turn.": "从 3 张随机能力牌中选择 1 张加入手牌。本回合其耗能为 0。",
-  "Choose 1 of 3 random Power cards to add[|two copies of it] to your hand. [It costs|They cost] 0 this turn.": "随机选择 3 张能力牌中的 1 张加入手牌[，并额外加入一张该牌]。[它本回合|这些牌本回合]耗能为 0。",
+  "Choose 1 of 3 random Power cards to add[|two copies of it] to your hand. [It costs|They cost] 0 this turn.": "从 3 张随机能力牌中选择 1 张，将其加入你的手牌[。这张牌在本回合耗能变为 0。| 2 次。这两张牌在本回合耗能变为 0。]",
   "Choose 1 of 3 random Power cards to addtwo copies of it to your hand. They cost 0 this turn.": "从 3 张随机能力牌中选择 1 张，将其 2 张复制品加入手牌。本回合它们耗能为 0。",
   "Choose 1 of 3 random Skill cards to add to your hand. It costs 0 this turn.": "从 3 张随机技能牌中选择 1 张加入手牌。本回合其耗能为 0。",
-  "Choose 1 of 3 random Skill cards to add[|two copies of] to your hand. [It costs|They cost] 0 this turn.": "随机选择 3 张技能牌中的 1 张加入手牌[，并额外加入两张该牌]。[它本回合|这些牌本回合]耗能为 0。",
+  "Choose 1 of 3 random Skill cards to add[|two copies of] to your hand. [It costs|They cost] 0 this turn.": "从 3 张随机技能牌中选择 1 张，将其加入你的手牌[。这张牌在本回合耗能变为 0。| 2 次。这两张牌在本回合耗能变为 0。]",
   "Choose 1 of 3 random Skill cards to addtwo copies of to your hand. They cost 0 this turn.": "从 3 张随机技能牌中选择 1 张，将其 2 张复制品加入手牌。本回合它们耗能为 0。",
   "Choose 1 of 3 random cards to add into your hand. It costs 0 this turn.": "随机从 3 张卡牌中选择 1 张加入手牌。它本回合耗能为 0。",
   "Choose 2 cards in your discard pile and return it to your hand. They cost 0 this turn.": "从你的弃牌堆中选择 2 张牌返回手牌。本回合它们耗能为 0。",
@@ -45331,7 +45331,7 @@ var SENTENCES = {
   "Deal 12 damage to ALL enemies. End your turn.": "对所有敌人造成 12 点伤害。结束你的回合。",
   "Deal 12 damage twice. Decrease the damage of this card by 2 this combat.": "造成 12 点伤害两次。本战斗中该卡牌伤害减少 2 点。",
   "Deal 12 damage.": "造成 12 点伤害。",
-  "Deal 12 damage. Deals additional damage equal to $Mantra gained this combat.": "造成 12 点伤害。造成额外伤害，数值等于本战斗中所获得的专注。",
+  "Deal 12 damage. Deals additional damage equal to $Mantra gained this combat.": "造成 12 点伤害。额外造成本场战斗中获得的真言总层数的伤害。",
   "Deal 12 damage. Gain $Block equal to unblocked damage dealt.": "造成 12 点伤害。获得等同于未格挡伤害的格挡。",
   "Deal 13 damage to ALL enemies.": "对所有敌人造成 13 点伤害。",
   "Deal 13 damage.": "造成 13 点伤害。",
@@ -45346,7 +45346,7 @@ var SENTENCES = {
   "Deal 15 damage. Shuffle a {{C|Through Violence}} into your draw pile.": "造成 15 点伤害。将 1 张{{C|Through Violence}}洗回抽牌堆。",
   "Deal 16 damage to ALL enemies. End your turn.": "对所有敌人造成 16 点伤害。结束你的回合。",
   "Deal 16 damage.": "造成 16 点伤害。",
-  "Deal 16 damage. Deals additional damage equal to $Mantra gained this combat.": "造成 16 点伤害。造成额外伤害，数值等于本战斗中所获得的专注。",
+  "Deal 16 damage. Deals additional damage equal to $Mantra gained this combat.": "造成 16 点伤害。额外造成本场战斗中获得的真言总层数的伤害。",
   "Deal 17 damage to ALL enemies.": "对所有敌人造成 17 点伤害。",
   "Deal 17 damage.": "造成 17 点伤害。",
   "Deal 18 damage.": "造成 18 点伤害。",
@@ -45499,7 +45499,7 @@ var SENTENCES = {
   "Enter $Calm or $Wrath.": "进入$平静或$愤怒状态。",
   "Enter $Calm.": "进入$Calm。",
   "Enter $Divinity.": "进入$神格状态。",
-  "Enter $Divinity. Die next turn. $Exhaust": "进入神格。下一回合死亡。消耗",
+  "Enter $Divinity. Die next turn. $Exhaust": "进入神格。在下回合死亡。消耗",
   "Enter $Wrath at the start of your turn.": "在你的回合开始时，进入$Wrath。",
   "Enter $Wrath.": "进入$Wrath。",
   "Escape from a non-boss combat. Receive no rewards.": "逃离一场非首领战斗。不获得任何奖励。",
@@ -45755,9 +45755,9 @@ var SENTENCES = {
   "Play the top card of your draw pile and $Exhaust it.": "打出抽牌堆顶部的牌，并$Exhaust之。",
   "Potions always appear in combat rewards.": "药水总会出现在战斗奖励中。",
   "Prevent the first time you would lose HP in combat.": "抵消战斗中你第一次将要损失生命的效果。",
-  "Prevent the next 2 times you would lose HP.": "防止接下来 2 次你会失去生命。",
-  "Prevent the next X times you would lose HP.": "阻止你接下来的 X 次生命损失。",
-  "Prevent the next time you would lose HP.": "防止接下来 1 次你会失去生命。",
+  "Prevent the next 2 times you would lose HP.": "阻止接下来的 2 次你受到的生命值损伤。",
+  "Prevent the next X times you would lose HP.": "阻止接下来的 X 次你受到的生命值损伤。",
+  "Prevent the next time you would lose HP.": "阻止下一次你受到的生命值损伤。",
   "Put 1 card from your discard pile into your hand and $Retain it. Enter $Calm. End your turn.": "将弃牌堆中的 1 张牌放入手牌并$Retain之。进入$Calm。结束你的回合。",
   "Put 1 card from your draw pile into your hand.": "将抽牌堆中的 1 张牌放入手牌。",
   "Put 2 cards from your discard pile into your hand and $Retain them. Enter $Calm. End your turn.": "将弃牌堆中的 2 张牌放入手牌并$Retain之。进入$Calm。结束你的回合。",
@@ -46044,7 +46044,7 @@ var SENTENCES = {
   "Your next card is played twice this turn.Your next X": "本回合你的下 X 张牌被打出两次。",
   "Your rightmost $Orb triggers its passive an additional time.": "你最右侧的$充能球额外触发一次其被动效果。",
   "[[Potions]] always appear in combat rewards.": "[[药水]]总是出现在战斗奖励中。",
-  "and increase this gain by 1.": "并增加 1 点。",
+  "and increase this gain by 1.": "此后每回合多获得 1 点能量。",
   "draw 1 card.": "抽 1 张牌。",
   "for each time you lose HP this combat.": "每失去 1 点生命。",
   "gain 1 $Strength.": "获得 1 点力量。",
@@ -46305,7 +46305,7 @@ var NAME_ZH = {
   Frail: "脆弱",
   Poison: "中毒",
   Artifact: "人工制品",
-  Intangible: "无形",
+  Intangible: "无实体",
   Thorns: "荆棘",
   Confused: "混乱",
   Mantra: "真言",
@@ -46329,7 +46329,7 @@ var NAME_ZH = {
   Upgrade: "升级",
   Calm: "平静",
   Wrath: "愤怒",
-  Divinity: "神性",
+  Divinity: "神格",
   Lightning: "闪电",
   Frost: "寒冰",
   Dark: "黑暗",
@@ -46345,7 +46345,7 @@ function timesZh(n) {
 var STANCE_ZH2 = {
   CALM: "一种姿态。退出时，获得 2 点能量（持有紫莲花遗物时为 3 点）。",
   WRATH: "一种姿态。造成双倍伤害。受到双倍伤害。",
-  DIVINITY: "一种姿态。造成三倍伤害。进入时获得 3 点能量。在你的下个回合开始时退出该姿态。"
+  DIVINITY: "一种姿态。你的攻击造成三倍伤害。进入时获得 3 点能量。在你的下个回合开始时退出该姿态。"
 };
 var STANCE2 = {};
 for (const s of stances_default.stances) {
@@ -65067,5 +65067,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=FFF6CA9C1EF26F7864756E2164756E21
-//# sourceMappingURL=chunk-k64kq833.js.map
+//# debugId=97EB5365D7AAD51264756E2164756E21
+//# sourceMappingURL=chunk-426g79ej.js.map

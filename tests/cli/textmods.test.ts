@@ -10,6 +10,7 @@ import { cardRulesText, cardGlossary } from "../../src/cli/text/cardtext";
 import { glossary, keywordsIn } from "../../src/cli/text/keywords";
 import { visibleWidth } from "../../src/cli/term/ansi";
 import { RELIC_ZH } from "../../src/cli/text/zh-names";
+import potionsCorpus from "../../data/corpus/potions.json";
 
 describe("resolveMarkup", () => {
   test("upgrade branches, links, keywords, energy glyphs", () => {
@@ -156,5 +157,73 @@ describe("cardRulesText still resolves through the shared module", () => {
   test("strike", () => {
     expect(cardRulesText("STRIKE_RED", 0)).toBe("造成 6 点伤害。");
     expect(cardRulesText("STRIKE_RED", 1)).toBe("造成 9 点伤害。");
+  });
+});
+
+describe("card wording matches the terms printed in its glossary", () => {
+  test("Blasphemy uses the Divinity stance name and its attack-only wording", () => {
+    expect(cardRulesText("BLASPHEMY", 0)).toBe("进入神格。在下回合死亡。消耗");
+    expect(cardRulesText("BLASPHEMY", 1)).toBe("保留。进入神格。在下回合死亡。消耗");
+    expect(cardGlossary("BLASPHEMY", 0).map((k) => k.name)).toEqual(["神格", "消耗"]);
+    expect(cardGlossary("BLASPHEMY", 1).map((k) => k.name)).toEqual(["保留", "神格", "消耗"]);
+    expect(cardGlossary("BLASPHEMY", 0)[0]).toEqual({
+      name: "神格",
+      text: "一种姿态。你的攻击造成三倍伤害。进入时获得 3 点能量。在你的下个回合开始时退出该姿态。",
+    });
+  });
+
+  test("Brilliance counts Mantra rather than Focus", () => {
+    expect(cardRulesText("BRILLIANCE", 0)).toBe("造成 12 点伤害。额外造成本场战斗中获得的真言总层数的伤害。");
+    expect(cardRulesText("BRILLIANCE", 1)).toBe("造成 16 点伤害。额外造成本场战斗中获得的真言总层数的伤害。");
+    expect(cardGlossary("BRILLIANCE", 1).map((k) => k.name)).toEqual(["真言"]);
+    expect(cardGlossary("BRILLIANCE", 1)[0]!.text).toBe("当你获得 10 层真言时，进入神格。");
+  });
+
+  test("Deva Form says what increases each turn", () => {
+    expect(cardRulesText("DEVA_FORM", 0)).toBe(
+      "虚无。\n你的回合开始时，获得 [E]\n此后每回合多获得 1 点能量。",
+    );
+    expect(cardRulesText("DEVA_FORM", 1)).toBe(
+      "你的回合开始时，获得 [E]\n此后每回合多获得 1 点能量。",
+    );
+    expect(cardGlossary("DEVA_FORM", 0).map((k) => k.name)).toEqual(["虚无"]);
+    expect(cardGlossary("DEVA_FORM", 1)).toEqual([]);
+  });
+
+  test("Buffer describes preventing HP loss in plain Chinese", () => {
+    expect(cardRulesText("BUFFER", 0)).toBe("阻止下一次你受到的生命值损伤。");
+    expect(cardRulesText("BUFFER", 1)).toBe("阻止接下来的 2 次你受到的生命值损伤。");
+    expect(cardRulesText("BUFFER", 0)).not.toContain("你会失去生命");
+  });
+
+  test("Wraith Form uses Intangible for both the card text and the glossary", () => {
+    expect(cardRulesText("WRAITH_FORM", 0)).toBe("获得 2 点无实体。\n你的回合结束时，失去 1 点敏捷。");
+    expect(cardRulesText("WRAITH_FORM", 1)).toBe("获得 3 点无实体。\n你的回合结束时，失去 1 点敏捷。");
+    expect(cardGlossary("WRAITH_FORM", 0).map((k) => k.name)).toEqual(["无实体", "敏捷"]);
+    expect(cardGlossary("WRAITH_FORM", 1).map((k) => k.name)).toEqual(["无实体", "敏捷"]);
+  });
+});
+
+describe("discovery potion wording follows the selected potency", () => {
+  const kinds: Record<string, string> = {
+    ATTACK_POTION: "攻击牌",
+    SKILL_POTION: "技能牌",
+    POWER_POTION: "能力牌",
+    COLORLESS_POTION: "无色牌",
+  };
+  for (const [id, kind] of Object.entries(kinds)) {
+    test(id, () => {
+      expect(potionText(id)).toBe(`从 3 张随机${kind}中选择 1 张，将其加入你的手牌。这张牌在本回合耗能变为 0。`);
+      expect(potionText(id, true)).toBe(
+        `从 3 张随机${kind}中选择 1 张，将其加入你的手牌 2 次。这两张牌在本回合耗能变为 0。`,
+      );
+    });
+  }
+  test("no potion leaks unresolved markup", () => {
+    for (const p of potionsCorpus) {
+      for (const doubled of [false, true]) {
+        expect(potionText(p.id, doubled)).not.toMatch(/[\[\]{}|$@]/);
+      }
+    }
   });
 });
