@@ -590,7 +590,8 @@ export const ironcladUncommons: CardDef[] = [
     upgradeValues: { magic: 4 },
     keywords: [],
     onPlay: (ctx) => {
-      const m = ctx.combat!.monsters[ctx.target ?? 0];
+      if (ctx.target === null) return;
+      const m = ctx.combat!.monsters[ctx.target];
       if (!m || m.isDead || m.isEscaped || !m.move) return;
       const intent = ctx.bundle.monsters.get(m.id)?.moves[m.move]?.intent;
       if (intent && intent.startsWith("attack")) {

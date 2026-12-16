@@ -7,6 +7,7 @@ import type { GameState, Command } from "../../engine/game";
 import type { RoomState, RewardEntry } from "../../engine/run/runState";
 import type { CardInstance, CombatState } from "../../engine/combat/combatState";
 import type { CardDef, ContentBundle } from "../../engine/content/defs";
+import { cardTargetsEnemy } from "../../engine/content/defs";
 import type { PendingChoice } from "../../engine/core/actions";
 import { getIntents, type IntentInfo, type IntentPower } from "../../engine/combat/intents";
 import { peekRelicFromPool } from "../../engine/run/rewards";
@@ -962,7 +963,7 @@ function buildCombat(g: GameState, ui: UiState, bundle: ContentBundle, screenFoc
       cost: instCostLabel(card),
       type: def?.type ?? "?",
       rarity: def?.rarity ?? "?",
-      targeted: def?.target === "enemy",
+      targeted: cardTargetsEnemy(def),
       playable: isPlayable(bundle, card, p.energy, g.run.relics),
       rules: cardRulesText(card.defId, card.upgrades)
         .split("\n")
@@ -1687,7 +1688,7 @@ function describeInspect(
     cost: ref.cost,
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
     type: `${TYPE_ZH[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
-    targeted: def?.target === "enemy",
+    targeted: cardTargetsEnemy(def),
     rules: cardRules(ref.defId, ref.upgrades),
     keywords: cardGlossary(ref.defId, ref.upgrades),
     alt: twoStates
@@ -1888,7 +1889,7 @@ function describeCompendiumEntry(
     ...base,
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
     type: `${TYPE_ZH[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
-    targeted: def?.target === "enemy",
+    targeted: cardTargetsEnemy(def),
     alt,
   };
 }
@@ -2277,7 +2278,7 @@ function tipCard(bundle: ContentBundle, defId: string, upgrades: number, costLab
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
     name: toAscii(`${cardName(bundle, defId, upgrades)} (${costLabel})`),
     meta: toAscii(
-      `${TYPE_ZH[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}${def?.target === "enemy" ? " - 以敌人为目标" : ""}${metaExtra}`,
+      `${TYPE_ZH[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}${cardTargetsEnemy(def) ? " - 以敌人为目标" : ""}${metaExtra}`,
     ),
     lines: lines.map(toAscii),
   };

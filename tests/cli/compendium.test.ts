@@ -311,6 +311,12 @@ describe("cards: base and upgraded side by side", () => {
     expect(d.alt?.rules.join("\n")).toContain("造成 9 点伤害。");
   });
 
+  test("Spot Weakness is shown as targetable", () => {
+    const d = detail("red", "SPOT_WEAKNESS");
+    expect(d.name).toBe("观察弱点");
+    expect(d.targeted).toBe(true);
+  });
+
   test("Flex shows the temporary Strength loss in both versions", () => {
     const d = detail("red", "FLEX");
     expect(d.name).toBe("活动肌肉");

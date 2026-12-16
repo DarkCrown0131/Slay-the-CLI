@@ -138,6 +138,49 @@ describe("combat mode", () => {
   });
 });
 
+describe("Spot Weakness target selection", () => {
+  function spotWeaknessFight(firstEnemyGone = false): Fixture {
+    const f = fxCombat();
+    const g = structuredClone(f.game!);
+    const c = g.combat!;
+    const card = c.cards[c.player.piles.hand[0]!]!;
+    card.defId = "SPOT_WEAKNESS";
+    card.cost = 1;
+    card.upgrades = 0;
+    if (firstEnemyGone) c.monsters[0]!.isDead = true;
+    return { game: g, ui: f.ui };
+  }
+
+  test("is marked as an enemy-targeted hand card", () => {
+    const v = viewOf(spotWeaknessFight());
+    expect(v.screen.kind).toBe("combat");
+    if (v.screen.kind !== "combat") return;
+    expect(v.screen.hand[0]!.targeted).toBe(true);
+  });
+
+  test("several enemies: digit enters targeting instead of playing at slot 0", () => {
+    const f = spotWeaknessFight();
+    const v = viewOf(f);
+    expect(mapKey(ch("1"), v)).toEqual({
+      kind: "ui",
+      act: { type: "setTargeting", targeting: { kind: "card", handIdx: 0 } },
+    });
+    const targetingView = viewOf({ game: f.game, ui: { ...f.ui, targeting: { kind: "card", handIdx: 0 } } });
+    expect(mapKey(ch("2"), targetingView)).toEqual({
+      kind: "cmd",
+      cmd: { cmd: "playCard", handIdx: 0, target: 1 },
+    });
+  });
+
+  test("one surviving enemy in a later slot: auto-targets its real slot", () => {
+    const v = viewOf(spotWeaknessFight(true));
+    expect(mapKey(ch("1"), v)).toEqual({
+      kind: "cmd",
+      cmd: { cmd: "playCard", handIdx: 0, target: 1 },
+    });
+  });
+});
+
 describe("targeting mode", () => {
   const v = viewOf(fxCombatTargeting()); // Strike (handIdx 2) awaiting target
   test("digits pick from the numbered alive list", () => {

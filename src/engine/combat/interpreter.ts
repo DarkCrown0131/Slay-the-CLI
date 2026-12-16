@@ -4,6 +4,7 @@
 // is empty at every player-input point by construction.
 
 import type { EffectCtx, CardCtx, ContentBundle } from "../content/defs";
+import { cardTargetsEnemy } from "../content/defs";
 import type { GameAction, DamageInfo, CardSelector } from "../core/actions";
 import type { CardInstance, CardQueueItem, MonsterState, Pile } from "./combatState";
 import { fireHook, foldHook, foldHookScoped, anyHook } from "../core/hooks";
@@ -522,7 +523,7 @@ function resolveCardPlay(ctx: EffectCtx, item: CardQueueItem): void {
   ctx.rt.currentItem = item;
 
   // target validity: fizzle if targeted monster is gone (duplicated plays can outlive targets)
-  if (def.target === "enemy" && item.target !== null) {
+  if (cardTargetsEnemy(def) && item.target !== null) {
     const t = combat.monsters[item.target];
     if (!t || t.isDead || t.isEscaped) {
       ctx.rt.currentItem = null;

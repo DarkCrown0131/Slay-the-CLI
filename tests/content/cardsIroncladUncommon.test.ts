@@ -3,7 +3,9 @@
 // Default monster T_TANK: 200 HP, attacks for 10 every turn.
 
 import { test, expect, describe } from "bun:test";
+import { advance } from "../../src/engine/game";
 import {
+  bundle,
   fight,
   fightWithInHand,
   play,
@@ -442,6 +444,22 @@ describe("SPOT_WEAKNESS", () => {
     let s = fight({ deck: ["SPOT_WEAKNESS", ...strikes(4)], monsters: ["T_GUARD"] });
     s = play(s, "SPOT_WEAKNESS", 0);
     expect(playerPower(s, "STRENGTH")).toBeUndefined();
+  });
+
+  test("the chosen enemy's intent decides the result, not the first slot", () => {
+    const deck = ["SPOT_WEAKNESS", ...strikes(4)];
+    const guardFirst = play(fight({ deck, monsters: ["T_GUARD", "T_TANK"] }), "SPOT_WEAKNESS", 0);
+    expect(playerPower(guardFirst, "STRENGTH")).toBeUndefined();
+    const tankSecond = play(fight({ deck, monsters: ["T_GUARD", "T_TANK"] }), "SPOT_WEAKNESS", 1);
+    expect(playerPower(tankSecond, "STRENGTH")).toBe(3);
+    expect(tankSecond.combat!.monsters.map((m) => m.hp)).toEqual([200, 200]);
+  });
+
+  test("requires an explicit enemy target", () => {
+    const s = fight({ deck: ["SPOT_WEAKNESS", ...strikes(4)] });
+    const handIdx = handNames(s).indexOf("SPOT_WEAKNESS");
+    expect(handIdx).toBeGreaterThanOrEqual(0);
+    expect(() => advance(s, { cmd: "playCard", handIdx }, bundle)).toThrow("target required");
   });
 });
 

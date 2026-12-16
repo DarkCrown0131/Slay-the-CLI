@@ -1,3 +1,8 @@
+// src/engine/content/defs.ts
+function cardTargetsEnemy(def) {
+  return def?.target === "enemy" || def?.target === "selfandenemy";
+}
+
 // src/engine/core/queue.ts
 class ActionQueue {
   items = [];
@@ -1133,7 +1138,7 @@ function resolveCardPlay(ctx, item) {
   if (!def)
     throw new Error(`unknown card def ${c.defId}`);
   ctx.rt.currentItem = item;
-  if (def.target === "enemy" && item.target !== null) {
+  if (cardTargetsEnemy(def) && item.target !== null) {
     const t = combat.monsters[item.target];
     if (!t || t.isDead || t.isEscaped) {
       ctx.rt.currentItem = null;
@@ -3911,7 +3916,7 @@ function advance(prev, cmd, bundle) {
       const cost = c.cost === -2 ? 0 : c.cost === -1 ? 0 : effectiveCost(ctx, c);
       if (!c.freeToPlayOnce && combat.player.energy < cost)
         throw new Error("not enough energy");
-      if (def.target === "enemy") {
+      if (cardTargetsEnemy(def)) {
         if (cmd.target === undefined)
           throw new Error("target required");
         const t = combat.monsters[cmd.target];
@@ -5252,7 +5257,9 @@ var ironcladUncommons = [
     upgradeValues: { magic: 4 },
     keywords: [],
     onPlay: (ctx) => {
-      const m = ctx.combat.monsters[ctx.target ?? 0];
+      if (ctx.target === null)
+        return;
+      const m = ctx.combat.monsters[ctx.target];
       if (!m || m.isDead || m.isEscaped || !m.move)
         return;
       const intent = ctx.bundle.monsters.get(m.id)?.moves[m.move]?.intent;
@@ -12945,8 +12952,9 @@ function omnisciencePlay(ctx, iid) {
   if (!c)
     return;
   const def = ctx.bundle.cards.get(c.defId);
-  const target = def?.target === "enemy" ? randomAliveIdx5(ctx) : null;
-  if (def?.target === "enemy" && target === null)
+  const needsTarget = cardTargetsEnemy(def);
+  const target = needsTarget ? randomAliveIdx5(ctx) : null;
+  if (needsTarget && target === null)
     return;
   const mk = (exhaustOnUse) => ({
     iid,
@@ -29379,7 +29387,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.10.3",
+  version: "0.10.4",
   private: true,
   type: "module",
   scripts: {
@@ -51823,7 +51831,7 @@ function formatEvent(ev, bundle, names = []) {
     case "cardPlayed": {
       const defId = str(p.defId) ?? "?";
       const name = cardName2(bundle, defId, num(p.upgrades) ?? 0);
-      const aims = bundle.cards.get(defId)?.target === "enemy";
+      const aims = cardTargetsEnemy(bundle.cards.get(defId));
       const at = aims && num(p.target) !== null ? ` 对 ${enemyLabel(names, num(p.target) ?? 0)}` : "";
       const via = str(p.via);
       out = via !== null ? `${cardishName(bundle, via)} 打出 ${name}${at}` : `你打出 ${name}${at}`;
@@ -52494,7 +52502,7 @@ function buildCombat(g, ui2, bundle, screenFocus) {
       cost: instCostLabel(card2),
       type: def?.type ?? "?",
       rarity: def?.rarity ?? "?",
-      targeted: def?.target === "enemy",
+      targeted: cardTargetsEnemy(def),
       playable: isPlayable(bundle, card2, p.energy, g.run.relics),
       rules: cardRulesText(card2.defId, card2.upgrades).split(`
 `).filter((l) => l.trim().length > 0).map(toAscii),
@@ -53084,7 +53092,7 @@ function describeInspect(g, source, ref, index, count, bundle) {
     cost: ref.cost,
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
     type: `${TYPE_ZH2[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
-    targeted: def?.target === "enemy",
+    targeted: cardTargetsEnemy(def),
     rules: cardRules(ref.defId, ref.upgrades),
     keywords: cardGlossary(ref.defId, ref.upgrades),
     alt: twoStates ? {
@@ -53242,7 +53250,7 @@ function describeCompendiumEntry(category, entryId, bundle) {
     ...base,
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
     type: `${TYPE_ZH2[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
-    targeted: def?.target === "enemy",
+    targeted: cardTargetsEnemy(def),
     alt
   };
 }
@@ -53557,7 +53565,7 @@ function tipCard(bundle, defId, upgrades, costLabel, metaExtra = "") {
     chip: "卡牌",
     color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
     name: toAscii(`${cardName2(bundle, defId, upgrades)} (${costLabel})`),
-    meta: toAscii(`${TYPE_ZH2[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}${def?.target === "enemy" ? " - 以敌人为目标" : ""}${metaExtra}`),
+    meta: toAscii(`${TYPE_ZH2[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}${cardTargetsEnemy(def) ? " - 以敌人为目标" : ""}${metaExtra}`),
     lines: lines.map(toAscii)
   };
 }
@@ -65067,5 +65075,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=97EB5365D7AAD51264756E2164756E21
-//# sourceMappingURL=chunk-426g79ej.js.map
+//# debugId=75239A1071D8599364756E2164756E21
+//# sourceMappingURL=chunk-z93v2fmb.js.map

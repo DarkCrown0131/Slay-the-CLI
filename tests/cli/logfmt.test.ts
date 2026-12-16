@@ -46,6 +46,9 @@ describe("formatEvent", () => {
     expect(
       formatEvent({ event: "cardPlayed", payload: { defId: "IMMOLATE", upgrades: 0, target: 1, autoplayed: true, via: "HAVOC" } }, bundle),
     ).toBe("破灭 打出 燔祭");
+    expect(
+      formatEvent({ event: "cardPlayed", payload: { defId: "SPOT_WEAKNESS", upgrades: 0, target: 1, autoplayed: false } }, bundle),
+    ).toBe("你打出 观察弱点 对 敌人 2");
     // an autoplay rolls a target even for an untargeted card: do not print it
     expect(
       formatEvent({ event: "cardPlayed", payload: { defId: "INFLAME", upgrades: 0, target: 2, autoplayed: true, via: "MAYHEM" } }, bundle),

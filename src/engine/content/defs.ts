@@ -111,6 +111,14 @@ export interface CardDef {
   reobtainOnRemove?: boolean;
 }
 
+/** Whether playing this card requires choosing a living enemy target.
+ *  "selfandenemy" is Spot Weakness: the player chooses the enemy, then the
+ *  card decides what to do from that enemy's telegraphed intent.
+ */
+export function cardTargetsEnemy(def: Pick<CardDef, "target"> | undefined): boolean {
+  return def?.target === "enemy" || def?.target === "selfandenemy";
+}
+
 export interface PowerDef {
   id: PowerId;
   name: string;

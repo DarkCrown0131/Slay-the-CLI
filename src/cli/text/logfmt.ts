@@ -5,6 +5,7 @@
 
 import type { GameEvent } from "../../engine/game";
 import type { ContentBundle } from "../../engine/content/defs";
+import { cardTargetsEnemy } from "../../engine/content/defs";
 import { titleCase, potionName, cardName, orbName, powerName, monsterName, stanceName, relicName } from "./runlogic";
 import { MONSTER_ZH } from "./zh-names";
 import { toAscii } from "./ascii";
@@ -136,7 +137,7 @@ export function formatEvent(ev: GameEvent, bundle: ContentBundle, names: readonl
       const name = cardName(bundle, defId, num(p.upgrades) ?? 0);
       // an autoplay rolls a target even for untargeted cards, so only say where
       // it went when the card actually aims (PlayTopCardAction parity)
-      const aims = bundle.cards.get(defId)?.target === "enemy";
+      const aims = cardTargetsEnemy(bundle.cards.get(defId));
       const at = aims && num(p.target) !== null ? ` 对 ${enemyLabel(names, num(p.target) ?? 0)}` : "";
       const via = str(p.via);
       // an autoplay says who forced it (Havoc, Mayhem, Double Tap...)
