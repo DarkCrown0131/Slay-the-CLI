@@ -16,6 +16,9 @@ const ch = (c: string): Key => ({ kind: "char", ch: c });
 const ESC: Key = { kind: "esc" };
 const ENTER: Key = { kind: "enter" };
 const DOWN: Key = { kind: "down" };
+const UP: Key = { kind: "up" };
+const RIGHT: Key = { kind: "right" };
+const LEFT: Key = { kind: "left" };
 
 function viewOf(f: Fixture): View {
   return buildView(f.game, f.ui, bundle);
@@ -39,6 +42,10 @@ function bare(overlays: Overlay[], focus: UiState["focus"] = null): Fixture {
 
 function detail(category: CompendiumCategoryId, entryId: string) {
   const v = viewOf(bare([{ kind: "compendiumDetail", category, entryId }]));
+  return detailFrom(v);
+}
+
+function detailFrom(v: View) {
   if (v.overlay?.kind !== "compendiumDetail") throw new Error(`expected compendiumDetail, got ${JSON.stringify(v.overlay?.kind)}`);
   return v.overlay;
 }
@@ -110,7 +117,7 @@ describe("drill down and climb back out", () => {
     expect(v.overlay.name).toBe("防御");
     expect(v.overlay.alt?.name).toBe("防御+");
     expect(v.overlay.rules.join("")).not.toBe(v.overlay.alt!.rules.join(""));
-    expect(v.hint).toBe("[Esc] 返回");
+    expect(v.hint).toBe("[上/下/左/右] 切换  [Esc] 返回");
 
     // detail -> the entry list, cursor back on row 1
     f = press(f, ESC);
@@ -145,13 +152,97 @@ describe("drill down and climb back out", () => {
     expect(v.overlay.type).toBe("效果 - 增益");
   });
 
-  test("the detail layer only reacts to Esc", () => {
+  test("the detail layer reacts to arrows and Esc only", () => {
     const f = bare([{ kind: "compendiumDetail", category: "red", entryId: "STRIKE_RED" }]);
     const v = viewOf(f);
     expect(v.mode).toBe("overlay");
     expect(mapKey(ch("1"), v)).toBeNull();
     expect(mapKey(ch("n"), v)).toBeNull();
     expect(mapKey(ENTER, v)).toBeNull();
+    expect(mapKey(ESC, v)).toEqual({ kind: "ui", act: { type: "closeOverlay" } });
+    expect(mapKey(RIGHT, v)).not.toBeNull();
+    expect(mapKey(LEFT, v)).not.toBeNull();
+  });
+});
+
+describe("arrow keys on a compendium detail", () => {
+  test("right and down step forward, left and up step back within the same category", () => {
+    const entries = compendiumEntries("red", bundle);
+    const start = entries.findIndex((e) => e.id === "FLEX");
+    expect(start).toBeGreaterThan(0);
+    let f = bare([{ kind: "compendiumDetail", category: "red", entryId: "FLEX", index: start }]);
+    let v = viewOf(f);
+    let at = start;
+
+    for (const key of [RIGHT, DOWN]) {
+      at += 1;
+      f = press(f, key);
+      v = viewOf(f);
+      const d = detailFrom(v);
+      expect(d.name).toBe(entries[at]!.name);
+      expect(v.hint).toBe("[上/下/左/右] 切换  [Esc] 返回");
+    }
+    for (const key of [UP, LEFT]) {
+      at -= 1;
+      f = press(f, key);
+      v = viewOf(f);
+      expect(detailFrom(v).name).toBe(entries[at]!.name);
+    }
+    expect(at).toBe(start);
+    expect(f.ui.overlays.length).toBe(1);
+  });
+
+  test("left and up wrap to the last entry; right and down wrap to the first", () => {
+    const entries = compendiumEntries("blue", bundle);
+    const first = entries[0]!;
+    const last = entries[entries.length - 1]!;
+    let f = bare([{ kind: "compendiumDetail", category: "blue", entryId: first.id, index: 0 }]);
+    let v = viewOf(f);
+
+    f = press(f, LEFT);
+    expect(detailFrom(viewOf(f)).name).toBe(last.name);
+    f = press(f, RIGHT);
+    expect(detailFrom(viewOf(f)).name).toBe(first.name);
+
+    f = press(f, UP);
+    expect(detailFrom(viewOf(f)).name).toBe(last.name);
+    f = press(f, DOWN);
+    expect(detailFrom(viewOf(f)).name).toBe(first.name);
+  });
+
+  test("Esc after stepping returns to the list row of the entry on screen", () => {
+    const entries = compendiumEntries("power", bundle);
+    const start = 9;
+    let f = bare([
+      { kind: "compendiumList", category: "power", page: 0 },
+      { kind: "compendiumDetail", category: "power", entryId: entries[start]!.id, index: start },
+    ]);
+    f = press(f, DOWN);
+    f = press(f, RIGHT);
+    let v = viewOf(f);
+    expect(detailFrom(v).name).toBe(entries[start + 2]!.name);
+
+    f = press(f, ESC);
+    v = viewOf(f);
+    const list = listOf(v);
+    expect(list.id).toBe("compendiumList");
+    expect(v.focusIdx).toBe(start + 2);
+    expect(list.list.page).toBe(1);
+    expect(v.tooltip?.name).toBe(entries[start + 2]!.name);
+  });
+
+  test("a category with a single entry has no previous or next", () => {
+    const one = { ...bundle, cards: new Map([["STRIKE_RED", bundle.cards.get("STRIKE_RED")!]]) };
+    const ui = bare([{ kind: "compendiumDetail", category: "red", entryId: "STRIKE_RED", index: 0 }]).ui;
+    const v = buildView(null, ui, one);
+    const d = detailFrom(v);
+    expect(d.prev).toBeNull();
+    expect(d.next).toBeNull();
+    expect(v.hint).toBe("[Esc] 返回");
+    expect(mapKey(UP, v)).toBeNull();
+    expect(mapKey(DOWN, v)).toBeNull();
+    expect(mapKey(LEFT, v)).toBeNull();
+    expect(mapKey(RIGHT, v)).toBeNull();
     expect(mapKey(ESC, v)).toEqual({ kind: "ui", act: { type: "closeOverlay" } });
   });
 });

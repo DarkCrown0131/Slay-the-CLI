@@ -435,6 +435,10 @@ export type OverlayView =
       rules: string[];
       keywords: Keyword[];
       alt: { name: string; cost: string | null; rules: string[]; keywords: Keyword[] } | null;
+      /** adjacent entries in the same category, wrapping at both ends;
+       *  null when the category has only one entry */
+      prev: KeyAction | null;
+      next: KeyAction | null;
     }
   | { kind: "log"; title: string; lines: string[]; currentFrom: number }
   /** the act map, read-only: check the road ahead from a shop or a campfire */
@@ -1785,7 +1789,15 @@ function buildCompendiumOverlay(
       list: makeList(items, top.page, focusI ?? first),
     };
   }
-  return describeCompendiumEntry(top.category, top.entryId, bundle);
+  const view = describeCompendiumEntry(top.category, top.entryId, bundle);
+  const entries = compendiumEntries(top.category, bundle);
+  const at = entries.findIndex((e) => e.id === top.entryId);
+  if (at < 0 || entries.length < 2) return { ...view, prev: null, next: null };
+  const neighbor = (delta: 1 | -1): KeyAction => {
+    const index = (at + delta + entries.length) % entries.length;
+    return uiAct({ type: "compendiumMove", entryId: entries[index]!.id, index });
+  };
+  return { ...view, prev: neighbor(-1), next: neighbor(1) };
 }
 
 function plainLines(text: string): string[] {
@@ -1800,7 +1812,7 @@ function describeCompendiumEntry(
   category: CompendiumCategoryId,
   entryId: string,
   bundle: ContentBundle,
-): Extract<OverlayView, { kind: "compendiumDetail" }> {
+): Omit<Extract<OverlayView, { kind: "compendiumDetail" }>, "prev" | "next"> {
   if (category === "relic") {
     const def = bundle.relics.get(entryId);
     return {
@@ -2848,7 +2860,9 @@ function hintFor(
       if (o.kind === "confirmQuit") return "[y] 退出  [n] 继续游戏";
       if (o.kind === "potionMenu") return "[Enter/u] 使用  [d] 丢弃  [Esc] 取消";
       if (o.kind === "powerDetail") return "[Esc] 返回";
-      if (o.kind === "compendiumDetail") return "[Esc] 返回";
+      if (o.kind === "compendiumDetail") {
+        return o.prev === null || o.next === null ? "[Esc] 返回" : "[上/下/左/右] 切换  [Esc] 返回";
+      }
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";

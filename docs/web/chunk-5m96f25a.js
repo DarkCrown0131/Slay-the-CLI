@@ -29379,7 +29379,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.9.0",
+  version: "0.10.0",
   private: true,
   type: "module",
   scripts: {
@@ -31012,7 +31012,8 @@ function compendiumDetailRows(overlay, width, height, theme) {
   for (let r = 0;r < h; r++)
     out.push(pad + boxes.map((b) => b[r] ?? "").join(gap));
   out.push("");
-  out.push(center(theme.dim("[Esc] 返回"), width));
+  const navigation = overlay.prev === null || overlay.next === null ? "[Esc] 返回" : "[上/下/左/右] 切换  [Esc] 返回";
+  out.push(center(theme.dim(navigation), width));
   return out.slice(0, height).map((l) => padClip(l, width));
 }
 function renderOverlay(overlay, width, height, theme, accent = C.current) {
@@ -52039,6 +52040,14 @@ function applyUiAction(ui, act) {
       overlays[overlays.length - 1] = { ...top, index: next };
       return { ...ui, overlays };
     }
+    case "compendiumMove": {
+      const top = ui.overlays[ui.overlays.length - 1];
+      if (!top || top.kind !== "compendiumDetail")
+        return ui;
+      const overlays = [...ui.overlays];
+      overlays[overlays.length - 1] = { ...top, entryId: act.entryId, index: act.index };
+      return { ...ui, overlays };
+    }
     case "menuChar":
       return isCharacterId(act.id) ? { ...ui, character: act.id } : ui;
     case "menuAsc":
@@ -53123,8 +53132,8 @@ function buildCompendiumOverlay(top, focusI, bundle) {
   }
   if (top.kind === "compendiumList") {
     const cat = compendiumCategory(top.category);
-    const entries = compendiumEntries(top.category, bundle);
-    const items = entries.map((e, index) => ({
+    const entries2 = compendiumEntries(top.category, bundle);
+    const items = entries2.map((e, index) => ({
       label: e.name,
       sub: e.sub,
       action: ui({
@@ -53132,15 +53141,24 @@ function buildCompendiumOverlay(top, focusI, bundle) {
         overlay: { kind: "compendiumDetail", category: top.category, entryId: e.id, index }
       })
     }));
-    const first = entries.length > 0 ? Math.min(top.page * LIST_PAGE_SIZE, entries.length - 1) : null;
+    const first = entries2.length > 0 ? Math.min(top.page * LIST_PAGE_SIZE, entries2.length - 1) : null;
     return {
       kind: "list",
       id: "compendiumList",
-      title: `${cat.label} - ${entries.length} ${cat.unit}`,
+      title: `${cat.label} - ${entries2.length} ${cat.unit}`,
       list: makeList(items, top.page, focusI ?? first)
     };
   }
-  return describeCompendiumEntry(top.category, top.entryId, bundle);
+  const view = describeCompendiumEntry(top.category, top.entryId, bundle);
+  const entries = compendiumEntries(top.category, bundle);
+  const at = entries.findIndex((e) => e.id === top.entryId);
+  if (at < 0 || entries.length < 2)
+    return { ...view, prev: null, next: null };
+  const neighbor = (delta) => {
+    const index = (at + delta + entries.length) % entries.length;
+    return ui({ type: "compendiumMove", entryId: entries[index].id, index });
+  };
+  return { ...view, prev: neighbor(-1), next: neighbor(1) };
 }
 function plainLines(text) {
   return text.split(`
@@ -54092,8 +54110,9 @@ function hintFor(mode, view) {
         return "[Enter/u] 使用  [d] 丢弃  [Esc] 取消";
       if (o.kind === "powerDetail")
         return "[Esc] 返回";
-      if (o.kind === "compendiumDetail")
-        return "[Esc] 返回";
+      if (o.kind === "compendiumDetail") {
+        return o.prev === null || o.next === null ? "[Esc] 返回" : "[上/下/左/右] 切换  [Esc] 返回";
+      }
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";
@@ -54509,6 +54528,10 @@ function dispatch(key, view) {
       if (o.kind === "compendiumDetail") {
         if (key.kind === "esc")
           return ui({ type: "closeOverlay" });
+        if (key.kind === "down" || key.kind === "right")
+          return o.next;
+        if (key.kind === "up" || key.kind === "left")
+          return o.prev;
         return null;
       }
       const focus = focusKeys(key, view);
@@ -64785,7 +64808,7 @@ function webTerminal(container) {
     letterSpacing: 0,
     cursorBlink: true,
     cursorStyle: "block",
-    scrollback: 2000,
+    scrollback: 0,
     convertEol: false,
     allowTransparency: false,
     theme: {
@@ -64798,6 +64821,11 @@ function webTerminal(container) {
   const fitAddon = new o;
   term.loadAddon(fitAddon);
   term.open(container);
+  term.attachCustomWheelEventHandler((ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    return false;
+  });
   const encoder = new TextEncoder;
   const overflows = () => {
     const el2 = term.element;
@@ -65031,5 +65059,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=E65123DC3C3ED49264756E2164756E21
-//# sourceMappingURL=chunk-x39yw6z7.js.map
+//# debugId=8D3116B059595D0964756E2164756E21
+//# sourceMappingURL=chunk-5m96f25a.js.map

@@ -69,3 +69,8 @@ The frame is still `cols x rows`; the page asks xterm.js to fit the container.
 Below 80x24 the game shows its own `终端太小` screen (terminal too small), with
 a second line giving the required 80x24 minimum and the current size. Use a wide
 window, and a small font size if the browser window is narrow.
+
+The browser terminal keeps no scrollback, and the mouse wheel or trackpad
+neither scrolls the frame nor moves list selections: every frame repaints the
+whole screen, so scrolling into old rows is pointless and would push the live
+frame up by a line, hiding its bottom hint.

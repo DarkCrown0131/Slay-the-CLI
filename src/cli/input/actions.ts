@@ -16,6 +16,8 @@ export type PureUiAction =
   | { type: "toggleChoice"; i: number; max: number }
   | { type: "setTargeting"; targeting: Targeting | null }
   | { type: "inspectMove"; delta: 1 | -1; count: number }
+  /** switch the open compendium detail to its previous or next entry */
+  | { type: "compendiumMove"; entryId: string; index: number }
   | { type: "focusSet"; scope: string; idx: number }
   | { type: "focusClear" }
   | { type: "menuChar"; id: string }

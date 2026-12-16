@@ -107,7 +107,10 @@ red cards, green cards, blue cards, purple cards, colorless cards, status
 cards, curses, potions, relics and effects. Choose a category with a number or
 the arrow keys and press `Enter` to open its list. In a list, `n` / `p` turn
 pages, the arrow keys move the cursor, `Enter` opens the details and `Esc`
-steps back one layer at a time. Card details name the type and rarity;
+steps back one layer at a time. On a detail page, the up / down / left / right
+arrows move to the previous or next entry in the same category and wrap at both
+ends; `Esc` returns to the list with the cursor on the entry you last viewed.
+Card details name the type and rarity;
 upgradable cards show the base and upgraded versions side by side, while
 status cards and curses show their single printed form. Relics, potions and
 effects also list the keywords used by their rules.

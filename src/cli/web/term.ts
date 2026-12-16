@@ -22,7 +22,10 @@ export function webTerminal(container: HTMLElement): WebTerminal {
     letterSpacing: 0,
     cursorBlink: true,
     cursorStyle: "block",
-    scrollback: 2000,
+    // every frame repaints the whole screen from CURSOR_HOME, so there is no
+    // history worth scrolling back to; keeping any would let the wheel reveal
+    // stale rows behind the live frame
+    scrollback: 0,
     convertEol: false,
     allowTransparency: false,
     theme: {
@@ -35,6 +38,14 @@ export function webTerminal(container: HTMLElement): WebTerminal {
   const fitAddon = new FitAddon();
   term.loadAddon(fitAddon);
   term.open(container);
+  // With no scrollback xterm turns wheel events into up/down cursor
+  // sequences, which would move a list selection. The wheel is not a game
+  // input, so consume it before xterm can translate it.
+  term.attachCustomWheelEventHandler((ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    return false;
+  });
 
   const encoder = new TextEncoder();
   const overflows = (): boolean => {

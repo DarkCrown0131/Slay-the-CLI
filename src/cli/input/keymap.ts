@@ -251,8 +251,11 @@ function dispatch(key: Key, view: View): KeyAction | null {
         return null;
       }
       if (o.kind === "compendiumDetail") {
-        // the innermost compendium page: Esc returns to the entry's list row
+        // the innermost compendium page: arrows cycle through its category;
+        // Esc returns to the list row of the entry currently on screen
         if (key.kind === "esc") return ui({ type: "closeOverlay" });
+        if (key.kind === "down" || key.kind === "right") return o.next;
+        if (key.kind === "up" || key.kind === "left") return o.prev;
         return null;
       }
       // paged lists: deck / relics / pile / potions

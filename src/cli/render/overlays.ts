@@ -258,7 +258,10 @@ function compendiumDetailRows(
   if (paired) out.push(pad + cols.map((c) => theme.dim(padClip(center(c.caption, w), w))).join(gap));
   for (let r = 0; r < h; r++) out.push(pad + boxes.map((b) => b[r] ?? "").join(gap));
   out.push("");
-  out.push(center(theme.dim("[Esc] 返回"), width));
+  const navigation = overlay.prev === null || overlay.next === null
+    ? "[Esc] 返回"
+    : "[上/下/左/右] 切换  [Esc] 返回";
+  out.push(center(theme.dim(navigation), width));
   return out.slice(0, height).map((l) => padClip(l, width));
 }
 

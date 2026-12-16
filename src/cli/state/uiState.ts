@@ -286,6 +286,13 @@ export function applyUiAction(ui: UiState, act: PureUiAction): UiState {
       overlays[overlays.length - 1] = { ...top, index: next };
       return { ...ui, overlays };
     }
+    case "compendiumMove": {
+      const top = ui.overlays[ui.overlays.length - 1];
+      if (!top || top.kind !== "compendiumDetail") return ui;
+      const overlays = [...ui.overlays];
+      overlays[overlays.length - 1] = { ...top, entryId: act.entryId, index: act.index };
+      return { ...ui, overlays };
+    }
     case "menuChar":
       return isCharacterId(act.id) ? { ...ui, character: act.id } : ui;
     case "menuAsc":

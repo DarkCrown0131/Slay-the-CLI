@@ -67,9 +67,11 @@ with monospace fonts and ANSI color, and it also opens directly in a browser.
   relic modifiers. Inspecting any card, relic or potion explains its keywords
   in place.
 - **A compendium from the main menu.** Press `t` on the main menu to browse
-  every card, relic, potion and status effect by category. Upgradable cards
-  show the base and upgraded versions side by side, and effect descriptions
-  use the relic-free baseline with variables such as `X` left in place.
+  every card, relic, potion and status effect by category. On a detail page,
+  the arrow keys move between neighbouring entries in the same category and
+  wrap at both ends. Upgradable cards show the base and upgraded versions side
+  by side, and effect descriptions use the relic-free baseline with variables
+  such as `X` left in place.
 
 ## Getting started
 
