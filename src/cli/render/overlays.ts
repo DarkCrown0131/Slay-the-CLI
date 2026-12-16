@@ -205,6 +205,63 @@ function powerDetailRows(
   return out.slice(0, height).map((l) => padClip(l, width));
 }
 
+/** One compendium entry. Cards with a distinct upgraded state draw the base
+ *  and upgraded boxes side by side; relics, potions, powers, curses, statuses
+ *  and cards whose upgrade changes nothing draw one box. No live state here:
+ *  rules are the bare text and X stays a placeholder. */
+function compendiumDetailRows(
+  overlay: Extract<OverlayView, { kind: "compendiumDetail" }>,
+  width: number,
+  height: number,
+  theme: Theme,
+): string[] {
+  const alt = overlay.alt;
+  const pairW = Math.min(INSPECT_MAX_W, Math.floor((width - 4 - INSPECT_GAP) / 2));
+  const paired = alt !== null && pairW >= INSPECT_MIN_PAIR_W;
+  const w = paired ? pairW : Math.min(INSPECT_MAX_W, width - 4);
+  const base: InspectColumn = {
+    caption: "原版",
+    data: {
+      key: null,
+      cost: overlay.cost,
+      name: overlay.name,
+      color: overlay.color,
+      type: overlay.type,
+      targeted: overlay.targeted,
+      rules: inspectBody(overlay.rules, overlay.keywords),
+      dim: false,
+    },
+  };
+  const cols: InspectColumn[] = [base];
+  if (paired && alt !== null) {
+    cols.push({
+      caption: "升级版",
+      data: {
+        ...base.data,
+        cost: alt.cost,
+        name: alt.name,
+        rules: inspectBody(alt.rules, alt.keywords),
+        dim: true,
+      },
+    });
+  }
+  const tallest = cols.reduce(
+    (m, c) => Math.max(m, c.data.rules.flatMap((l) => (l.length === 0 ? [""] : wrapPlain(l, w - 4))).length),
+    0,
+  );
+  const h = Math.max(6, Math.min(4 + Math.max(1, tallest), height - (paired ? 4 : 3)));
+  const boxes = cols.map((c) => cardBox(c.data, w, h, theme));
+  const total = w * cols.length + INSPECT_GAP * (cols.length - 1);
+  const pad = " ".repeat(Math.max(0, Math.floor((width - total) / 2)));
+  const gap = " ".repeat(INSPECT_GAP);
+  const out: string[] = [""];
+  if (paired) out.push(pad + cols.map((c) => theme.dim(padClip(center(c.caption, w), w))).join(gap));
+  for (let r = 0; r < h; r++) out.push(pad + boxes.map((b) => b[r] ?? "").join(gap));
+  out.push("");
+  out.push(center(theme.dim("[Esc] 返回"), width));
+  return out.slice(0, height).map((l) => padClip(l, width));
+}
+
 export function renderOverlay(
   overlay: OverlayView,
   width: number,
@@ -243,6 +300,8 @@ export function renderOverlay(
       return inspectRows(overlay, width, height, theme);
     case "powerDetail":
       return powerDetailRows(overlay, width, height, theme);
+    case "compendiumDetail":
+      return compendiumDetailRows(overlay, width, height, theme);
     case "map": {
       // the whole map, exactly as the map screen draws it, minus the ability
       // to go anywhere. The frame's own hint row says how to get back, so the

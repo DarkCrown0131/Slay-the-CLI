@@ -345,6 +345,7 @@ export const watcherPowers: PowerDef[] = [
     kind: "buff",
     stacking: "intensity",
     turnBased: false,
+    keepAtZero: true, // the Brilliance tally starts at zero and must exist before the first gain
     hooks: {
       onChangeStance: (ctx, _from, to) => {
         const p = ctx.power!;

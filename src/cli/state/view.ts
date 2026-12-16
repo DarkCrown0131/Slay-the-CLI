@@ -60,31 +60,13 @@ import { glossary, type Keyword } from "../text/keywords";
 import { CARD_TYPE_ACCENTS } from "../text/runlogic";
 import { zhEventText } from "../text/zh-event";
 import { toAscii } from "../text/ascii";
+import { COMPENDIUM_CATEGORIES, RARITY_ZH, TYPE_ZH, compendiumCategory, compendiumEntries } from "../text/compendium";
+import type { CompendiumCategoryId } from "../text/compendium";
 import type { UiState, Overlay, PileName, InspectSource, PowerActor } from "./uiState";
-import { currentEraStart } from "./uiState";
+import { currentEraStart, menuCompendiumIdx } from "./uiState";
 import { cmd, ui as uiAct, type KeyAction } from "../input/actions";
 
 // --- view types ----------------------------------------------------------------
-
-/** Card type and rarity words, as the Chinese client prints them. */
-const TYPE_ZH: Record<string, string> = {
-  attack: "攻击",
-  skill: "技能",
-  power: "能力",
-  status: "状态",
-  curse: "诅咒",
-};
-
-const RARITY_ZH: Record<string, string> = {
-  basic: "基础",
-  common: "普通",
-  uncommon: "罕见",
-  rare: "稀有",
-  boss: "首领",
-  special: "特殊",
-  starter: "初始",
-  shop: "商店",
-};
 
 export type ViewMode =
   | "menu"
@@ -153,8 +135,10 @@ export interface MenuView {
   /** resolved focus index of the SETTINGS row (it moves with CONTINUE), so the
    *  keymap and the renderer never recompute the ordinals themselves */
   settingsIdx: number;
-  /** focus cursor: 0-3 heroes, 4 NEW RUN, then CONTINUE (when there is a save)
-   *  and SETTINGS at settingsIdx; null = no cursor */
+  /** resolved focus index of the COMPENDIUM row */
+  compendiumIdx: number;
+  /** focus cursor: 0-3 heroes, 4 NEW RUN, then COMPENDIUM and SETTINGS (with
+   *  CONTINUE between them when there is a save); null = no cursor */
   focusIdx: number | null;
 }
 
@@ -438,6 +422,19 @@ export type OverlayView =
       enter: KeyAction | null;
       index: number;
       count: number;
+    }
+  /** one compendium entry, read outside a run: base rules only, no relics
+   *  held and no live discounts. `alt` is the upgraded card beside the base. */
+  | {
+      kind: "compendiumDetail";
+      name: string;
+      cost: string | null;
+      color: string;
+      type: string;
+      targeted: boolean;
+      rules: string[];
+      keywords: Keyword[];
+      alt: { name: string; cost: string | null; rules: string[]; keywords: Keyword[] } | null;
     }
   | { kind: "log"; title: string; lines: string[]; currentFrom: number }
   /** the act map, read-only: check the road ahead from a shop or a campfire */
@@ -787,15 +784,17 @@ function buildHeader(g: GameState, bundle: ContentBundle): HeaderView {
 
 // --- per-screen view builders ------------------------------------------------------
 
-/** Menu focusables: 4 heroes, NEW RUN, CONTINUE (when present), SETTINGS. */
+/** Menu focusables: 4 heroes, NEW RUN, COMPENDIUM, CONTINUE (when present),
+ *  SETTINGS. */
 export function menuFocusCount(hasContinue: boolean): number {
-  return 6 + (hasContinue ? 1 : 0);
+  return 7 + (hasContinue ? 1 : 0);
 }
 
 /** Where the SETTINGS row sits. It goes last so the hero and NEW RUN ordinals
- *  never move, and CONTINUE keeps index 5 whenever it is there. */
+ *  never move. COMPENDIUM sits right before it, and CONTINUE keeps index 5
+ *  whenever it is there. */
 export function menuSettingsIdx(hasContinue: boolean): number {
-  return hasContinue ? 6 : 5;
+  return hasContinue ? 7 : 6;
 }
 
 /** The update line, in the game's voice. null when current or unknown. */
@@ -821,6 +820,7 @@ function buildMenu(ui: UiState, bundle: ContentBundle, focusI: number | null): M
     continueDesc,
     updateNotice: updateNoticeText(ui.update),
     settingsIdx: menuSettingsIdx(continueDesc !== null),
+    compendiumIdx: menuCompendiumIdx(continueDesc !== null),
     focusIdx: focusI !== null ? Math.min(focusI, count - 1) : null,
   };
 }
@@ -1741,6 +1741,146 @@ function settingsFocus(o: Extract<OverlayView, { kind: "list" }>, accent: string
   };
 }
 
+// --- compendium ------------------------------------------------------------
+
+/** The main-menu compendium: categories -> entries -> one entry's details.
+ *  It never has a GameState, so every number is the bare, relic-free base. */
+function buildCompendiumOverlay(
+  top: Extract<Overlay, { kind: "compendium" | "compendiumList" | "compendiumDetail" }>,
+  focusI: number | null,
+  bundle: ContentBundle,
+): OverlayView {
+  if (top.kind === "compendium") {
+    const items: RawItem[] = COMPENDIUM_CATEGORIES.map((cat, from) => {
+      const count = compendiumEntries(cat.id, bundle).length;
+      return {
+        label: cat.label,
+        sub: `${count} ${cat.unit}`,
+        action: uiAct({
+          type: "openOverlay",
+          overlay: { kind: "compendiumList", category: cat.id, page: 0, from },
+        }),
+      };
+    });
+    return { kind: "list", id: "compendium", title: "图鉴 - 选择分类", list: makeList(items, 0, focusI ?? 0) };
+  }
+  if (top.kind === "compendiumList") {
+    const cat = compendiumCategory(top.category);
+    const entries = compendiumEntries(top.category, bundle);
+    const items: RawItem[] = entries.map((e, index) => ({
+      label: e.name,
+      sub: e.sub,
+      action: uiAct({
+        type: "openOverlay",
+        overlay: { kind: "compendiumDetail", category: top.category, entryId: e.id, index },
+      }),
+    }));
+    // Land the cursor on the first row of the page that was asked for, so
+    // Enter works immediately and arrow keys continue from that row.
+    const first = entries.length > 0 ? Math.min(top.page * LIST_PAGE_SIZE, entries.length - 1) : null;
+    return {
+      kind: "list",
+      id: "compendiumList",
+      title: `${cat.label} - ${entries.length} ${cat.unit}`,
+      list: makeList(items, top.page, focusI ?? first),
+    };
+  }
+  return describeCompendiumEntry(top.category, top.entryId, bundle);
+}
+
+function plainLines(text: string): string[] {
+  return text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .map(toAscii);
+}
+
+function describeCompendiumEntry(
+  category: CompendiumCategoryId,
+  entryId: string,
+  bundle: ContentBundle,
+): Extract<OverlayView, { kind: "compendiumDetail" }> {
+  if (category === "relic") {
+    const def = bundle.relics.get(entryId);
+    return {
+      kind: "compendiumDetail",
+      name: toAscii(relicName(bundle, entryId)),
+      cost: null,
+      color: TIP_COLOR.relic,
+      type: `遗物 - ${RARITY_ZH[def?.tier ?? ""] ?? "?"}`,
+      targeted: false,
+      rules: relicLines(entryId).map(toAscii),
+      keywords: relicGlossary(entryId),
+      alt: null,
+    };
+  }
+  if (category === "potion") {
+    const def = bundle.potions.get(entryId);
+    return {
+      kind: "compendiumDetail",
+      name: toAscii(potionName(bundle, entryId)),
+      cost: null,
+      color: TIP_COLOR.potion,
+      type: `药水 - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
+      targeted: def?.targeted ?? false,
+      // false: the bare bottle, without Sacred Bark's doubling
+      rules: plainLines(potionText(entryId, false)),
+      keywords: potionGlossary(entryId, false),
+      alt: null,
+    };
+  }
+  if (category === "power") {
+    const def = bundle.powers.get(entryId);
+    const kind = powerKindOf(bundle, entryId);
+    return {
+      kind: "compendiumDetail",
+      name: toAscii(powerName(bundle, entryId)),
+      cost: null,
+      color: POWER_COLOR[kind]!,
+      type: `效果 - ${POWER_KIND_ZH[kind]}`,
+      targeted: false,
+      // undefined keeps X (Y) as the placeholder; no relic rewrites follow
+      rules: plainLines(powerText(entryId)),
+      keywords: glossary([powerRawText(entryId)]),
+      alt: null,
+    };
+  }
+  const def = bundle.cards.get(entryId);
+  const base = {
+    name: toAscii(cardName(bundle, entryId, 0)),
+    cost: def ? masterCostLabel(masterCardCost(def, 0)) : null,
+    rules: cardRules(entryId, 0),
+    keywords: cardGlossary(entryId, 0),
+  };
+  let alt: { name: string; cost: string | null; rules: string[]; keywords: Keyword[] } | null = null;
+  // Curses and statuses have no second printed state. A few cards (BETA)
+  // have an upgraded name but identical numbers and text, so no second card.
+  if (def !== undefined && def.type !== "curse" && def.type !== "status") {
+    const up = {
+      name: toAscii(cardName(bundle, entryId, 1)),
+      cost: masterCostLabel(masterCardCost(def, 1)),
+      rules: cardRules(entryId, 1),
+      keywords: cardGlossary(entryId, 1),
+    };
+    if (
+      up.cost !== base.cost ||
+      up.rules.join("\n") !== base.rules.join("\n") ||
+      JSON.stringify(up.keywords) !== JSON.stringify(base.keywords)
+    ) {
+      alt = up;
+    }
+  }
+  return {
+    kind: "compendiumDetail",
+    ...base,
+    color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
+    type: `${TYPE_ZH[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
+    targeted: def?.target === "enemy",
+    alt,
+  };
+}
+
 // --- status-effect browser -------------------------------------------------
 
 /** The combatants the browser lists: the hero first, then every enemy still
@@ -2338,6 +2478,19 @@ function menuFocus(ui: UiState, bundle: ContentBundle, screen: MenuView): FocusI
       },
     };
   }
+  if (idx === screen.compendiumIdx) {
+    return {
+      count,
+      idx,
+      tooltip: {
+        chip: "选项",
+        color: CHARACTER_COLORS[ui.character] ?? TIP_COLOR.choice,
+        name: "图鉴",
+        meta: "",
+        lines: ["浏览全部卡牌、药水、遗物与状态效果，规则均按无遗物基准显示。"],
+      },
+    };
+  }
   return {
     count,
     idx,
@@ -2676,7 +2829,7 @@ function hintFor(
   switch (mode) {
     case "menu": {
       const m = view.screen as MenuView;
-      return `[1-4] 角色  [a/A] 进阶  [s] 种子  [n] 新游戏${m.continueDesc ? "  [c] 继续" : ""}  [q] 退出`;
+      return `[1-4] 角色  [a/A] 进阶  [s] 种子  [n] 新游戏${m.continueDesc ? "  [c] 继续" : ""}  [t] 图鉴  [q] 退出`;
     }
     case "textInput":
       return "输入种子 - [Enter] 确认  [Esc] 取消";
@@ -2695,6 +2848,7 @@ function hintFor(
       if (o.kind === "confirmQuit") return "[y] 退出  [n] 继续游戏";
       if (o.kind === "potionMenu") return "[Enter/u] 使用  [d] 丢弃  [Esc] 取消";
       if (o.kind === "powerDetail") return "[Esc] 返回";
+      if (o.kind === "compendiumDetail") return "[Esc] 返回";
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";
@@ -2704,6 +2858,10 @@ function hintFor(
       if (o.kind === "map") return "[上/下] 滚动  [Esc/m] 关闭";
       if (o.kind === "list" && o.id === "settings") return "[1/Enter] 切换  [Esc] 关闭";
       const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      if (o.kind === "list" && o.id === "compendium") return "[1-0/Enter] 选择分类  [Esc] 关闭";
+      if (o.kind === "list" && o.id === "compendiumList") {
+        return `[1-0/Enter] 查看详情${paging}  [Esc] 返回`;
+      }
       if (o.kind === "list" && o.id === "deck") return `[1-0] 选择${paging}${insp}  [Esc] 关闭`;
       if (o.kind === "list" && o.id === "potions") return `[1-9] 药水${paging}${insp}  [Esc] 关闭`;
       if (o.kind === "list" && o.id === "powers") return `[1-0] 选择对象${paging}  [Esc] 关闭`;
@@ -2744,17 +2902,24 @@ export function buildView(game: GameState | null, ui: UiState, bundle: ContentBu
   // menu (no game or explicitly on the menu screen)
   const room = game?.run.room ?? null;
   if (ui.screen === "menu" || !game || !room) {
-    // settings is the one overlay that opens without a run. Every other kind
-    // needs a GameState, so the menu keeps ignoring them exactly as before.
+    // Settings and the compendium are the overlays that open without a run.
+    // Every other kind needs a GameState, so the menu ignores them as before.
     const menuTop = ui.overlays[ui.overlays.length - 1];
     const overlayRaw = ui.focus && ui.focus.scope === "overlay" ? ui.focus.idx : null;
-    const overlay = menuTop?.kind === "settings" ? buildSettingsOverlay(ui, overlayRaw) : null;
+    const overlay =
+      menuTop?.kind === "settings"
+        ? buildSettingsOverlay(ui, overlayRaw)
+        : menuTop && (menuTop.kind === "compendium" || menuTop.kind === "compendiumList" || menuTop.kind === "compendiumDetail")
+          ? buildCompendiumOverlay(menuTop, overlayRaw, bundle)
+          : null;
     const mode: ViewMode = overlay ? "overlay" : ui.seedEdit ? "textInput" : "menu";
     const menuRaw = mode === "menu" && ui.focus && ui.focus.scope === "menu" ? ui.focus.idx : null;
     const screen = buildMenu(ui, bundle, menuRaw);
     const accent = CHARACTER_COLORS[ui.character] ?? "#54689a";
     const focus: FocusInfo = overlay
-      ? settingsFocus(overlay, accent)
+      ? overlay.kind === "list"
+        ? settingsFocus(overlay, accent)
+        : NO_FOCUS
       : mode === "menu"
         ? menuFocus(ui, bundle, screen)
         : NO_FOCUS;

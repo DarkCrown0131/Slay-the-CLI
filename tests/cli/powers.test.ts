@@ -206,4 +206,25 @@ describe("live rule text", () => {
     };
     expect(detailOf({ game: g, ui }).type).toBe("已消失");
   });
+
+  test("the three internal engine markers never surface as status chips or list rows", () => {
+    const markers = ["HEAL_FOR_UNBLOCKED_DAMAGE", "PLATED_ARMOR_BREAK_STUN", "AWAKENED_REBIRTH"];
+    const f = fxPowerList();
+    const g = structuredClone(f.game!);
+    for (const id of markers) expect(bundle.powers.get(id)?.hidden).toBe(true);
+    g.combat!.monsters[0]!.powers = [...markers.map((id) => ({ id, amount: 1, justApplied: false, data: null })), { id: "VULNERABLE", amount: 2, justApplied: false, data: null }];
+    g.combat!.player.powers = markers.map((id) => ({ id, amount: 1, justApplied: false, data: null }));
+    const ui = {
+      ...f.ui,
+      overlays: [{ kind: "powerList" as const, actor: { of: "enemy" as const, idx: g.combat!.monsters[0]!.idx }, page: 0 }],
+    };
+    const list = listOf({ game: g, ui });
+    if (list.id !== "powerList") throw new Error("expected powerList");
+    expect(list.list.items.map((it) => it.label)).toEqual(["易伤  (2)  [减益]"]);
+    // The plain combat frame, without the viewer overlay, carries the chips.
+    const frame = viewOf({ game: g, ui: { ...ui, overlays: [] } });
+    if (frame.screen.kind !== "combat") throw new Error(`expected combat screen, got ${frame.screen.kind}`);
+    expect(frame.screen.you.powers.map((p) => p.name)).toEqual([]);
+    expect(frame.screen.enemies[0]!.powers.map((p) => p.name)).toEqual(["易伤"]);
+  });
 });

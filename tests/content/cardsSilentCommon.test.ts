@@ -282,7 +282,7 @@ describe("PIERCING_WAIL", () => {
       expect(pileNames(s, "exhaust")).toContain("PIERCING_WAIL");
       s = endTurn(s);
       expect(s.run.hp).toBe(70 - Math.max(0, 10 - n)); // weakened hit
-      expect(monsterPower(s, "STRENGTH")).toBe(0); // restored after its turn
+      expect(monsterPower(s, "STRENGTH")).toBeUndefined(); // back to zero: the entry is gone, not left as Strength 0
       s = endTurn(s);
       expect(s.run.hp).toBe(70 - Math.max(0, 10 - n) - 10); // back to full damage
     }

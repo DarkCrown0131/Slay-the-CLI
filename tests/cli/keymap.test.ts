@@ -405,13 +405,14 @@ describe("settings", () => {
     expect(mapKey(ch("S"), viewOf(fxRest()))).toEqual(openSettings);
   });
 
-  test("the menu SETTINGS row sits last and Enter opens it", () => {
+  test("the menu SETTINGS row sits next to the compendium entry and Enter opens it", () => {
     const f = fxMenu();
     const m = viewOf(f).screen;
     if (m.kind !== "menu") throw new Error("expected the menu");
-    // with a save present: 4 heroes, NEW RUN, CONTINUE, SETTINGS
-    expect(m.settingsIdx).toBe(6);
-    expect(viewOf(f).focusCount).toBe(7);
+    // with a save present: 4 heroes, NEW RUN, CONTINUE, COMPENDIUM, SETTINGS
+    expect(m.compendiumIdx).toBe(6);
+    expect(m.settingsIdx).toBe(7);
+    expect(viewOf(f).focusCount).toBe(8);
     const onSettings = { ...f, ui: { ...f.ui, focus: { scope: "menu", idx: m.settingsIdx } } };
     expect(mapKey(ENTER, viewOf(onSettings))).toEqual(openSettings);
   });
@@ -421,8 +422,9 @@ describe("settings", () => {
     const noSave = { ...f, ui: { ...f.ui, menuSave: null } };
     const m = viewOf(noSave).screen;
     if (m.kind !== "menu") throw new Error("expected the menu");
-    expect(m.settingsIdx).toBe(5);
-    expect(viewOf(noSave).focusCount).toBe(6);
+    expect(m.compendiumIdx).toBe(5);
+    expect(m.settingsIdx).toBe(6);
+    expect(viewOf(noSave).focusCount).toBe(7);
     const onNewRun = { ...noSave, ui: { ...noSave.ui, focus: { scope: "menu", idx: 4 } } };
     expect(mapKey(ENTER, viewOf(onNewRun))).toEqual({ kind: "ui", act: { type: "newRun" } });
   });

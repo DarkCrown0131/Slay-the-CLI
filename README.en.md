@@ -66,6 +66,10 @@ with monospace fonts and ANSI color, and it also opens directly in a browser.
   effects and those of every enemy, with stack counts and the real numbers after
   relic modifiers. Inspecting any card, relic or potion explains its keywords
   in place.
+- **A compendium from the main menu.** Press `t` on the main menu to browse
+  every card, relic, potion and status effect by category. Upgradable cards
+  show the base and upgraded versions side by side, and effect descriptions
+  use the relic-free baseline with variables such as `X` left in place.
 
 ## Getting started
 
@@ -129,6 +133,7 @@ the background update check, and troubleshooting.
 | `e` | End turn |
 | `i` | Inspect the card, relic or potion under the cursor; `j` / `k` step through, `Enter` uses it directly |
 | `s` | Open the status viewer in combat; edit the seed on the main menu |
+| `t` | Open the compendium from the main menu |
 | `d` / `r` / `p` | Deck / relics / potions |
 | `w` / `x` / `z` | Draw pile / discard pile / exhaust pile |
 | `m` / `l` | View the map / combat log |
@@ -161,10 +166,10 @@ None of these are mockups: each is the renderer's output for a real snapshot
 fixture, drawn into SVG by `tools/gen-readme-shots.ts`, so it cannot drift from
 the game interface.
 
-**Main menu.** Four characters, Ascension and seed controls, the settings entry,
-and the Ironclad's ASCII portrait.
+**Main menu.** Four characters, Ascension and seed controls, the compendium and
+settings entries, and the Ironclad's ASCII portrait.
 
-![Main menu: four character cards, Ascension and seed settings, the settings entry and the Ironclad's ASCII portrait](docs/shots/menu.svg)
+![Main menu: four character cards, Ascension and seed settings, the compendium and settings entries and the Ironclad's ASCII portrait](docs/shots/menu.svg)
 
 **Combat.** Enemy intents at the top, the hand and combat information in the
 middle, and every creature tinted with the average color of its own artwork.

@@ -272,6 +272,7 @@ export const act34MonsterPowers: PowerDef[] = [
     // onDeath). Same halfDead end-of-round mechanism as REGROW.
     id: "AWAKENED_REBIRTH",
     name: "Rebirth",
+    hidden: true, // internal rebirth countdown, never shown
     kind: "buff",
     stacking: "none",
     turnBased: false,

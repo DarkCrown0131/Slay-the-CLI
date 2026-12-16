@@ -282,6 +282,8 @@ export const ironcladPowers: PowerDef[] = [
     hooks: {
       atEndOfTurn: (ctx, isPlayerTurn) => {
         if (!isPlayerTurn) return;
+        // The paired temporary Strength is on the same actor; subtracting it
+        // back to zero removes the Strength entry rather than leaving a 0.
         ctx.queue.addToBottom({
           kind: "applyPower",
           source: ctx.owner,

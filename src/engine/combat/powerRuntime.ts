@@ -59,17 +59,23 @@ export function applyPower(
   const justApplied =
     def.turnBased && target.kind === "player" && source !== null && source.kind === "monster";
 
+  // Intensity is a visible stack of magnitude, never a zero entry. A power
+  // allowed to go negative still loses its entry when it comes back to zero:
+  // Flex's end-of-turn Strength -2 must not leave "Strength 0" behind.
+  const vanished = (amount: number): boolean =>
+    def.keepAtZero !== true && def.stacking === "intensity" && (amount === 0 || (amount < 0 && !def.canGoNegative));
   const existing = powers.find((p) => p.id === powerId);
   if (existing) {
     if (def.stacking === "intensity" || def.stacking === "duration") {
       existing.amount = Math.max(-AMOUNT_CAP, Math.min(AMOUNT_CAP, existing.amount + amount));
-      if (!def.canGoNegative && existing.amount <= 0 && def.stacking === "intensity") {
+      if (vanished(existing.amount)) {
         removePower(ctx, target, powerId);
         return;
       }
     }
     // "none": no restack
   } else {
+    if (vanished(amount)) return;
     powers.push({ id: powerId, amount, justApplied, data: null });
     def.onApply?.(ctx, target, amount);
   }

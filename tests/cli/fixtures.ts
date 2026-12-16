@@ -581,6 +581,31 @@ export function fxPowerDetail(): Fixture {
   };
 }
 
+/** Main-menu compendium: the ten category list, then an entry list and one detail. */
+export function fxCompendium(): Fixture {
+  return { game: null, ui: { ...initialUiState({ seed: "SPIRE" }), overlays: [{ kind: "compendium" }] } };
+}
+
+export function fxCompendiumList(): Fixture {
+  return {
+    game: null,
+    ui: {
+      ...initialUiState({ seed: "SPIRE" }),
+      overlays: [{ kind: "compendiumList", category: "power", page: 0 }],
+    },
+  };
+}
+
+export function fxCompendiumDetail(): Fixture {
+  return {
+    game: null,
+    ui: {
+      ...initialUiState({ seed: "SPIRE" }),
+      overlays: [{ kind: "compendiumDetail", category: "red", entryId: "FLEX", index: 17 }],
+    },
+  };
+}
+
 export const FIXTURES: Record<string, () => Fixture> = {
   menu: fxMenu,
   "menu-update": fxMenuUpdate,
@@ -613,6 +638,9 @@ export const FIXTURES: Record<string, () => Fixture> = {
   powers: fxPowers,
   "power-list": fxPowerList,
   "power-detail": fxPowerDetail,
+  compendium: fxCompendium,
+  "compendium-list": fxCompendiumList,
+  "compendium-detail": fxCompendiumDetail,
   "combat-crowd": fxCombatCrowd,
   "combat-runic-dome": fxCombatRunicDome,
   "shop-map-overlay": fxShopMapOverlay,

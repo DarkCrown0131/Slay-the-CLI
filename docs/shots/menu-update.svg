@@ -235,12 +235,15 @@
 <text x="842" y="163" fill="#f0e8d2" font-weight="bold">#</text>
 <text x="851" y="163" fill="#f0e8d2" font-weight="bold">#</text>
 <text x="860" y="163" fill="#f0e8d2" font-weight="bold">#</text>
-<text x="527" y="181" fill="#c9d0e0" opacity="0.55">v</text>
-<text x="536" y="181" fill="#c9d0e0" opacity="0.55">0</text>
-<text x="545" y="181" fill="#c9d0e0" opacity="0.55">.</text>
-<text x="554" y="181" fill="#c9d0e0" opacity="0.55">8</text>
-<text x="563" y="181" fill="#c9d0e0" opacity="0.55">.</text>
-<text x="572" y="181" fill="#c9d0e0" opacity="0.55">3</text>
+<text x="491" y="181" fill="#c9d0e0" opacity="0.55">中</text>
+<text x="509" y="181" fill="#c9d0e0" opacity="0.55">文</text>
+<text x="527" y="181" fill="#c9d0e0" opacity="0.55">版</text>
+<text x="554" y="181" fill="#c9d0e0" opacity="0.55">v</text>
+<text x="563" y="181" fill="#c9d0e0" opacity="0.55">0</text>
+<text x="572" y="181" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="581" y="181" fill="#c9d0e0" opacity="0.55">9</text>
+<text x="590" y="181" fill="#c9d0e0" opacity="0.55">.</text>
+<text x="599" y="181" fill="#c9d0e0" opacity="0.55">0</text>
 <text x="68" y="217" fill="#c25454" font-weight="bold">+</text>
 <text x="77" y="217" fill="#c25454" font-weight="bold">=</text>
 <text x="86" y="217" fill="#c25454" font-weight="bold">[</text>
@@ -581,10 +584,15 @@
 <text x="779" y="379" fill="#c9d0e0" font-weight="bold">1</text>
 <text x="788" y="379" fill="#c9d0e0" font-weight="bold">幕</text>
 <text x="284" y="397" fill="#6f7a92" font-weight="bold">[</text>
-<text x="293" y="397" fill="#6f7a92" font-weight="bold">S</text>
+<text x="293" y="397" fill="#6f7a92" font-weight="bold">t</text>
 <text x="302" y="397" fill="#6f7a92" font-weight="bold">]</text>
-<text x="320" y="397" fill="#6f7a92" font-weight="bold">设</text>
-<text x="338" y="397" fill="#6f7a92" font-weight="bold">置</text>
+<text x="320" y="397" fill="#6f7a92" font-weight="bold">图</text>
+<text x="338" y="397" fill="#6f7a92" font-weight="bold">鉴</text>
+<text x="410" y="397" fill="#6f7a92" font-weight="bold">[</text>
+<text x="419" y="397" fill="#6f7a92" font-weight="bold">S</text>
+<text x="428" y="397" fill="#6f7a92" font-weight="bold">]</text>
+<text x="446" y="397" fill="#6f7a92" font-weight="bold">设</text>
+<text x="464" y="397" fill="#6f7a92" font-weight="bold">置</text>
 <text x="266" y="433" fill="#ffd75e">尖</text>
 <text x="284" y="433" fill="#ffd75e">塔</text>
 <text x="302" y="433" fill="#ffd75e">已</text>
@@ -842,8 +850,13 @@
 <text x="464" y="685" fill="#c9d0e0" opacity="0.55">继</text>
 <text x="482" y="685" fill="#c9d0e0" opacity="0.55">续</text>
 <text x="518" y="685" fill="#c9d0e0" opacity="0.55">[</text>
-<text x="527" y="685" fill="#c9d0e0" opacity="0.55">q</text>
+<text x="527" y="685" fill="#c9d0e0" opacity="0.55">t</text>
 <text x="536" y="685" fill="#c9d0e0" opacity="0.55">]</text>
-<text x="554" y="685" fill="#c9d0e0" opacity="0.55">退</text>
-<text x="572" y="685" fill="#c9d0e0" opacity="0.55">出</text>
+<text x="554" y="685" fill="#c9d0e0" opacity="0.55">图</text>
+<text x="572" y="685" fill="#c9d0e0" opacity="0.55">鉴</text>
+<text x="608" y="685" fill="#c9d0e0" opacity="0.55">[</text>
+<text x="617" y="685" fill="#c9d0e0" opacity="0.55">q</text>
+<text x="626" y="685" fill="#c9d0e0" opacity="0.55">]</text>
+<text x="644" y="685" fill="#c9d0e0" opacity="0.55">退</text>
+<text x="662" y="685" fill="#c9d0e0" opacity="0.55">出</text>
 </svg>

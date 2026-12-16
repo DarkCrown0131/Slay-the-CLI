@@ -8,6 +8,7 @@ import type { PureUiAction } from "../input/actions";
 import type { GameEvent } from "../../engine/game";
 import type { ContentBundle } from "../../engine/content/defs";
 import { formatEvent } from "../text/logfmt";
+import type { CompendiumCategoryId } from "../text/compendium";
 
 export type PileName = "draw" | "discard" | "exhaust";
 export type DeckOverlayMode = "view" | "smith" | "remove";
@@ -42,6 +43,13 @@ export type Overlay =
   /** the act map as a read-only overlay (no travel) */
   | { kind: "map" }
   | { kind: "settings" }
+  /** the main-menu compendium: categories -> entries -> one entry's details.
+   *  Each layer is its own overlay, so Esc simply pops back to the one below. */
+  | { kind: "compendium" }
+  /** `from` is the root category row to return the cursor to */
+  | { kind: "compendiumList"; category: CompendiumCategoryId; page: number; from?: number }
+  /** `index` is the entry's position in its category list, restored on Esc */
+  | { kind: "compendiumDetail"; category: CompendiumCategoryId; entryId: string; index?: number }
   | { kind: "confirmQuit" };
 
 /** A combatant named rather than captured, like InspectSource: the viewer
@@ -202,8 +210,30 @@ export function applyUiAction(ui: UiState, act: PureUiAction): UiState {
   switch (act.type) {
     case "openOverlay":
       return { ...ui, overlays: [...ui.overlays, act.overlay], targeting: null, focus: null };
-    case "closeOverlay":
-      return { ...ui, overlays: ui.overlays.slice(0, -1), focus: null };
+    case "closeOverlay": {
+      const closing = ui.overlays[ui.overlays.length - 1];
+      const rest = ui.overlays.slice(0, -1);
+      // Leaving the compendium returns the menu cursor to the row that opened
+      // it, so the next Enter re-opens the book instead of starting a run.
+      if (ui.screen === "menu" && closing) {
+        if (closing.kind === "compendium") {
+          return {
+            ...ui,
+            overlays: rest,
+            focus: { scope: "menu", idx: menuCompendiumIdx(ui.menuSave !== null) },
+          };
+        }
+        // Stepping out of an entry returns to the row and page it was read
+        // from; stepping out of a category returns to that category's row.
+        if (closing.kind === "compendiumDetail" && closing.index !== undefined) {
+          return { ...ui, overlays: rest, focus: { scope: "overlay", idx: closing.index } };
+        }
+        if (closing.kind === "compendiumList") {
+          return { ...ui, overlays: rest, focus: { scope: "overlay", idx: closing.from ?? 0 } };
+        }
+      }
+      return { ...ui, overlays: rest, focus: null };
+    }
     case "closeAllOverlays":
       return { ...ui, overlays: [], focus: null };
     case "page": {
@@ -285,4 +315,9 @@ export function applyUiAction(ui: UiState, act: PureUiAction): UiState {
     case "toast":
       return { ...ui, toast: act.text };
   }
+}
+
+/** Menu cursor index of the compendium row: after the run actions. */
+export function menuCompendiumIdx(hasContinue: boolean): number {
+  return hasContinue ? 6 : 5;
 }

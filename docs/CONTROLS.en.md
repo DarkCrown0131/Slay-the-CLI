@@ -26,6 +26,7 @@ Number keys select, letters act.
 | `n` / `c` | new run, continue (on the menu) |
 | `a` / `A` | ascension up and down (on the menu); `+` and `-` also work |
 | `s` | edit the seed (on the menu); status effects (in combat) |
+| `t` | open the compendium (on the main menu) |
 | `S` | settings, from the menu or from anywhere in a run |
 | `q` | quit: instant on the menu, `[y]`/`[n]` confirmation mid-run |
 | `Ctrl+C` | quit immediately from anywhere, still safely |
@@ -97,6 +98,24 @@ up there too: Paper Phrog's Vulnerable reads 75% instead of 50%, Odd Mushroom
 turns your own Vulnerable into 25%, and Paper Krane makes Weak on enemies cost
 them 40%. `n` and `p` page any list, the arrows move the cursor, and `Esc`
 steps back one layer at a time.
+
+## Compendium
+
+Press `t` on the main menu, or move the cursor to the compendium entry and
+press `Enter`, to open it. The first layer has ten independent categories:
+red cards, green cards, blue cards, purple cards, colorless cards, status
+cards, curses, potions, relics and effects. Choose a category with a number or
+the arrow keys and press `Enter` to open its list. In a list, `n` / `p` turn
+pages, the arrow keys move the cursor, `Enter` opens the details and `Esc`
+steps back one layer at a time. Card details name the type and rarity;
+upgradable cards show the base and upgraded versions side by side, while
+status cards and curses show their single printed form. Relics, potions and
+effects also list the keywords used by their rules.
+
+The compendium never reads the current run. Effect text always uses the
+relic-free baseline and leaves variables such as `X` in place. Three markers
+used only inside the engine never appear in monster panels, combat status
+lists or the compendium.
 
 ## The layout is fluid
 

@@ -407,16 +407,19 @@ function applyPower(ctx, source, target, powerId, amount) {
     }
   }
   const justApplied = def.turnBased && target.kind === "player" && source !== null && source.kind === "monster";
+  const vanished = (amount2) => def.keepAtZero !== true && def.stacking === "intensity" && (amount2 === 0 || amount2 < 0 && !def.canGoNegative);
   const existing = powers.find((p) => p.id === powerId);
   if (existing) {
     if (def.stacking === "intensity" || def.stacking === "duration") {
       existing.amount = Math.max(-AMOUNT_CAP, Math.min(AMOUNT_CAP, existing.amount + amount));
-      if (!def.canGoNegative && existing.amount <= 0 && def.stacking === "intensity") {
+      if (vanished(existing.amount)) {
         removePower(ctx, target, powerId);
         return;
       }
     }
   } else {
+    if (vanished(amount))
+      return;
     powers.push({ id: powerId, amount, justApplied, data: null });
     def.onApply?.(ctx, target, amount);
   }
@@ -13599,6 +13602,7 @@ var watcherPowers = [
     kind: "buff",
     stacking: "intensity",
     turnBased: false,
+    keepAtZero: true,
     hooks: {
       onChangeStance: (ctx, _from, to) => {
         const p = ctx.power;
@@ -16206,6 +16210,7 @@ var act2MonsterPowers = [
   {
     id: "HEAL_FOR_UNBLOCKED_DAMAGE",
     name: "Vampiric",
+    hidden: true,
     kind: "buff",
     stacking: "none",
     turnBased: false,
@@ -16220,6 +16225,7 @@ var act2MonsterPowers = [
   {
     id: "PLATED_ARMOR_BREAK_STUN",
     name: "Armor Break Stun",
+    hidden: true,
     kind: "buff",
     stacking: "none",
     turnBased: false,
@@ -17638,6 +17644,7 @@ var act34MonsterPowers = [
   {
     id: "AWAKENED_REBIRTH",
     name: "Rebirth",
+    hidden: true,
     kind: "buff",
     stacking: "none",
     turnBased: false,
@@ -24073,7 +24080,7 @@ var POWER_ZH = {
   FORESIGHT: "先见之明",
   FRAIL: "脆弱",
   FREE_ATTACK_POWER: "免费攻击",
-  GENERIC_STRENGTH_UP: "力量提升",
+  GENERIC_STRENGTH_UP: "镣铐",
   GROWTH: "成长",
   HEATSINK: "散热",
   HELLO_WORLD: "你好",
@@ -24171,7 +24178,7 @@ var POWER_ZH = {
   NORMALITY: "凡庸",
   PAIN: "疼痛",
   PLATED_ARMOR_BREAK_STUN: "铠甲破裂眩晕",
-  REGROW: "再生",
+  REGROW: "生命链接",
   STRENGTH_UP: "力量提升",
   WELL_LAID_PLANS: "计划妥当",
   WRAITH_FORM_POWER: "幽魂形态"
@@ -24409,7 +24416,7 @@ var MOVE_ZH = {
   RAKE: "耙伤",
   RALLY: "集合",
   REBIRTH: "重生",
-  REGROW: "再生",
+  REGROW: "生命链接",
   REINCARNATE: "转生",
   REPULSE: "击退",
   REVERBERATE: "回荡",
@@ -29372,7 +29379,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.8.3",
+  version: "0.9.0",
   private: true,
   type: "module",
   scripts: {
@@ -29403,6 +29410,7 @@ var VERSION_LABEL = `v${VERSION}`;
 
 // src/cli/render/menu.ts
 var TITLE = "SLAY THE CLI";
+var EDITION_VERSION = `中文版 ${VERSION_LABEL}`;
 function accentOf(id) {
   return CHARACTER_COLORS[id] ?? "#54689a";
 }
@@ -29480,7 +29488,9 @@ function renderMenu(screen, width, height, theme) {
   } else {
     block.push(`${ctrlPad}${newRunStyled}`);
   }
-  block.push(`${ctrlPad}${styleAction("[S] 设置", screen.settingsIdx, C.dim)}`);
+  const compStyled = styleAction("[t] 图鉴", screen.compendiumIdx, C.dim);
+  const setStyled = styleAction("[S] 设置", screen.settingsIdx, C.dim);
+  block.push(`${ctrlPad}${compStyled}    ${setStyled}`);
   if (screen.updateNotice !== null) {
     block.push("");
     block.push(`${ctrlPad}${theme.fg(C.current, screen.updateNotice)}`);
@@ -29493,7 +29503,7 @@ function renderMenu(screen, width, height, theme) {
   } else {
     head.push(center(theme.bold(theme.fg(C.bright, TITLE)), width));
   }
-  head.push(center(theme.dim(VERSION_LABEL), width));
+  head.push(center(theme.dim(EDITION_VERSION), width));
   head.push("");
   if (boxRowW > width || head.length + block.length > height) {
     return renderMenuFallback(screen, width, height, theme);
@@ -29525,7 +29535,7 @@ function renderMenuFallback(screen, width, height, theme) {
   const out = [];
   out.push("");
   out.push(center(theme.bold(theme.fg(C.bright, TITLE)), width));
-  out.push(center(theme.dim(VERSION_LABEL), width));
+  out.push(center(theme.dim(EDITION_VERSION), width));
   out.push("");
   screen.characters.forEach((ch, i) => {
     const accent = accentOf(ch.id);
@@ -29552,8 +29562,11 @@ function renderMenuFallback(screen, width, height, theme) {
     const cont = `${screen.focusIdx === 5 ? ">" : " "} [c] 继续 - ${screen.continueDesc}`;
     out.push(screen.focusIdx === 5 ? ` ${theme.bold(theme.fg(accentFb, cont))}` : `  ${theme.fg(C.text, cont.slice(2))}`);
   }
+  const compendium = `${screen.focusIdx === screen.compendiumIdx ? ">" : " "} [t] 图鉴`;
   const settings = `${screen.focusIdx === screen.settingsIdx ? ">" : " "} [S] 设置`;
-  out.push(screen.focusIdx === screen.settingsIdx ? ` ${theme.bold(theme.fg(accentFb, settings))}` : `  ${theme.fg(C.dim, settings.slice(2))}`);
+  const compStyled = screen.focusIdx === screen.compendiumIdx ? ` ${theme.bold(theme.fg(accentFb, compendium))}` : `  ${theme.fg(C.dim, compendium.slice(2))}`;
+  const setStyled = screen.focusIdx === screen.settingsIdx ? ` ${theme.bold(theme.fg(accentFb, settings))}` : `  ${theme.fg(C.dim, settings.slice(2))}`;
+  out.push(`${compStyled}    ${setStyled}`);
   if (screen.updateNotice !== null) {
     out.push(`  ${theme.fg(C.current, screen.updateNotice)}`);
   }
@@ -30956,6 +30969,52 @@ function powerDetailRows(overlay, width, height, theme) {
   out.push(center(theme.dim("[Esc] 返回"), width));
   return out.slice(0, height).map((l) => padClip(l, width));
 }
+function compendiumDetailRows(overlay, width, height, theme) {
+  const alt = overlay.alt;
+  const pairW = Math.min(INSPECT_MAX_W, Math.floor((width - 4 - INSPECT_GAP) / 2));
+  const paired = alt !== null && pairW >= INSPECT_MIN_PAIR_W;
+  const w = paired ? pairW : Math.min(INSPECT_MAX_W, width - 4);
+  const base = {
+    caption: "原版",
+    data: {
+      key: null,
+      cost: overlay.cost,
+      name: overlay.name,
+      color: overlay.color,
+      type: overlay.type,
+      targeted: overlay.targeted,
+      rules: inspectBody(overlay.rules, overlay.keywords),
+      dim: false
+    }
+  };
+  const cols = [base];
+  if (paired && alt !== null) {
+    cols.push({
+      caption: "升级版",
+      data: {
+        ...base.data,
+        cost: alt.cost,
+        name: alt.name,
+        rules: inspectBody(alt.rules, alt.keywords),
+        dim: true
+      }
+    });
+  }
+  const tallest = cols.reduce((m, c) => Math.max(m, c.data.rules.flatMap((l) => l.length === 0 ? [""] : wrapPlain(l, w - 4)).length), 0);
+  const h = Math.max(6, Math.min(4 + Math.max(1, tallest), height - (paired ? 4 : 3)));
+  const boxes = cols.map((c) => cardBox(c.data, w, h, theme));
+  const total = w * cols.length + INSPECT_GAP * (cols.length - 1);
+  const pad = " ".repeat(Math.max(0, Math.floor((width - total) / 2)));
+  const gap = " ".repeat(INSPECT_GAP);
+  const out = [""];
+  if (paired)
+    out.push(pad + cols.map((c) => theme.dim(padClip(center(c.caption, w), w))).join(gap));
+  for (let r = 0;r < h; r++)
+    out.push(pad + boxes.map((b) => b[r] ?? "").join(gap));
+  out.push("");
+  out.push(center(theme.dim("[Esc] 返回"), width));
+  return out.slice(0, height).map((l) => padClip(l, width));
+}
 function renderOverlay(overlay, width, height, theme, accent = C.current) {
   const boxW = Math.min(width - 2, 76);
   const bodyMax = Math.max(1, height - 4);
@@ -30987,6 +31046,8 @@ function renderOverlay(overlay, width, height, theme, accent = C.current) {
       return inspectRows(overlay, width, height, theme);
     case "powerDetail":
       return powerDetailRows(overlay, width, height, theme);
+    case "compendiumDetail":
+      return compendiumDetailRows(overlay, width, height, theme);
     case "map": {
       const out2 = renderMap(overlay.map, width, height, theme, accent);
       return out2.slice(0, height).map((l) => padClip(l, width));
@@ -45097,7 +45158,7 @@ var SENTENCES = {
   "At the end of each turn, you may shuffle 1 of 3 random cards to shuffle into your draw pile.": "每回合结束时，你可以从 3 张随机牌中选择 1 张，洗回抽牌堆。",
   "At the end of every turn, gain X $Block.": "每个回合结束时，获得 X $格挡。",
   "At the end of its turn, gains $Strength.": "在其回合结束时，获得$力量。",
-  "At the end of its turn, gains X $Strength.": "在其回合结束时，获得 X $力量。",
+  "At the end of its turn, gains X $Strength.": "在其回合结束时，获得 X 点力量。",
   "At the end of its turn, gains X Strength.": "在其回合结束时，获得 X 点力量。",
   "At the end of its turn, heals X HP.": "在其回合结束时，回复 X 点生命。",
   "At the end of this turn, lose 2 $Strength.": "本回合结束时，失去 2 点 $Strength。",
@@ -45107,9 +45168,11 @@ var SENTENCES = {
   "At the end of turn 7, deal 52 damage to ALL enemies.": "第 7 回合结束时，对所有敌人造成 52 点伤害。",
   "At the end of your turn, $Retain up to 1 card.": "你的回合结束时，$Retain 最多 1 张牌。",
   "At the end of your turn, $Retain up to 2 cards.": "你的回合结束时，$Retain 最多 2 张牌。",
+  "At the end of your turn, $Retain up to X cards.": "在你的回合结束时，$Retain 至多 X 张牌。",
   "At the end of your turn, deal 50 damage to ALL enemies.": "你的回合结束时，对所有敌人造成 50 点伤害。",
   "At the end of your turn, deal 60 damage to ALL enemies.": "你的回合结束时，对所有敌人造成 60 点伤害。",
   "At the end of your turn, deal X damage to ALL enemies.": "在你的回合结束时，对所有敌人造成 X 点伤害。",
+  "At the end of your turn, lose X $Dexterity.": "在你的回合结束时，失去 X 点 $敏捷。",
   "At the end of your turn, gain 1 $Block for each card in your hand.": "你的回合结束时，你的手牌中每有 1 张牌，获得 1 点$格挡。",
   "At the end of your turn, gain 1 $Frail.": "你的回合结束时，获得 1 层 $Frail。",
   "At the end of your turn, gain 1 $Weak.": "你的回合结束时，获得 1 层 $Weak。",
@@ -46142,9 +46205,31 @@ for (const p of powers_default) {
     textById.set(p.id, p.text);
   }
 }
+var CORPUS_ID = {
+  A_THOUSAND_CUTS: "THOUSAND_CUTS",
+  WRAITH_FORM_POWER: "WRAITH_FORM",
+  CORPSE_EXPLOSION_POWER: "CORPSE_EXPLOSION",
+  NIGHTMARE_POWER: "NIGHTMARE",
+  STRENGTH_UP: "GENERIC_STRENGTH_UP",
+  REGROW: "LIFE_LINK"
+};
+var ENGINE_TEXT = {
+  HEAL_FOR_UNBLOCKED_DAMAGE: "每造成一次未被格挡的攻击伤害，回复等量生命。",
+  PLATED_ARMOR_BREAK_STUN: "多层护甲被攻击打破时，使敌人眩晕。",
+  AWAKENED_REBIRTH: "死亡后经过一段延迟重生。",
+  WRAITH_FORM_POWER: "At the end of your turn, lose X $Dexterity.",
+  WELL_LAID_PLANS: "At the end of your turn, $Retain up to X cards.",
+  REGROW: "只要还有其他同伴存活，死亡后会在 2 回合后以 50% 生命值复活。"
+};
+var PLAYER_TEXT = {
+  STRENGTH_UP: "At the end of its turn, gains X $Strength."
+};
+function rawText(defId) {
+  return PLAYER_TEXT[defId] ?? ENGINE_TEXT[defId] ?? textById.get(CORPUS_ID[defId] ?? defId) ?? "";
+}
 function powerText(defId, amount) {
-  const raw = textById.get(defId);
-  if (raw === undefined)
+  const raw = rawText(defId);
+  if (raw.length === 0)
     return "";
   let s = zhResolveMarkup(raw, false);
   if (amount !== undefined)
@@ -46152,7 +46237,7 @@ function powerText(defId, amount) {
   return s;
 }
 function powerRawText(defId) {
-  return textById.get(defId) ?? "";
+  return rawText(defId);
 }
 
 // src/cli/text/keywords.ts
@@ -51497,6 +51582,126 @@ function toAscii(s) {
   return out;
 }
 
+// src/cli/text/compendium.ts
+var COMPENDIUM_CATEGORIES = [
+  { id: "red", label: "红色牌", unit: "张" },
+  { id: "green", label: "绿色牌", unit: "张" },
+  { id: "blue", label: "蓝色牌", unit: "张" },
+  { id: "purple", label: "紫色牌", unit: "张" },
+  { id: "colorless", label: "无色牌", unit: "张" },
+  { id: "status", label: "状态牌", unit: "张" },
+  { id: "curse", label: "诅咒牌", unit: "张" },
+  { id: "potion", label: "药水", unit: "瓶" },
+  { id: "relic", label: "遗物", unit: "件" },
+  { id: "power", label: "效果", unit: "项" }
+];
+var TYPE_ZH2 = {
+  attack: "攻击",
+  skill: "技能",
+  power: "能力",
+  status: "状态",
+  curse: "诅咒"
+};
+var RARITY_ZH = {
+  basic: "基础",
+  common: "普通",
+  uncommon: "罕见",
+  rare: "稀有",
+  boss: "首领",
+  special: "特殊",
+  starter: "初始",
+  shop: "商店",
+  event: "事件",
+  curse: "诅咒"
+};
+var CARD_COLOR = {
+  red: "red",
+  green: "green",
+  blue: "blue",
+  purple: "purple",
+  colorless: "colorless"
+};
+var CARD_RANK = {
+  basic: 0,
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  special: 4,
+  curse: 5
+};
+var RELIC_RANK = {
+  starter: 0,
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  boss: 4,
+  shop: 5,
+  event: 6,
+  special: 7
+};
+var POTION_RANK = {
+  common: 0,
+  uncommon: 1,
+  rare: 2
+};
+var POWER_RANK = {
+  buff: 0,
+  debuff: 1
+};
+function byRank(items, rank, table) {
+  return [...items].sort((a, b) => {
+    const ra = table[rank(a)] ?? Number.MAX_SAFE_INTEGER;
+    const rb = table[rank(b)] ?? Number.MAX_SAFE_INTEGER;
+    return ra - rb;
+  });
+}
+function compendiumCategory(id) {
+  return COMPENDIUM_CATEGORIES.find((c) => c.id === id);
+}
+function isCompendiumCardCategory(id) {
+  return CARD_COLOR[id] !== undefined || id === "status" || id === "curse";
+}
+function compendiumEntries(categoryId, bundle) {
+  if (isCompendiumCardCategory(categoryId)) {
+    const cards = [...bundle.cards.values()].filter((c) => {
+      if (categoryId === "status")
+        return c.type === "status";
+      if (categoryId === "curse")
+        return c.type === "curse";
+      if (c.type === "status" || c.type === "curse")
+        return false;
+      return c.color === CARD_COLOR[categoryId];
+    });
+    return byRank(cards, (c) => c.rarity, CARD_RANK).map((c) => ({
+      id: c.id,
+      name: cardName2(bundle, c.id, 0),
+      sub: `${TYPE_ZH2[c.type] ?? "?"} - ${RARITY_ZH[c.rarity] ?? "?"}`
+    }));
+  }
+  if (categoryId === "relic") {
+    const relics = byRank([...bundle.relics.values()], (r) => r.tier, RELIC_RANK);
+    return relics.map((r) => ({
+      id: r.id,
+      name: relicName(bundle, r.id),
+      sub: RARITY_ZH[r.tier] ?? "?"
+    }));
+  }
+  if (categoryId === "potion") {
+    const potions = byRank([...bundle.potions.values()], (p) => p.rarity, POTION_RANK);
+    return potions.map((p) => ({
+      id: p.id,
+      name: potionName(bundle, p.id),
+      sub: RARITY_ZH[p.rarity] ?? "?"
+    }));
+  }
+  const powers = [...bundle.powers.values()].filter((p) => p.hidden !== true);
+  return byRank(powers, (p) => p.kind, POWER_RANK).map((p) => ({
+    id: p.id,
+    name: powerName(bundle, p.id),
+    sub: p.kind === "debuff" ? "减益" : "增益"
+  }));
+}
+
 // src/cli/text/logfmt.ts
 function isObj(v) {
   return typeof v === "object" && v !== null;
@@ -51763,8 +51968,26 @@ function applyUiAction(ui, act) {
   switch (act.type) {
     case "openOverlay":
       return { ...ui, overlays: [...ui.overlays, act.overlay], targeting: null, focus: null };
-    case "closeOverlay":
-      return { ...ui, overlays: ui.overlays.slice(0, -1), focus: null };
+    case "closeOverlay": {
+      const closing = ui.overlays[ui.overlays.length - 1];
+      const rest = ui.overlays.slice(0, -1);
+      if (ui.screen === "menu" && closing) {
+        if (closing.kind === "compendium") {
+          return {
+            ...ui,
+            overlays: rest,
+            focus: { scope: "menu", idx: menuCompendiumIdx(ui.menuSave !== null) }
+          };
+        }
+        if (closing.kind === "compendiumDetail" && closing.index !== undefined) {
+          return { ...ui, overlays: rest, focus: { scope: "overlay", idx: closing.index } };
+        }
+        if (closing.kind === "compendiumList") {
+          return { ...ui, overlays: rest, focus: { scope: "overlay", idx: closing.from ?? 0 } };
+        }
+      }
+      return { ...ui, overlays: rest, focus: null };
+    }
     case "closeAllOverlays":
       return { ...ui, overlays: [], focus: null };
     case "page": {
@@ -51850,6 +52073,9 @@ function applyUiAction(ui, act) {
       return { ...ui, toast: act.text };
   }
 }
+function menuCompendiumIdx(hasContinue) {
+  return hasContinue ? 6 : 5;
+}
 
 // src/cli/input/actions.ts
 function isAppAction(act) {
@@ -51859,23 +52085,6 @@ var cmd = (c) => ({ kind: "cmd", cmd: c });
 var ui = (act) => ({ kind: "ui", act });
 
 // src/cli/state/view.ts
-var TYPE_ZH2 = {
-  attack: "攻击",
-  skill: "技能",
-  power: "能力",
-  status: "状态",
-  curse: "诅咒"
-};
-var RARITY_ZH = {
-  basic: "基础",
-  common: "普通",
-  uncommon: "罕见",
-  rare: "稀有",
-  boss: "首领",
-  special: "特殊",
-  starter: "初始",
-  shop: "商店"
-};
 function keyFor(k) {
   if (k < 0 || k > 9)
     return null;
@@ -52113,10 +52322,10 @@ function buildHeader(g, bundle) {
   };
 }
 function menuFocusCount(hasContinue) {
-  return 6 + (hasContinue ? 1 : 0);
+  return 7 + (hasContinue ? 1 : 0);
 }
 function menuSettingsIdx(hasContinue) {
-  return hasContinue ? 6 : 5;
+  return hasContinue ? 7 : 6;
 }
 function updateNoticeText(update) {
   if (update === null || update.behind <= 0)
@@ -52140,6 +52349,7 @@ function buildMenu(ui2, bundle, focusI) {
     continueDesc,
     updateNotice: updateNoticeText(ui2.update),
     settingsIdx: menuSettingsIdx(continueDesc !== null),
+    compendiumIdx: menuCompendiumIdx(continueDesc !== null),
     focusIdx: focusI !== null ? Math.min(focusI, count - 1) : null
   };
 }
@@ -52896,6 +53106,120 @@ function settingsFocus(o, accent) {
     tooltip: idx !== null ? tipChoiceItem(o.list, idx, accent) : null
   };
 }
+function buildCompendiumOverlay(top, focusI, bundle) {
+  if (top.kind === "compendium") {
+    const items = COMPENDIUM_CATEGORIES.map((cat, from) => {
+      const count = compendiumEntries(cat.id, bundle).length;
+      return {
+        label: cat.label,
+        sub: `${count} ${cat.unit}`,
+        action: ui({
+          type: "openOverlay",
+          overlay: { kind: "compendiumList", category: cat.id, page: 0, from }
+        })
+      };
+    });
+    return { kind: "list", id: "compendium", title: "图鉴 - 选择分类", list: makeList(items, 0, focusI ?? 0) };
+  }
+  if (top.kind === "compendiumList") {
+    const cat = compendiumCategory(top.category);
+    const entries = compendiumEntries(top.category, bundle);
+    const items = entries.map((e, index) => ({
+      label: e.name,
+      sub: e.sub,
+      action: ui({
+        type: "openOverlay",
+        overlay: { kind: "compendiumDetail", category: top.category, entryId: e.id, index }
+      })
+    }));
+    const first = entries.length > 0 ? Math.min(top.page * LIST_PAGE_SIZE, entries.length - 1) : null;
+    return {
+      kind: "list",
+      id: "compendiumList",
+      title: `${cat.label} - ${entries.length} ${cat.unit}`,
+      list: makeList(items, top.page, focusI ?? first)
+    };
+  }
+  return describeCompendiumEntry(top.category, top.entryId, bundle);
+}
+function plainLines(text) {
+  return text.split(`
+`).map((l) => l.trim()).filter((l) => l.length > 0).map(toAscii);
+}
+function describeCompendiumEntry(category, entryId, bundle) {
+  if (category === "relic") {
+    const def2 = bundle.relics.get(entryId);
+    return {
+      kind: "compendiumDetail",
+      name: toAscii(relicName(bundle, entryId)),
+      cost: null,
+      color: TIP_COLOR.relic,
+      type: `遗物 - ${RARITY_ZH[def2?.tier ?? ""] ?? "?"}`,
+      targeted: false,
+      rules: relicLines(entryId).map(toAscii),
+      keywords: relicGlossary(entryId),
+      alt: null
+    };
+  }
+  if (category === "potion") {
+    const def2 = bundle.potions.get(entryId);
+    return {
+      kind: "compendiumDetail",
+      name: toAscii(potionName(bundle, entryId)),
+      cost: null,
+      color: TIP_COLOR.potion,
+      type: `药水 - ${RARITY_ZH[def2?.rarity ?? ""] ?? "?"}`,
+      targeted: def2?.targeted ?? false,
+      rules: plainLines(potionText(entryId, false)),
+      keywords: potionGlossary(entryId, false),
+      alt: null
+    };
+  }
+  if (category === "power") {
+    const def2 = bundle.powers.get(entryId);
+    const kind = powerKindOf(bundle, entryId);
+    return {
+      kind: "compendiumDetail",
+      name: toAscii(powerName(bundle, entryId)),
+      cost: null,
+      color: POWER_COLOR[kind],
+      type: `效果 - ${POWER_KIND_ZH[kind]}`,
+      targeted: false,
+      rules: plainLines(powerText(entryId)),
+      keywords: glossary([powerRawText(entryId)]),
+      alt: null
+    };
+  }
+  const def = bundle.cards.get(entryId);
+  const base = {
+    name: toAscii(cardName2(bundle, entryId, 0)),
+    cost: def ? masterCostLabel(masterCardCost(def, 0)) : null,
+    rules: cardRules(entryId, 0),
+    keywords: cardGlossary(entryId, 0)
+  };
+  let alt = null;
+  if (def !== undefined && def.type !== "curse" && def.type !== "status") {
+    const up = {
+      name: toAscii(cardName2(bundle, entryId, 1)),
+      cost: masterCostLabel(masterCardCost(def, 1)),
+      rules: cardRules(entryId, 1),
+      keywords: cardGlossary(entryId, 1)
+    };
+    if (up.cost !== base.cost || up.rules.join(`
+`) !== base.rules.join(`
+`) || JSON.stringify(up.keywords) !== JSON.stringify(base.keywords)) {
+      alt = up;
+    }
+  }
+  return {
+    kind: "compendiumDetail",
+    ...base,
+    color: CARD_TYPE_ACCENTS[def?.type ?? ""] ?? TIP_COLOR.card,
+    type: `${TYPE_ZH2[def?.type ?? ""] ?? "?"} - ${RARITY_ZH[def?.rarity ?? ""] ?? "?"}`,
+    targeted: def?.target === "enemy",
+    alt
+  };
+}
 function powerActors(g) {
   const c = g.combat;
   if (!c)
@@ -53401,6 +53725,19 @@ function menuFocus(ui2, bundle, screen) {
       }
     };
   }
+  if (idx === screen.compendiumIdx) {
+    return {
+      count,
+      idx,
+      tooltip: {
+        chip: "选项",
+        color: CHARACTER_COLORS[ui2.character] ?? TIP_COLOR.choice,
+        name: "图鉴",
+        meta: "",
+        lines: ["浏览全部卡牌、药水、遗物与状态效果，规则均按无遗物基准显示。"]
+      }
+    };
+  }
   return {
     count,
     idx,
@@ -53730,7 +54067,7 @@ function hintFor(mode, view) {
   switch (mode) {
     case "menu": {
       const m = view.screen;
-      return `[1-4] 角色  [a/A] 进阶  [s] 种子  [n] 新游戏${m.continueDesc ? "  [c] 继续" : ""}  [q] 退出`;
+      return `[1-4] 角色  [a/A] 进阶  [s] 种子  [n] 新游戏${m.continueDesc ? "  [c] 继续" : ""}  [t] 图鉴  [q] 退出`;
     }
     case "textInput":
       return "输入种子 - [Enter] 确认  [Esc] 取消";
@@ -53755,6 +54092,8 @@ function hintFor(mode, view) {
         return "[Enter/u] 使用  [d] 丢弃  [Esc] 取消";
       if (o.kind === "powerDetail")
         return "[Esc] 返回";
+      if (o.kind === "compendiumDetail")
+        return "[Esc] 返回";
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";
@@ -53767,6 +54106,11 @@ function hintFor(mode, view) {
       if (o.kind === "list" && o.id === "settings")
         return "[1/Enter] 切换  [Esc] 关闭";
       const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      if (o.kind === "list" && o.id === "compendium")
+        return "[1-0/Enter] 选择分类  [Esc] 关闭";
+      if (o.kind === "list" && o.id === "compendiumList") {
+        return `[1-0/Enter] 查看详情${paging}  [Esc] 返回`;
+      }
       if (o.kind === "list" && o.id === "deck")
         return `[1-0] 选择${paging}${insp}  [Esc] 关闭`;
       if (o.kind === "list" && o.id === "potions")
@@ -53806,12 +54150,12 @@ function buildView(game, ui2, bundle) {
   if (ui2.screen === "menu" || !game || !room) {
     const menuTop = ui2.overlays[ui2.overlays.length - 1];
     const overlayRaw = ui2.focus && ui2.focus.scope === "overlay" ? ui2.focus.idx : null;
-    const overlay2 = menuTop?.kind === "settings" ? buildSettingsOverlay(ui2, overlayRaw) : null;
+    const overlay2 = menuTop?.kind === "settings" ? buildSettingsOverlay(ui2, overlayRaw) : menuTop && (menuTop.kind === "compendium" || menuTop.kind === "compendiumList" || menuTop.kind === "compendiumDetail") ? buildCompendiumOverlay(menuTop, overlayRaw, bundle) : null;
     const mode2 = overlay2 ? "overlay" : ui2.seedEdit ? "textInput" : "menu";
     const menuRaw = mode2 === "menu" && ui2.focus && ui2.focus.scope === "menu" ? ui2.focus.idx : null;
     const screen2 = buildMenu(ui2, bundle, menuRaw);
     const accent = CHARACTER_COLORS[ui2.character] ?? "#54689a";
-    const focus2 = overlay2 ? settingsFocus(overlay2, accent) : mode2 === "menu" ? menuFocus(ui2, bundle, screen2) : NO_FOCUS;
+    const focus2 = overlay2 ? overlay2.kind === "list" ? settingsFocus(overlay2, accent) : NO_FOCUS : mode2 === "menu" ? menuFocus(ui2, bundle, screen2) : NO_FOCUS;
     return {
       mode: mode2,
       accent,
@@ -54028,6 +54372,8 @@ function dispatch(key, view) {
         if (f !== null && m.kind === "menu") {
           if (f <= 4)
             return ui({ type: "newRun" });
+          if (f === m.compendiumIdx)
+            return ui({ type: "openOverlay", overlay: { kind: "compendium" } });
           if (f === m.settingsIdx) {
             return ui({ type: "openOverlay", overlay: { kind: "settings" } });
           }
@@ -54067,6 +54413,8 @@ function dispatch(key, view) {
       }
       if (ch === "S")
         return ui({ type: "openOverlay", overlay: { kind: "settings" } });
+      if (ch === "t")
+        return ui({ type: "openOverlay", overlay: { kind: "compendium" } });
       if (ch === "q")
         return ui({ type: "quit" });
       return null;
@@ -54158,6 +54506,11 @@ function dispatch(key, view) {
           return ui({ type: "closeOverlay" });
         return null;
       }
+      if (o.kind === "compendiumDetail") {
+        if (key.kind === "esc")
+          return ui({ type: "closeOverlay" });
+        return null;
+      }
       const focus = focusKeys(key, view);
       if (focus)
         return focus;
@@ -54169,6 +54522,15 @@ function dispatch(key, view) {
         return null;
       if (key.ch === "i")
         return inspectKey(view);
+      if (o.id === "compendiumList" && (key.ch === "n" || key.ch === "p")) {
+        const delta = key.ch === "n" ? 1 : -1;
+        const nextPage = Math.max(0, Math.min(o.list.pages - 1, o.list.page + delta));
+        if (nextPage !== o.list.page) {
+          const nextIdx = Math.min(o.list.total - 1, nextPage * LIST_PAGE_SIZE);
+          return ui({ type: "focusSet", scope: "overlay", idx: nextIdx });
+        }
+        return null;
+      }
       const paging = pageKeys(key.ch, o.list.pages, false);
       if (paging)
         return paging;
@@ -64669,5 +65031,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=7E2C4132455E6E4364756E2164756E21
-//# sourceMappingURL=chunk-j7bzbv1y.js.map
+//# debugId=E65123DC3C3ED49264756E2164756E21
+//# sourceMappingURL=chunk-x39yw6z7.js.map

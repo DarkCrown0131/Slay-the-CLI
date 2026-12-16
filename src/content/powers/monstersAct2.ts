@@ -170,6 +170,7 @@ export const act2MonsterPowers: PowerDef[] = [
     // here is that minimum by construction). Removed right after the attack.
     id: "HEAL_FOR_UNBLOCKED_DAMAGE",
     name: "Vampiric",
+    hidden: true, // internal bookkeeping for the healing hook, never shown
     kind: "buff",
     stacking: "none",
     turnBased: false,
@@ -190,6 +191,7 @@ export const act2MonsterPowers: PowerDef[] = [
     // armor never returns, so this fires at most once per combat.
     id: "PLATED_ARMOR_BREAK_STUN",
     name: "Armor Break Stun",
+    hidden: true, // internal stun trigger, never shown
     kind: "buff",
     stacking: "none",
     turnBased: false,

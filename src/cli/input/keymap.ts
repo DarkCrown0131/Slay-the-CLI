@@ -5,6 +5,7 @@
 
 import type { Key } from "../term/keys";
 import type { View, ListItemView } from "../state/view";
+import { LIST_PAGE_SIZE } from "../state/view";
 import { cmd, ui, type KeyAction } from "./actions";
 
 /** '1'..'9' -> 0..8, '0' -> 9 (matching keyFor). */
@@ -139,6 +140,7 @@ function dispatch(key: Key, view: View): KeyAction | null {
         const m = view.screen;
         if (f !== null && m.kind === "menu") {
           if (f <= 4) return ui({ type: "newRun" });
+          if (f === m.compendiumIdx) return ui({ type: "openOverlay", overlay: { kind: "compendium" } });
           if (f === m.settingsIdx) {
             return ui({ type: "openOverlay", overlay: { kind: "settings" } });
           }
@@ -168,6 +170,7 @@ function dispatch(key: Key, view: View): KeyAction | null {
         return null;
       }
       if (ch === "S") return ui({ type: "openOverlay", overlay: { kind: "settings" } });
+      if (ch === "t") return ui({ type: "openOverlay", overlay: { kind: "compendium" } });
       if (ch === "q") return ui({ type: "quit" });
       return null;
     }
@@ -247,6 +250,11 @@ function dispatch(key: Key, view: View): KeyAction | null {
         if (key.kind === "esc") return ui({ type: "closeOverlay" });
         return null;
       }
+      if (o.kind === "compendiumDetail") {
+        // the innermost compendium page: Esc returns to the entry's list row
+        if (key.kind === "esc") return ui({ type: "closeOverlay" });
+        return null;
+      }
       // paged lists: deck / relics / pile / potions
       const focus = focusKeys(key, view);
       if (focus) return focus;
@@ -254,6 +262,18 @@ function dispatch(key: Key, view: View): KeyAction | null {
       if (key.kind === "esc") return ui({ type: "closeOverlay" });
       if (key.kind !== "char") return null;
       if (key.ch === "i") return inspectKey(view);
+      if (o.id === "compendiumList" && (key.ch === "n" || key.ch === "p")) {
+        // Paging moves the cursor to the first row of the neighbouring page.
+        // A plain page bump would be ignored while the cursor is set, because
+        // makeList keeps the focused row on screen.
+        const delta = key.ch === "n" ? 1 : -1;
+        const nextPage = Math.max(0, Math.min(o.list.pages - 1, o.list.page + delta));
+        if (nextPage !== o.list.page) {
+          const nextIdx = Math.min(o.list.total - 1, nextPage * LIST_PAGE_SIZE);
+          return ui({ type: "focusSet", scope: "overlay", idx: nextIdx });
+        }
+        return null;
+      }
       const paging = pageKeys(key.ch, o.list.pages, false);
       if (paging) return paging;
       const d = digitIndex(key.ch);

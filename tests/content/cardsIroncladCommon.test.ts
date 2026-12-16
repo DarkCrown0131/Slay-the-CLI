@@ -241,7 +241,8 @@ describe("primitives sanity (commons)", () => {
       expect(playerPower(s, "STRENGTH")).toBe(str);
       expect(playerPower(s, "LOSE_STRENGTH")).toBe(str);
       s = endTurn(s);
-      expect(playerPower(s, "STRENGTH") ?? 0).toBe(0);
+      expect(playerPower(s, "STRENGTH")).toBeUndefined();
+      expect(s.combat!.player.powers.some((p) => p.id === "STRENGTH" && p.amount === 0)).toBe(false);
       expect(playerPower(s, "LOSE_STRENGTH")).toBeUndefined();
     }
   });

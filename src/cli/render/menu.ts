@@ -19,6 +19,7 @@ import { visibleWidth } from "../term/ansi";
 import { VERSION_LABEL } from "../version";
 
 const TITLE = "SLAY THE CLI";
+const EDITION_VERSION = `中文版 ${VERSION_LABEL}`;
 
 function accentOf(id: string): string {
   return CHARACTER_COLORS[id] ?? "#54689a";
@@ -135,8 +136,10 @@ export function renderMenu(screen: MenuView, width: number, height: number, them
   } else {
     block.push(`${ctrlPad}${newRunStyled}`);
   }
-  // subordinate to the two run actions, so it reads as a side door
-  block.push(`${ctrlPad}${styleAction("[S] 设置", screen.settingsIdx, C.dim)}`);
+  // the two side doors share a row under the run actions
+  const compStyled = styleAction("[t] 图鉴", screen.compendiumIdx, C.dim);
+  const setStyled = styleAction("[S] 设置", screen.settingsIdx, C.dim);
+  block.push(`${ctrlPad}${compStyled}    ${setStyled}`);
 
   if (screen.updateNotice !== null) {
     block.push("");
@@ -151,7 +154,7 @@ export function renderMenu(screen: MenuView, width: number, height: number, them
   } else {
     head.push(center(theme.bold(theme.fg(C.bright, TITLE)), width));
   }
-  head.push(center(theme.dim(VERSION_LABEL), width));
+  head.push(center(theme.dim(EDITION_VERSION), width));
   head.push("");
 
   if (boxRowW > width || head.length + block.length > height) {
@@ -190,7 +193,7 @@ function renderMenuFallback(screen: MenuView, width: number, height: number, the
   const out: string[] = [];
   out.push("");
   out.push(center(theme.bold(theme.fg(C.bright, TITLE)), width));
-  out.push(center(theme.dim(VERSION_LABEL), width));
+  out.push(center(theme.dim(EDITION_VERSION), width));
   out.push("");
   screen.characters.forEach((ch, i) => {
     const accent = accentOf(ch.id);
@@ -217,12 +220,17 @@ function renderMenuFallback(screen: MenuView, width: number, height: number, the
     const cont = `${screen.focusIdx === 5 ? ">" : " "} [c] 继续 - ${screen.continueDesc}`;
     out.push(screen.focusIdx === 5 ? ` ${theme.bold(theme.fg(accentFb, cont))}` : `  ${theme.fg(C.text, cont.slice(2))}`);
   }
+  const compendium = `${screen.focusIdx === screen.compendiumIdx ? ">" : " "} [t] 图鉴`;
   const settings = `${screen.focusIdx === screen.settingsIdx ? ">" : " "} [S] 设置`;
-  out.push(
+  const compStyled =
+    screen.focusIdx === screen.compendiumIdx
+      ? ` ${theme.bold(theme.fg(accentFb, compendium))}`
+      : `  ${theme.fg(C.dim, compendium.slice(2))}`;
+  const setStyled =
     screen.focusIdx === screen.settingsIdx
       ? ` ${theme.bold(theme.fg(accentFb, settings))}`
-      : `  ${theme.fg(C.dim, settings.slice(2))}`,
-  );
+      : `  ${theme.fg(C.dim, settings.slice(2))}`;
+  out.push(`${compStyled}    ${setStyled}`);
   if (screen.updateNotice !== null) {
     out.push(`  ${theme.fg(C.current, screen.updateNotice)}`);
   }

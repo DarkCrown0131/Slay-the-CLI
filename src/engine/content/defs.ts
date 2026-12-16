@@ -120,6 +120,8 @@ export interface PowerDef {
   /** ticks down at end of round */
   turnBased: boolean;
   canGoNegative?: boolean; // Strength/Dexterity/Focus
+  /** bookkeeping counters whose zero value is meaningful (for example a tally that starts at 0) */
+  keepAtZero?: boolean;
   /** engine bookkeeping, not a real power: never shown as a buff chip or logged */
   hidden?: boolean;
   priority?: number; // rare explicit ordering overrides
