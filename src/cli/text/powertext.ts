@@ -43,6 +43,13 @@ const PLAYER_TEXT: Record<string, string> = {
   STRENGTH_UP: "At the end of its turn, gains X $Strength.",
 };
 
+// Duplication has a singular line for one charge and a counted line for two or
+// more (Sacred Bark). The generic compendium view keeps the X template.
+const AMOUNT_TEXT: Record<string, (amount: number) => string> = {
+  DUPLICATION: (amount) =>
+    amount === 1 ? "本回合你的下一张牌被打出两次。" : `本回合你的下 ${amount} 张牌被打出两次。`,
+};
+
 /** Raw markup for a power id, checking engine-owned wording before aliases. */
 function rawText(defId: string): string {
   return PLAYER_TEXT[defId] ?? ENGINE_TEXT[defId] ?? textById.get(CORPUS_ID[defId] ?? defId) ?? "";
@@ -51,6 +58,10 @@ function rawText(defId: string): string {
 /** Display description for a power def ("" if unknown id). When `amount` is
  *  given, the corpus's standalone X placeholder becomes that number. */
 export function powerText(defId: string, amount?: number): string {
+  if (amount !== undefined) {
+    const specific = AMOUNT_TEXT[defId];
+    if (specific) return specific(amount);
+  }
   const raw = rawText(defId);
   if (raw.length === 0) return "";
   let s = zhResolveMarkup(raw, false);

@@ -56,6 +56,12 @@ describe("relicText", () => {
       expect(relicText(id)).not.toContain("\n");
     }
   });
+  test("uses the official relic names and their actual effects", () => {
+    expect(relicText("HOLY_WATER")).toBe("替换至纯之水。每场战斗开始时，将 3 张奇迹加入你的手牌。");
+    expect(relicText("GREMLIN_VISAGE")).toBe("每场战斗开始时，你拥有 1 层虚弱。");
+    expect(relicText("NLOTHS_HUNGRY_FACE")).toBe("你打开的下一个非首领宝箱将是空的。");
+    expect(relicText("SSSERPENT_HEAD")).toBe("每当你进入一个未知房间时，获得 50 枚金币。");
+  });
 });
 
 describe("potionText", () => {
@@ -130,6 +136,15 @@ describe("powerText", () => {
     expect(t).toBe("小刀额外造成 4 点伤害。");
     expect(powerText("ACCURACY")).toContain("X");
     expect(powerText("NOT_A_POWER")).toBe("");
+  });
+  test("Duplication uses the singular line at one charge and counts more", () => {
+    expect(powerText("DUPLICATION")).toBe("本回合你的下 X 张牌被打出两次。");
+    expect(powerText("DUPLICATION", 1)).toBe("本回合你的下一张牌被打出两次。");
+    expect(powerText("DUPLICATION", 2)).toBe("本回合你的下 2 张牌被打出两次。");
+  });
+  test("Slow describes the per-card increase without a stray formula", () => {
+    expect(powerText("SLOW")).toBe("每当你打出一张牌，目标在本回合内从攻击牌受到的伤害增加 10%。");
+    expect(powerText("SLOW", 3)).toBe("每当你打出一张牌，目标在本回合内从攻击牌受到的伤害增加 10%。");
   });
 });
 
