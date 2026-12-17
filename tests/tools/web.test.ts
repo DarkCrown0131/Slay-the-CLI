@@ -23,3 +23,21 @@ describe("web terminal viewport", () => {
     expect(handler?.[1]).toContain("return false;");
   });
 });
+
+describe("web page header", () => {
+  const html = readFileSync(join(ROOT, "src/cli/web/index.html"), "utf8");
+  const main = readFileSync(join(ROOT, "src/cli/web/main.ts"), "utf8");
+
+  test("links to the issue tracker from the toolbar", () => {
+    const anchor = html.match(/<a id="feedback"[^>]*>/)?.[0] ?? "";
+    expect(anchor).toContain('href="https://github.com/DarkCrown0131/Slay-the-CLI-zh/issues"');
+    expect(anchor).toContain('target="_blank"');
+    expect(anchor).toContain('rel="noreferrer"');
+    expect(html.indexOf('id="feedback"')).toBeGreaterThan(html.indexOf('id="download"'));
+    expect(html.indexOf('id="feedback"')).toBeLessThan(html.indexOf('id="status"'));
+  });
+
+  test("labels the link in Chinese from script", () => {
+    expect(main).toContain('label("feedback", "反馈问题");');
+  });
+});

@@ -31,6 +31,7 @@ const label = (id: string, text: string): void => {
 label("export", "导出存档");
 label("import", "导入存档");
 label("download", "下载终端版");
+label("feedback", "反馈问题");
 
 const say = (message: string): void => {
   status.textContent = message;

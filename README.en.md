@@ -79,8 +79,9 @@ with monospace fonts and ANSI color, and it also opens directly in a browser.
 
 Open the **[Slay the CLI online edition](https://darkcrown0131.github.io/Slay-the-CLI-zh/)**.
 A desktop browser and keyboard are recommended. The toolbar at the top of the
-page offers Export save, Import save and Download for terminal. The web edition
-is published directly from the static build in this repository under
+page offers Export save, Import save, Download for terminal and a feedback
+link. The web edition is published directly from the static build in this
+repository under
 `docs/web/`; you can also deploy that same build yourself. See
 [the web edition guide](docs/WEB.en.md) for details.
 

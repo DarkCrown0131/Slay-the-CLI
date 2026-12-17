@@ -29412,7 +29412,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.10.5",
+  version: "0.11.0",
   private: true,
   type: "module",
   scripts: {
@@ -65053,6 +65053,7 @@ var label = (id, text) => {
 label("export", "导出存档");
 label("import", "导入存档");
 label("download", "下载终端版");
+label("feedback", "反馈问题");
 var say = (message) => {
   status.textContent = message;
 };
@@ -65111,5 +65112,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=77785C696FDF1E7A64756E2164756E21
-//# sourceMappingURL=chunk-d6fydgzb.js.map
+//# debugId=80475191E5848E2D64756E2164756E21
+//# sourceMappingURL=chunk-p8kt8tr8.js.map
