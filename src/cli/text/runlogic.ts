@@ -574,6 +574,12 @@ export function describeChoiceReason(reason: string): string {
     // Nilry's Codex: "choose 1 of 3 cards to shuffle into your draw pile"
     case "nilrys":
       return "选择一张牌洗入抽牌堆";
+    case "Discovery: choose a card to add to your hand":
+      return "发现：选择一张牌加入手牌";
+    case "Foreign Influence: choose an Attack to add to your hand":
+      return "外来影响：选择一张攻击牌加入手牌";
+    case "Wish: choose one":
+      return "许愿：选择一项";
     default:
       return reason;
   }

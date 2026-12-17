@@ -243,9 +243,10 @@ export function requestCardPick(
   ensureContentEffects(ctx);
   const names = opts.defIds.map((id) => ctx.bundle.cards.get(id)?.name ?? id);
   const options = opts.skippable ? [...names, "Skip"] : names;
+  const cardIds: (string | null)[] = opts.skippable ? [...opts.defIds, null] : [...opts.defIds];
   ctx.queue.addToBottom({
     kind: "choice",
-    request: { kind: "option", options, reason: opts.reason },
+    request: { kind: "option", options, reason: opts.reason, cardIds },
     resume: opts.dest === "hand" ? "content:addChosenCardToHand" : "content:shuffleChosenIntoDraw",
     resumeArgs: { defIds: opts.defIds, copies: opts.copies, costZero: opts.costZero },
   });

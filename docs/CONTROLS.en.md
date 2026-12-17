@@ -16,8 +16,8 @@ Number keys select, letters act.
 | `Tab` / `Shift-Tab` | move the hover cursor forward and back |
 | arrows | move the hover cursor; on the map, scroll and change path |
 | `e` | end turn |
-| `i` | inspect what the cursor is on, in full |
-| `j` / `k` | while inspecting, step to the next and previous thing; arrows work too |
+| `i` | inspect what the cursor is on, in full; while choosing a card, inspect the current or first offered card |
+| `j` / `k` | while inspecting, step to the next and previous thing; all four arrows work too |
 | `l` | combat log |
 | `m` | the act map, read-only, from anywhere in a run |
 | `d` / `r` / `p` | deck, relics, potions |
@@ -73,6 +73,12 @@ potion, from any screen. The merchant's stock, a card in your draw pile, a
 reward you have not taken, a card the smith is about to upgrade, the relics you
 are already carrying. Card boxes are narrow and the INFO panel is short, so both
 cut long text; `i` is the copy that never does.
+`i` also works while a card is being chosen: Attack Potion, Skill Potion,
+Survivor, Discovery, Foreign Influence and The Library all let you read a
+candidate's full rules before deciding. Inside the inspector, the up / down /
+left / right arrows (or `j` / `k`) step through the candidates, and `Esc`
+returns to the original list without committing the choice. Rows that are not
+cards, such as Skip, do not open an inspector.
 
 ![The Blue Candle inspected: full rules text plus what Unplayable and Exhaust mean](shots/inspect.svg)
 

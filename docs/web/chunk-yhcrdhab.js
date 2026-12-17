@@ -6681,7 +6681,12 @@ function discoveryChoose(ctx) {
   }
   if (picks.length === 0)
     return;
-  pauseChoice(ctx, { kind: "option", options: picks.map((p) => p.name), reason: "Discovery: choose a card to add to your hand" }, "colorless/discovery", { defIds: picks.map((p) => p.id) });
+  pauseChoice(ctx, {
+    kind: "option",
+    options: picks.map((p) => p.name),
+    cardIds: picks.map((p) => p.id),
+    reason: "Discovery: choose a card to add to your hand"
+  }, "colorless/discovery", { defIds: picks.map((p) => p.id) });
 }
 function discoveryResume(ctx, args) {
   const { defIds, chosen } = args;
@@ -12990,7 +12995,12 @@ function foreignInfluenceChoose(ctx, args) {
     if (picks.length >= pool.length)
       break;
   }
-  pauseChoice3(ctx, { kind: "option", options: picks.map((p) => p.name), reason: "Foreign Influence: choose an Attack to add to your hand" }, "watcher/foreignInfluence", { defIds: picks.map((p) => p.id), zeroCost });
+  pauseChoice3(ctx, {
+    kind: "option",
+    options: picks.map((p) => p.name),
+    cardIds: picks.map((p) => p.id),
+    reason: "Foreign Influence: choose an Attack to add to your hand"
+  }, "watcher/foreignInfluence", { defIds: picks.map((p) => p.id), zeroCost });
 }
 function foreignInfluenceResume(ctx, args) {
   const { defIds, zeroCost, chosen } = args;
@@ -18061,9 +18071,10 @@ function requestCardPick(ctx, opts) {
   ensureContentEffects(ctx);
   const names = opts.defIds.map((id) => ctx.bundle.cards.get(id)?.name ?? id);
   const options = opts.skippable ? [...names, "Skip"] : names;
+  const cardIds = opts.skippable ? [...opts.defIds, null] : [...opts.defIds];
   ctx.queue.addToBottom({
     kind: "choice",
-    request: { kind: "option", options, reason: opts.reason },
+    request: { kind: "option", options, reason: opts.reason, cardIds },
     resume: opts.dest === "hand" ? "content:addChosenCardToHand" : "content:shuffleChosenIntoDraw",
     resumeArgs: { defIds: opts.defIds, copies: opts.copies, costZero: opts.costZero }
   });
@@ -18819,7 +18830,7 @@ function requestDeckChoice(ctx, opts) {
 function requestOptionChoice(ctx, opts) {
   const eventId = eventRoom(ctx).eventId;
   ctx.requestChoice({
-    request: { kind: "option", options: opts.options, reason: opts.reason },
+    request: { kind: "option", options: opts.options, reason: opts.reason, cardIds: opts.cardIds },
     resume: "__eventChoice",
     resumeArgs: { eventId, tag: opts.tag, extra: opts.extra }
   });
@@ -21756,7 +21767,8 @@ var theLibrary = simpleEvent({
       requestOptionChoice(ctx, {
         tag: "read",
         options: display.map((id) => ctx.bundle.cards.get(id)?.name ?? id),
-        reason: "event:library",
+        cardIds: display,
+        reason: "event:theLibrary",
         extra: { cards: display }
       });
     }),
@@ -24888,6 +24900,12 @@ function describeChoiceReason(reason) {
       return "选择一张能力牌";
     case "nilrys":
       return "选择一张牌洗入抽牌堆";
+    case "Discovery: choose a card to add to your hand":
+      return "发现：选择一张牌加入手牌";
+    case "Foreign Influence: choose an Attack to add to your hand":
+      return "外来影响：选择一张攻击牌加入手牌";
+    case "Wish: choose one":
+      return "许愿：选择一项";
     default:
       return reason;
   }
@@ -29412,7 +29430,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.11.0",
+  version: "0.12.0",
   private: true,
   type: "module",
   scripts: {
@@ -30975,7 +30993,7 @@ function inspectRows(overlay, width, height, theme) {
     out.push(pad + boxes.map((b) => b[r] ?? "").join(gap));
   out.push("");
   const what = overlay.chip;
-  out.push(center(theme.dim(`${overlay.count > 1 ? `${what} ${overlay.index + 1}/${overlay.count} - ` : ""}[j/k] 下一个/上一个  [Esc] 关闭`), width));
+  out.push(center(theme.dim(`${overlay.count > 1 ? `${what} ${overlay.index + 1}/${overlay.count} - ` : ""}[上/下/左/右] 切换  [Esc] 关闭`), width));
   return out.slice(0, height).map((l) => padClip(l, width));
 }
 function powerDetailRows(overlay, width, height, theme) {
@@ -52844,11 +52862,17 @@ function buildTreasure(g, room, ui2, page, focusI, bundle) {
   }
   return { kind: "treasure", title: chestTitle(chest.size), intro: intro.map(toAscii), list: makeList(items, page, focusI) };
 }
-function zhEventCardNames(text, bundle) {
+function zhEventContentNames(text, bundle) {
+  const names = [
+    ...[...bundle.cards.values()].map((def) => ({ en: def.name, zh: cardName2(bundle, def.id) })),
+    ...[...bundle.relics.values()].map((def) => ({ en: def.name, zh: relicName(bundle, def.id) })),
+    ...[...bundle.potions.values()].map((def) => ({ en: def.name, zh: potionName(bundle, def.id) }))
+  ].filter((n) => n.en.length > 0 && n.en !== n.zh).sort((a, b) => b.en.length - a.en.length);
   let out = text;
-  const names = [...bundle.cards.values()].map((def) => ({ en: def.name, zh: cardName2(bundle, def.id) })).filter((n) => n.en.length > 0 && n.en !== n.zh).sort((a, b) => b.en.length - a.en.length);
-  for (const n of names)
-    out = out.split(n.en).join(n.zh);
+  for (const n of names) {
+    const escaped = n.en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`(?<![A-Za-z])${escaped}(?![A-Za-z])`, "g"), () => n.zh);
+  }
   return out;
 }
 function buildEvent(g, room, page, focusI, bundle) {
@@ -52864,7 +52888,7 @@ function buildEvent(g, room, page, focusI, bundle) {
   }
   const localize = (text) => {
     const translated = zhEventText(text);
-    return toAscii(room.eventId === "MATCH_AND_KEEP" ? zhEventCardNames(translated, bundle) : translated);
+    return toAscii(zhEventContentNames(translated, bundle));
   };
   const items = view.options.map((opt, i) => ({
     label: localize(opt.label),
@@ -52901,14 +52925,24 @@ function buildGameOver(g, room, page, focusI, bundle) {
 function choiceTitle(bundle, reason) {
   if (reason.startsWith("event:"))
     return eventTitle(bundle, reason.slice(6));
-  return describeChoiceReason(reason);
+  const described = describeChoiceReason(reason);
+  return described === reason ? zhChoiceLabel(bundle, reason) : described;
 }
 var choiceLabelZh;
 function zhChoiceLabel(bundle, label) {
   if (!choiceLabelZh) {
-    choiceLabelZh = new Map([["Skip", "跳过"]]);
+    choiceLabelZh = new Map([
+      ["Skip", "跳过"],
+      ["Calm", "平静"],
+      ["Wrath", "愤怒"]
+    ]);
     for (const def of bundle.cards.values()) {
       const zh = cardName2(bundle, def.id);
+      if (zh !== def.name)
+        choiceLabelZh.set(def.name, zh);
+    }
+    for (const def of bundle.relics.values()) {
+      const zh = relicName(bundle, def.id);
       if (zh !== def.name)
         choiceLabelZh.set(def.name, zh);
     }
@@ -52918,14 +52952,26 @@ function zhChoiceLabel(bundle, label) {
         choiceLabelZh.set(def.name, zh);
     }
   }
-  return choiceLabelZh.get(label) ?? label;
+  const known = choiceLabelZh.get(label);
+  if (known !== undefined)
+    return known;
+  let m = /^Gain (\d+) Plated Armor$/.exec(label);
+  if (m)
+    return `获得 ${m[1]} 点多层护甲`;
+  m = /^Gain (\d+) Strength$/.exec(label);
+  if (m)
+    return `获得 ${m[1]} 点力量`;
+  m = /^Gain (\d+) Gold$/.exec(label);
+  if (m)
+    return `获得 ${m[1]} 金币`;
+  return label;
 }
 function buildChoiceOverlay(g, pending, ui2, focusI, bundle) {
   const req = pending.request;
   const min = req.kind === "cards" ? req.min : req.kind === "option" ? 1 : 0;
   const max = req.kind === "cards" ? req.max : req.kind === "option" ? 1 : req.iids.length;
   const canCancel = req.kind === "cards" && req.canCancel;
-  const title = req.kind === "cards" ? choiceTitle(bundle, req.reason) : req.kind === "option" ? zhChoiceLabel(bundle, req.reason) : "选择要弃掉的牌";
+  const title = req.kind === "cards" ? choiceTitle(bundle, req.reason) : req.kind === "option" ? choiceTitle(bundle, req.reason) : "选择要弃掉的牌";
   const constraint = req.kind === "scry" ? "任意张" : min === max ? `恰好 ${min} 张` : `${min}-${max} 张`;
   const single = req.kind === "option" || min === 1 && max === 1;
   let raw;
@@ -53064,8 +53110,13 @@ function inspectables(g, source, bundle) {
     }
     case "choice": {
       const req = g.pending?.request;
-      if (!req || req.kind === "option")
+      if (!req)
         return [];
+      if (req.kind === "option") {
+        if (!req.cardIds)
+          return [];
+        return req.cardIds.flatMap((defId, at) => defId !== null && bundle.cards.has(defId) ? [masterCard(bundle, defId, 0, at)] : []);
+      }
       const c = g.combat;
       return req.iids.flatMap((iid, at) => {
         if (!c) {
@@ -53944,7 +53995,15 @@ function choiceFocus(g, pending, overlay, bundle, accent) {
     return { count, idx: null, tooltip: null };
   const req = pending.request;
   if (req.kind === "option") {
-    return { count, idx, tooltip: tipChoiceItem(overlay.list, idx, accent) };
+    const tooltip = tipChoiceItem(overlay.list, idx, accent);
+    if (!req.cardIds)
+      return { count, idx, tooltip };
+    return {
+      count,
+      idx,
+      tooltip,
+      inspect: req.cardIds[idx] != null ? inspectAt(g, { of: "choice" }, bundle, idx) : null
+    };
   }
   const iid = req.iids[idx];
   if (iid === undefined)
@@ -54168,7 +54227,8 @@ function hintFor(mode, view) {
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";
-        return `${cta}[j/k] 下/上  [Esc] 关闭`;
+        const cycling = o.count > 1 ? "[上/下/左/右] 切换  " : "";
+        return `${cta}${cycling}[Esc] 关闭`;
       }
       if (o.kind === "log")
         return "[Esc] 关闭";
@@ -54312,7 +54372,7 @@ function buildView(game, ui2, bundle) {
   } else {
     focus = NO_FOCUS;
   }
-  const inspect = focus.inspect ?? defaultInspect(game, mode, top, bundle);
+  const inspect = focus.inspect !== undefined ? focus.inspect : defaultInspect(game, mode, top, bundle);
   return {
     mode,
     accent: header.accent,
@@ -65112,5 +65172,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=80475191E5848E2D64756E2164756E21
-//# sourceMappingURL=chunk-p8kt8tr8.js.map
+//# debugId=A7ADFF24EAE877E264756E2164756E21
+//# sourceMappingURL=chunk-yhcrdhab.js.map

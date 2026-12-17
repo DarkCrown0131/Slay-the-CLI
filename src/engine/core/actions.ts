@@ -80,7 +80,10 @@ export type ChoiceRequest =
       reason: string;
     }
   | { kind: "scry"; iids: CardInstanceId[] }
-  | { kind: "option"; options: string[]; reason: string };
+  /** Text options, optionally carrying the card each one offers so the view
+   *  can show that card's full rules. `cardIds` is aligned with `options`;
+   *  null marks a non-card option such as Skip. */
+  | { kind: "option"; options: string[]; reason: string; cardIds?: (string | null)[] };
 
 /** Serializable pending player decision (mid-resolution). */
 export interface PendingChoice {

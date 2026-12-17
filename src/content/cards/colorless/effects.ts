@@ -373,7 +373,12 @@ function discoveryChoose(ctx: EffectCtx): void {
   if (picks.length === 0) return;
   pauseChoice(
     ctx,
-    { kind: "option", options: picks.map((p) => p.name), reason: "Discovery: choose a card to add to your hand" },
+    {
+      kind: "option",
+      options: picks.map((p) => p.name),
+      cardIds: picks.map((p) => p.id),
+      reason: "Discovery: choose a card to add to your hand",
+    },
     "colorless/discovery",
     { defIds: picks.map((p) => p.id) },
   );

@@ -165,7 +165,7 @@ function inspectRows(
   const what = overlay.chip;
   out.push(
     center(
-      theme.dim(`${overlay.count > 1 ? `${what} ${overlay.index + 1}/${overlay.count} - ` : ""}[j/k] 下一个/上一个  [Esc] 关闭`),
+      theme.dim(`${overlay.count > 1 ? `${what} ${overlay.index + 1}/${overlay.count} - ` : ""}[上/下/左/右] 切换  [Esc] 关闭`),
       width,
     ),
   );

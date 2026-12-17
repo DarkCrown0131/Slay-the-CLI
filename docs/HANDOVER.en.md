@@ -23,7 +23,7 @@ still missing.
      remembered.
   4. Save export/import (web toolbar), in the same save format as the terminal
      version.
-- Version: `version` in `package.json` (currently `0.10.0`) is the only version
+- Version: `version` in `package.json` (currently `0.12.0`) is the only version
   number; the title screen and README print it. Chinese localization and the
   browser build are player-visible changes, so bump according to section 9 of
   `AGENTS.md`.
@@ -89,6 +89,10 @@ Parsing rules of `zhtext.ts` (read them once before editing a table):
    `{{C|...}}` are stripped.
 5. Keywords (Weak, Vulnerable, Weak, Strength, Dexterity, Poison, Frail, etc.)
    are mapped in `KEYWORD_ZH`.
+6. Card, relic and potion names spliced into event prose and options are
+   replaced with their Chinese labels on whole-word boundaries. Pending card
+   offers carry `cardIds` on their `ChoiceRequest` so the inspector can show
+   each offered card.
 
 Official translation source: the community Chinese localization library
 `slay-the-spire-zht-localization`, its `localization/zhs/` directory

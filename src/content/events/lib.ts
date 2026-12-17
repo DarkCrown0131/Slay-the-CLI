@@ -378,11 +378,11 @@ export function requestDeckChoice(
 /** Text-option pick (The Library's 1-of-20); chosen[0] indexes the options. */
 export function requestOptionChoice(
   ctx: EffectCtx,
-  opts: { tag: string; options: string[]; reason: string; extra?: unknown },
+  opts: { tag: string; options: string[]; reason: string; cardIds?: (string | null)[]; extra?: unknown },
 ): void {
   const eventId = eventRoom(ctx).eventId!;
   ctx.requestChoice({
-    request: { kind: "option", options: opts.options, reason: opts.reason },
+    request: { kind: "option", options: opts.options, reason: opts.reason, cardIds: opts.cardIds },
     resume: "__eventChoice",
     resumeArgs: { eventId, tag: opts.tag, extra: opts.extra },
   });

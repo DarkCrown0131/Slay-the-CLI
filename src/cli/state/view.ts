@@ -1345,13 +1345,23 @@ function buildTreasure(
   return { kind: "treasure", title: chestTitle(chest.size), intro: intro.map(toAscii), list: makeList(items, page, focusI) };
 }
 
-function zhEventCardNames(text: string, bundle: ContentBundle): string {
-  let out = text;
-  const names = [...bundle.cards.values()]
-    .map((def) => ({ en: def.name, zh: cardName(bundle, def.id) }))
+/** Event prose is translated as a table, but some options splice a live
+ *  content name into it ("Lose Defend", "Offer Burning Blood"). Replace those
+ *  names with the same Chinese labels the rest of the UI uses. Match whole
+ *  ASCII words only so a short name cannot rewrite part of a longer one. */
+function zhEventContentNames(text: string, bundle: ContentBundle): string {
+  const names = [
+    ...[...bundle.cards.values()].map((def) => ({ en: def.name, zh: cardName(bundle, def.id) })),
+    ...[...bundle.relics.values()].map((def) => ({ en: def.name, zh: relicName(bundle, def.id) })),
+    ...[...bundle.potions.values()].map((def) => ({ en: def.name, zh: potionName(bundle, def.id) })),
+  ]
     .filter((n) => n.en.length > 0 && n.en !== n.zh)
     .sort((a, b) => b.en.length - a.en.length);
-  for (const n of names) out = out.split(n.en).join(n.zh);
+  let out = text;
+  for (const n of names) {
+    const escaped = n.en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`(?<![A-Za-z])${escaped}(?![A-Za-z])`, "g"), () => n.zh);
+  }
   return out;
 }
 
@@ -1368,7 +1378,7 @@ function buildEvent(g: GameState, room: Extract<RoomState, { kind: "event" }>, p
   }
   const localize = (text: string): string => {
     const translated = zhEventText(text);
-    return toAscii(room.eventId === "MATCH_AND_KEEP" ? zhEventCardNames(translated, bundle) : translated);
+    return toAscii(zhEventContentNames(translated, bundle));
   };
   const items: RawItem[] = view.options.map((opt, i) => ({
     label: localize(opt.label),
@@ -1411,16 +1421,25 @@ function buildGameOver(g: GameState, room: Extract<RoomState, { kind: "gameOver"
  * the same tables the rest of the UI uses. */
 function choiceTitle(bundle: ContentBundle, reason: string): string {
   if (reason.startsWith("event:")) return eventTitle(bundle, reason.slice(6));
-  return describeChoiceReason(reason);
+  const described = describeChoiceReason(reason);
+  return described === reason ? zhChoiceLabel(bundle, reason) : described;
 }
 
 let choiceLabelZh: Map<string, string> | undefined;
 
 function zhChoiceLabel(bundle: ContentBundle, label: string): string {
   if (!choiceLabelZh) {
-    choiceLabelZh = new Map([["Skip", "跳过"]]);
+    choiceLabelZh = new Map([
+      ["Skip", "跳过"],
+      ["Calm", "平静"],
+      ["Wrath", "愤怒"],
+    ]);
     for (const def of bundle.cards.values()) {
       const zh = cardName(bundle, def.id);
+      if (zh !== def.name) choiceLabelZh.set(def.name, zh);
+    }
+    for (const def of bundle.relics.values()) {
+      const zh = relicName(bundle, def.id);
       if (zh !== def.name) choiceLabelZh.set(def.name, zh);
     }
     for (const def of bundle.potions.values()) {
@@ -1428,7 +1447,16 @@ function zhChoiceLabel(bundle: ContentBundle, label: string): string {
       if (zh !== def.name) choiceLabelZh.set(def.name, zh);
     }
   }
-  return choiceLabelZh.get(label) ?? label;
+  const known = choiceLabelZh.get(label);
+  if (known !== undefined) return known;
+  // Wish's three rewards are assembled from live numbers at resolution time.
+  let m = /^Gain (\d+) Plated Armor$/.exec(label);
+  if (m) return `获得 ${m[1]} 点多层护甲`;
+  m = /^Gain (\d+) Strength$/.exec(label);
+  if (m) return `获得 ${m[1]} 点力量`;
+  m = /^Gain (\d+) Gold$/.exec(label);
+  if (m) return `获得 ${m[1]} 金币`;
+  return label;
 }
 
 function buildChoiceOverlay(g: GameState, pending: PendingChoice, ui: UiState, focusI: number | null, bundle: ContentBundle): OverlayView {
@@ -1440,7 +1468,7 @@ function buildChoiceOverlay(g: GameState, pending: PendingChoice, ui: UiState, f
     req.kind === "cards"
       ? choiceTitle(bundle, req.reason)
       : req.kind === "option"
-        ? zhChoiceLabel(bundle, req.reason)
+        ? choiceTitle(bundle, req.reason)
         : "选择要弃掉的牌";
   const constraint = req.kind === "scry" ? "任意张" : min === max ? `恰好 ${min} 张` : `${min}-${max} 张`;
   const single = req.kind === "option" || (min === 1 && max === 1);
@@ -1624,7 +1652,13 @@ function inspectables(g: GameState, source: InspectSource, bundle: ContentBundle
     }
     case "choice": {
       const req = g.pending?.request;
-      if (!req || req.kind === "option") return [];
+      if (!req) return [];
+      if (req.kind === "option") {
+        if (!req.cardIds) return [];
+        return req.cardIds.flatMap((defId, at) =>
+          defId !== null && bundle.cards.has(defId) ? [masterCard(bundle, defId, 0, at)] : [],
+        );
+      }
       const c = g.combat;
       return req.iids.flatMap((iid, at) => {
         if (!c) {
@@ -2659,7 +2693,16 @@ function choiceFocus(g: GameState, pending: PendingChoice, overlay: OverlayView,
   if (idx === null) return { count, idx: null, tooltip: null };
   const req = pending.request;
   if (req.kind === "option") {
-    return { count, idx, tooltip: tipChoiceItem(overlay.list, idx, accent) };
+    const tooltip = tipChoiceItem(overlay.list, idx, accent);
+    // With no cursor, leave `inspect` omitted so the default opens the first
+    // card. On a row that is not a card (Skip), null suppresses that fallback.
+    if (!req.cardIds) return { count, idx, tooltip };
+    return {
+      count,
+      idx,
+      tooltip,
+      inspect: req.cardIds[idx] != null ? inspectAt(g, { of: "choice" }, bundle, idx) : null,
+    };
   }
   const iid = req.iids[idx];
   if (iid === undefined) return { count, idx, tooltip: null };
@@ -2881,7 +2924,8 @@ function hintFor(
       if (o.kind === "inspect") {
         const verb = INSPECT_CTA[o.source.of];
         const cta = verb !== undefined && (o.source.of === "hand" || o.enter !== null) ? `[Enter] ${verb}  ` : "";
-        return `${cta}[j/k] 下/上  [Esc] 关闭`;
+        const cycling = o.count > 1 ? "[上/下/左/右] 切换  " : "";
+        return `${cta}${cycling}[Esc] 关闭`;
       }
       if (o.kind === "log") return "[Esc] 关闭";
       if (o.kind === "map") return "[上/下] 滚动  [Esc/m] 关闭";
@@ -3046,8 +3090,10 @@ export function buildView(game: GameState | null, ui: UiState, bundle: ContentBu
     focus = NO_FOCUS;
   }
 
-  // the cursor's own target when it has one, else the first thing here
-  const inspect = focus.inspect ?? defaultInspect(game, mode, top, bundle);
+  // the cursor's own target when it has one, else the first thing here.
+  // An explicit null means this row has nothing to inspect (Skip), so do not
+  // fall back to another card.
+  const inspect = focus.inspect !== undefined ? focus.inspect : defaultInspect(game, mode, top, bundle);
 
   return {
     mode,

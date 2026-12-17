@@ -15,7 +15,7 @@
   2. 浏览器版：同一套游戏代码跑在 xterm.js 上，静态站点可直接玩。
   3. 亮/暗主题切换（白底为默认），选择会被记住。
   4. 存档导出/导入（网页工具栏），与终端版存档格式相同。
-- 版本：`package.json` 的 `version`（当前 `0.10.0`）是唯一版本号，标题页和
+- 版本：`package.json` 的 `version`（当前 `0.12.0`）是唯一版本号，标题页和
   README 会打印它。汉化与网页版属于玩家可见改动，bump 按 `AGENTS.md` 第 9 节走。
 - 技术栈：Bun + TypeScript，`dependencies` 保持为空（零运行时依赖），
   devDependency 用于类型检查、Node 启动入口（`tsx`）与浏览器版打包（xterm.js）。
@@ -71,6 +71,8 @@ $env:PORT=3040; bun run web:serve        # Windows PowerShell 换端口
 3. 汉字与数字之间的多余空格会清理，英文单词两侧保留空格。
 4. `@BE/@GE/@PE/@RE` 等能量标记转成 `[E]`；`{{C|...}}` 之类模板会拆掉。
 5. 关键词（虚弱、易伤、虚弱、力量、敏捷、中毒、脆弱等）在 `KEYWORD_ZH` 里映射。
+6. 事件正文和选项中动态拼接的卡牌、遗物、药水名会按整词替换成中文；
+   待选牌选项通过 `ChoiceRequest` 的 `cardIds` 把每项对应的牌交给详情查看器。
 
 官方译名对照来源：社区中文本地化库 `slay-the-spire-zht-localization`
 的 `localization/zhs/` 目录（`cards.json`、`relics.json`、`potions.json`、

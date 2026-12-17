@@ -406,7 +406,8 @@ const theLibrary: EventDef = simpleEvent({
       requestOptionChoice(ctx, {
         tag: "read",
         options: display.map((id) => ctx.bundle.cards.get(id)?.name ?? id),
-        reason: "event:library",
+        cardIds: display,
+        reason: "event:theLibrary",
         extra: { cards: display },
       });
     }),

@@ -357,7 +357,12 @@ function foreignInfluenceChoose(ctx: EffectCtx, args: unknown): void {
   }
   pauseChoice(
     ctx,
-    { kind: "option", options: picks.map((p) => p.name), reason: "Foreign Influence: choose an Attack to add to your hand" },
+    {
+      kind: "option",
+      options: picks.map((p) => p.name),
+      cardIds: picks.map((p) => p.id),
+      reason: "Foreign Influence: choose an Attack to add to your hand",
+    },
     "watcher/foreignInfluence",
     { defIds: picks.map((p) => p.id), zeroCost },
   );
