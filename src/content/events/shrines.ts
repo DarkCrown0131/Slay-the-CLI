@@ -45,9 +45,11 @@ interface MatchKeepData {
   matched: boolean[]; // per grid slot
   attempts: number;
   first: number | null; // grid slot flipped first this attempt
+  last?: [number, number] | null; // mismatched pair from the previous attempt
 }
 
 const mkData = (d: unknown): MatchKeepData => d as MatchKeepData;
+const MATCH_KEEP_ATTEMPTS = 5;
 
 const matchAndKeep: EventDef = {
   id: "MATCH_AND_KEEP",
@@ -75,23 +77,29 @@ const matchAndKeep: EventDef = {
     javaShuffle(indices, new JavaRandom(ctx.rng("miscRng").randomLong()));
     const board = new Array<number>(12).fill(0);
     for (let i = 0; i < 12; i++) board[(i % 3) * 4 + (i % 4)] = indices[i]!;
-    Object.assign(dataOf(ctx), { cards, board, matched: new Array(12).fill(false), attempts: 0, first: null } satisfies MatchKeepData);
+    Object.assign(dataOf(ctx), { cards, board, matched: new Array(12).fill(false), attempts: 0, first: null, last: null } satisfies MatchKeepData);
   },
   build: (ctx) => {
     const d = mkData(peekData(ctx));
+    const last = d.last ?? null;
     const name = (slot: number): string => {
       const id = d.cards?.[d.board?.[slot] ?? 0] ?? null;
       return id ? (ctx.bundle.cards.get(id)?.name ?? id) : "空";
     };
     const options = [];
     for (let slot = 0; slot < 12; slot++) {
-      const revealed = d.matched?.[slot] || d.first === slot;
+      let label: string;
+      if (d.matched?.[slot]) label = `已配对：第 ${slot + 1} 张牌 ${name(slot)}`;
+      else if (d.first === slot) label = `已翻开：第 ${slot + 1} 张牌 ${name(slot)}`;
+      else if (last?.includes(slot)) label = `翻开第 ${slot + 1} 张牌（上次是 ${name(slot)}）`;
+      else label = `翻开第 ${slot + 1} 张牌`;
       options.push(
         option(
-          revealed ? `第 ${slot + 1} 张牌：${name(slot)}` : `翻开第 ${slot + 1} 张牌`,
+          label,
           (c) => {
             const dd = mkData(dataOf(c));
             if (dd.first === null) {
+              dd.last = null;
               dd.first = slot;
               return;
             }
@@ -104,19 +112,30 @@ const matchAndKeep: EventDef = {
             if (dd.board[a] === dd.board[slot]) {
               dd.matched[a] = true;
               dd.matched[slot] = true;
+              dd.last = null;
               if (idA) obtainCard(c, idA);
+            } else {
+              dd.last = [a, slot];
             }
-            if (dd.attempts >= 5 || dd.matched.every((m) => m)) endEvent(c);
+            if (dd.attempts >= MATCH_KEEP_ATTEMPTS || dd.matched.every((m) => m)) endEvent(c);
           },
           (c) => {
             const dd = mkData(peekData(c));
-            return !dd.matched?.[slot] && dd.first !== slot && (dd.attempts ?? 5) < 5;
+            return !dd.matched?.[slot] && dd.first !== slot && (dd.attempts ?? MATCH_KEEP_ATTEMPTS) < MATCH_KEEP_ATTEMPTS;
           },
         ),
       );
     }
+    const remaining = Math.max(0, MATCH_KEEP_ATTEMPTS - (d.attempts ?? 0));
+    const pairs = d.matched.filter(Boolean).length / 2;
+    const lines = [
+      "12 张牌的记忆游戏：五次翻牌机会，配对成功的牌加入你的牌组（含诅咒）。",
+      `已配对 ${pairs} 对，还剩 ${remaining} 次机会。`,
+    ];
+    if (d.first !== null) lines.push(`已翻开第 ${d.first + 1} 张牌：${name(d.first)}，再选一张。`);
+    else if (last) lines.push(`上次翻的是第 ${last[0] + 1} 张 ${name(last[0])} 和第 ${last[1] + 1} 张 ${name(last[1])}，未配对。`);
     return {
-      summary: "A 12-card memory game: five flip attempts, matched pairs join your deck (curses included).",
+      summary: lines.join("\n"),
       options,
     };
   },

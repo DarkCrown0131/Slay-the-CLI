@@ -1345,6 +1345,16 @@ function buildTreasure(
   return { kind: "treasure", title: chestTitle(chest.size), intro: intro.map(toAscii), list: makeList(items, page, focusI) };
 }
 
+function zhEventCardNames(text: string, bundle: ContentBundle): string {
+  let out = text;
+  const names = [...bundle.cards.values()]
+    .map((def) => ({ en: def.name, zh: cardName(bundle, def.id) }))
+    .filter((n) => n.en.length > 0 && n.en !== n.zh)
+    .sort((a, b) => b.en.length - a.en.length);
+  for (const n of names) out = out.split(n.en).join(n.zh);
+  return out;
+}
+
 function buildEvent(g: GameState, room: Extract<RoomState, { kind: "event" }>, page: number, focusI: number | null, bundle: ContentBundle): SimpleListScreen {
   const title = eventTitle(bundle, room.eventId).toUpperCase();
   const view = buildEventView(g, bundle);
@@ -1356,8 +1366,12 @@ function buildEvent(g: GameState, room: Extract<RoomState, { kind: "event" }>, p
       list: makeList([{ label: "离开", action: cmd({ cmd: "eventOption", i: 0 }) }], 0),
     };
   }
+  const localize = (text: string): string => {
+    const translated = zhEventText(text);
+    return toAscii(room.eventId === "MATCH_AND_KEEP" ? zhEventCardNames(translated, bundle) : translated);
+  };
   const items: RawItem[] = view.options.map((opt, i) => ({
-    label: toAscii(zhEventText(opt.label)),
+    label: localize(opt.label),
     enabled: opt.enabled,
     note: opt.enabled ? null : "不可用",
     action: cmd({ cmd: "eventOption", i }),
@@ -1365,7 +1379,7 @@ function buildEvent(g: GameState, room: Extract<RoomState, { kind: "event" }>, p
   return {
     kind: "event",
     title: toAscii(title),
-    intro: [toAscii(zhEventText(view.summary))],
+    intro: [localize(view.summary)],
     list: makeList(items, page, focusI),
   };
 }

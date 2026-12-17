@@ -729,6 +729,57 @@ describe("shrines", () => {
     expect(roomOf(s).kind).toBe("map");
   });
 
+  test("Match and Keep: a mismatch shows both cards until the next attempt starts", () => {
+    let s = forceEvent("MK_MISMATCH", "MATCH_AND_KEEP");
+    const d = dataOf(s);
+    const board = d.board as number[];
+    const first = board.indexOf(0);
+    const second = board.indexOf(1);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(second).toBeGreaterThanOrEqual(0);
+    const deckBefore = deckIds(s).length;
+
+    s = pick(s, first);
+    expect(dataOf(s).first).toBe(first);
+    expect(dataOf(s).last).toBeNull();
+
+    s = pick(s, second);
+    expect(dataOf(s).attempts).toBe(1);
+    expect(dataOf(s).first).toBeNull();
+    expect(dataOf(s).last).toEqual([first, second]);
+    expect((dataOf(s).matched as boolean[]).every((m) => !m)).toBe(true);
+    expect(deckIds(s).length).toBe(deckBefore);
+    expect(roomOf(s).kind).toBe("event");
+
+    // Starting the next attempt hides the old pair again; remembering it is the game.
+    s = pick(s, first);
+    expect(dataOf(s).first).toBe(first);
+    expect(dataOf(s).attempts).toBe(1);
+    expect(dataOf(s).last).toBeNull();
+  });
+
+  test("Match and Keep: a match after a mismatch keeps both cards marked as matched", () => {
+    let s = forceEvent("MK_MATCH_AFTER_MISS", "MATCH_AND_KEEP");
+    const d = dataOf(s);
+    const board = d.board as number[];
+    const slotsOf = (poolIdx: number): number[] => board.map((p, i) => (p === poolIdx ? i : -1)).filter((i) => i !== -1);
+    s = pick(s, slotsOf(0)[0]!);
+    s = pick(s, slotsOf(1)[0]!);
+    expect(dataOf(s).last).not.toBeNull();
+
+    const [a, b] = slotsOf(5);
+    const deckBefore = deckIds(s).length;
+    s = pick(s, a!);
+    s = pick(s, b!);
+    const after = dataOf(s);
+    expect((after.matched as boolean[])[a!]).toBe(true);
+    expect((after.matched as boolean[])[b!]).toBe(true);
+    expect(after.last).toBeNull();
+    expect(after.attempts).toBe(2);
+    expect(deckIds(s).length).toBe(deckBefore + 1);
+    expect(roomOf(s).kind).toBe("event");
+  });
+
   test("Golden Shrine: 100 gold pray (50 at A15); 275 + Regret desecrate", () => {
     let s = forceEvent("GS1", "GOLDEN_SHRINE");
     s = pick(s, 0);
