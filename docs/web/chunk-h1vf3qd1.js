@@ -24892,6 +24892,10 @@ function describeChoiceReason(reason) {
       return "选择要移除的卡牌";
     case "relic:transform":
       return "选择要转换的卡牌，然后升级";
+    case "relic:duplicate":
+      return "选择要复制的卡牌";
+    case "rest:toke":
+      return "选择要移除的卡牌";
     case "relic:bottle:attack":
       return "选择一张攻击牌";
     case "relic:bottle:skill":
@@ -24907,6 +24911,8 @@ function describeChoiceReason(reason) {
     case "Wish: choose one":
       return "许愿：选择一项";
     default:
+      if (/^(?:relic|rest|neow):/.test(reason))
+        return "选择一张牌";
       return reason;
   }
 }
@@ -29430,7 +29436,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.12.1",
+  version: "0.12.2",
   private: true,
   type: "module",
   scripts: {
@@ -65172,5 +65178,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=4444643F51F62C0364756E2164756E21
-//# sourceMappingURL=chunk-ybkxdwxb.js.map
+//# debugId=3EDBA93311076FD764756E2164756E21
+//# sourceMappingURL=chunk-h1vf3qd1.js.map

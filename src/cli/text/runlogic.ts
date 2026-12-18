@@ -564,6 +564,10 @@ export function describeChoiceReason(reason: string): string {
       return "选择要移除的卡牌";
     case "relic:transform":
       return "选择要转换的卡牌，然后升级";
+    case "relic:duplicate":
+      return "选择要复制的卡牌";
+    case "rest:toke":
+      return "选择要移除的卡牌";
     // the bottles, in the relic's own words ("choose an Attack card")
     case "relic:bottle:attack":
       return "选择一张攻击牌";
@@ -581,6 +585,9 @@ export function describeChoiceReason(reason: string): string {
     case "Wish: choose one":
       return "许愿：选择一项";
     default:
+      // Internal ids belong in the engine, never in a choice title. A new
+      // producer without a wording here still gets a readable fallback.
+      if (/^(?:relic|rest|neow):/.test(reason)) return "选择一张牌";
       return reason;
   }
 }
