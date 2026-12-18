@@ -151,7 +151,7 @@ pick your hero or a living enemy, then pick one of its status effects, then read
 the effect's complete rules. The text fills in your current stack count, and
 relic modifiers are reflected truthfully (for example, Paper Phrog makes
 Vulnerable on enemies 75% instead of 50%). Number keys, `Enter` and the arrow
-keys select, `n` / `p` turn pages, and `Esc` goes back one layer at a time.
+keys select, `n` / `b` turn pages, and `Esc` goes back one layer at a time.
 
 **Fluid layout.** At the 80x24 minimum, every screen compacts into dense lines;
 at 120x36 and up, card boxes, enemy panels and character portraits open up; at

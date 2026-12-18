@@ -248,7 +248,7 @@ describe("arrow keys on a compendium detail", () => {
 });
 
 describe("paging", () => {
-  test("[n] and [p] move the cursor and page together", () => {
+  test("[n] and [b] move the cursor and page together", () => {
     let f = bare([{ kind: "compendiumList", category: "power", page: 0 }]);
     let v = viewOf(f);
     expect(listOf(v).list.pages).toBe(14);
@@ -266,17 +266,18 @@ describe("paging", () => {
     expect(listOf(v).list.page).toBe(2);
     expect(v.focusIdx).toBe(20);
 
-    f = press(f, ch("p"));
+    f = press(f, ch("b"));
     v = viewOf(f);
     expect(listOf(v).list.page).toBe(1);
     expect(v.focusIdx).toBe(10);
 
-    f = press(f, ch("p"));
+    f = press(f, ch("b"));
     v = viewOf(f);
     expect(listOf(v).list.page).toBe(0);
     expect(v.focusIdx).toBe(0);
 
-    // already on the first page: [p] is a no-op
+    // already on the first page: [b] is a no-op
+    expect(mapKey(ch("b"), v)).toBeNull();
     expect(mapKey(ch("p"), v)).toBeNull();
   });
 
@@ -291,7 +292,7 @@ describe("paging", () => {
     expect(mapKey(ch("n"), v)).toBeNull();
 
     // and stepping back from it returns to the previous page's first row
-    f = press(f, ch("p"));
+    f = press(f, ch("b"));
     v = viewOf(f);
     expect(listOf(v).list.page).toBe(lastPage - 1);
     expect(v.focusIdx).toBe((lastPage - 1) * 10);

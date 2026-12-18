@@ -23368,7 +23368,7 @@ function listLines(list, width, theme, maxLines, accent = C.current) {
       }
     }
   }
-  const pageLine = list.pages > 1 ? [theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [p] 上一页`)] : [];
+  const pageLine = list.pages > 1 ? [theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [b] 上一页`)] : [];
   const chosen2 = withSubs.length + pageLine.length <= maxLines ? withSubs : noSubs;
   const lines = [...chosen2, ...pageLine];
   return lines.slice(0, maxLines).map((l) => padClip(l, width));
@@ -29430,7 +29430,7 @@ function sharedMonsterTier(ids, maxW, maxH) {
 // package.json
 var package_default = {
   name: "slay-the-cli-zh",
-  version: "0.12.0",
+  version: "0.12.1",
   private: true,
   type: "module",
   scripts: {
@@ -30664,7 +30664,7 @@ function renderShop(screen, width, height, theme, accent = C.current) {
   const leave = `${leaveFocused ? "> " : "  "}[Enter] 离开商店`;
   out.push(leaveFocused ? theme.bold(theme.fg(accent, leave)) : `  ${theme.bold("[Enter]")} 离开商店`);
   if (screen.list.pages > 1) {
-    out.push(theme.dim(`  第 ${screen.list.page + 1}/${screen.list.pages} 页 - [n] 下一页 [p] 上一页 - 快捷键作用于本页`));
+    out.push(theme.dim(`  第 ${screen.list.page + 1}/${screen.list.pages} 页 - [n] 下一页 [b] 上一页 - 快捷键作用于本页`));
   }
   return out.slice(0, height).map((l) => padClip(l, width));
 }
@@ -30911,7 +30911,7 @@ function plainListBody(list, theme, maxLines, accent, width) {
     }
   }
   if (list.pages > 1)
-    out.push(theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [p] 上一页`));
+    out.push(theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [b] 上一页`));
   return out.slice(0, maxLines);
 }
 function choiceBody(o, theme, maxLines, accent) {
@@ -30929,7 +30929,7 @@ function choiceBody(o, theme, maxLines, accent) {
       out.push(focused ? theme.bold(theme.fg(accent, line)) : line);
   }
   if (o.list.pages > 1)
-    out.push(theme.dim(`第 ${o.list.page + 1}/${o.list.pages} 页 - [n] 下一页 [p] 上一页`));
+    out.push(theme.dim(`第 ${o.list.page + 1}/${o.list.pages} 页 - [n] 下一页 [b] 上一页`));
   if (!o.single) {
     out.push("");
     out.push(theme.dim(`已选 ${o.selected.length} 张 - [Enter] 确认`));
@@ -54206,7 +54206,7 @@ function hintFor(mode, view) {
       const o = view.overlay;
       if (o?.kind !== "choice")
         return "";
-      const paging = o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = o.list.pages > 1 ? "  [n/b] 翻页" : "";
       if (o.single)
         return `[1-9] 选择${paging}${insp}${o.canCancel ? "  [Esc] 取消" : ""}`;
       return `[1-0] 切换  [Enter] 确认${paging}${insp}${o.canCancel ? "  [Esc] 取消" : ""}`;
@@ -54236,7 +54236,7 @@ function hintFor(mode, view) {
         return "[上/下] 滚动  [Esc/m] 关闭";
       if (o.kind === "list" && o.id === "settings")
         return "[1/Enter] 切换  [Esc] 关闭";
-      const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/b] 翻页" : "";
       if (o.kind === "list" && o.id === "compendium")
         return "[1-0/Enter] 选择分类  [Esc] 关闭";
       if (o.kind === "list" && o.id === "compendiumList") {
@@ -54262,14 +54262,14 @@ function hintFor(mode, view) {
       return "[1-9] 取走  [i] 查看  [Enter] 继续  [d/r/p] 牌组  [m] 地图  [q] 退出";
     case "shop": {
       const s = view.screen;
-      const paging = s.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = s.list.pages > 1 ? "  [n/b] 翻页" : "";
       return `[1-0] 购买${paging}${insp}  [Enter] 离开  [d/r/p] 牌组/遗物/药水  [m] 地图  [q] 退出`;
     }
     case "rest":
     case "treasure":
     case "event": {
       const s = view.screen;
-      const paging = s.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = s.list.pages > 1 ? "  [n/b] 翻页" : "";
       return `[1-9] 选择${paging}  [d/r/p] 牌组/遗物/药水  [m] 地图  [q] 退出`;
     }
     case "gameOver":
@@ -54415,7 +54415,7 @@ function pageKeys(ch, pages, forChoice) {
     return null;
   if (ch === "n")
     return ui(forChoice ? { type: "choicePage", delta: 1 } : { type: "page", delta: 1 });
-  if (ch === "p")
+  if (ch === "b")
     return ui(forChoice ? { type: "choicePage", delta: -1 } : { type: "page", delta: -1 });
   return null;
 }
@@ -54657,7 +54657,7 @@ function dispatch(key, view) {
         return null;
       if (key.ch === "i")
         return inspectKey(view);
-      if (o.id === "compendiumList" && (key.ch === "n" || key.ch === "p")) {
+      if (o.id === "compendiumList" && (key.ch === "n" || key.ch === "b")) {
         const delta = key.ch === "n" ? 1 : -1;
         const nextPage = Math.max(0, Math.min(o.list.pages - 1, o.list.page + delta));
         if (nextPage !== o.list.page) {
@@ -65172,5 +65172,5 @@ app.then(() => {
   }, 120);
 });
 
-//# debugId=A7ADFF24EAE877E264756E2164756E21
-//# sourceMappingURL=chunk-yhcrdhab.js.map
+//# debugId=4444643F51F62C0364756E2164756E21
+//# sourceMappingURL=chunk-ybkxdwxb.js.map

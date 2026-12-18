@@ -64,7 +64,7 @@ describe("event text and choice titles", () => {
     v = buildView(s, ui, bundle);
     if (v.overlay?.kind !== "choice") throw new Error("expected the second page");
     expect(v.overlay.list.items.map((it) => it.label)).toEqual(req.cardIds!.slice(10).map((id) => cardName(bundle, id!)));
-    ui = applyUiAction(ui, uiAction(mapKey(ch("p"), v)).act);
+    ui = applyUiAction(ui, uiAction(mapKey(ch("b"), v)).act);
     v = buildView(s, ui, bundle);
     if (v.overlay?.kind !== "choice") throw new Error("expected the first page again");
     expect(v.inspect).toEqual({ source: { of: "choice" }, index: 0 });

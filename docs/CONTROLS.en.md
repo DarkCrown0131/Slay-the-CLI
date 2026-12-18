@@ -22,7 +22,7 @@ Number keys select, letters act.
 | `m` | the act map, read-only, from anywhere in a run |
 | `d` / `r` / `p` | deck, relics, potions |
 | `w` / `x` / `z` | draw, discard and exhaust piles |
-| `n` / `p` | next and previous page, on any list that has more than one |
+| `n` / `b` | next and previous page, on any list that has more than one |
 | `n` / `c` | new run, continue (on the menu) |
 | `a` / `A` | ascension up and down (on the menu); `+` and `-` also work |
 | `s` | edit the seed (on the menu); status effects (in combat) |
@@ -33,6 +33,9 @@ Number keys select, letters act.
 
 Every screen prints its own key hints along the bottom row, so this table is a
 reference rather than something to memorize.
+
+`p` always opens the potion list, even when the current screen has several
+pages; press `b` to go back to the previous page of a paged list.
 
 The hover cursor is read-only: moving it never commits anything. Whatever it
 points at is explained in the INFO panel at the bottom. On menus and lists the
@@ -102,7 +105,7 @@ a buff or a debuff. Pick one and the third layer prints its full rule text,
 filling in the stack count you are actually looking at. Relic modifiers show
 up there too: Paper Phrog's Vulnerable reads 75% instead of 50%, Odd Mushroom
 turns your own Vulnerable into 25%, and Paper Krane makes Weak on enemies cost
-them 40%. `n` and `p` page any list, the arrows move the cursor, and `Esc`
+them 40%. `n` and `b` page any list, the arrows move the cursor, and `Esc`
 steps back one layer at a time.
 
 ## Compendium
@@ -111,7 +114,7 @@ Press `t` on the main menu, or move the cursor to the compendium entry and
 press `Enter`, to open it. The first layer has ten independent categories:
 red cards, green cards, blue cards, purple cards, colorless cards, status
 cards, curses, potions, relics and effects. Choose a category with a number or
-the arrow keys and press `Enter` to open its list. In a list, `n` / `p` turn
+the arrow keys and press `Enter` to open its list. In a list, `n` / `b` turn
 pages, the arrow keys move the cursor, `Enter` opens the details and `Esc`
 steps back one layer at a time. On a detail page, the up / down / left / right
 arrows move to the previous or next entry in the same category and wrap at both

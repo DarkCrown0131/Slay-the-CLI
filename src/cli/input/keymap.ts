@@ -31,7 +31,9 @@ function selectItem(item: ListItemView | null): KeyAction | null {
 function pageKeys(ch: string, pages: number, forChoice: boolean): KeyAction | null {
   if (pages <= 1) return null;
   if (ch === "n") return ui(forChoice ? { type: "choicePage", delta: 1 } : { type: "page", delta: 1 });
-  if (ch === "p") return ui(forChoice ? { type: "choicePage", delta: -1 } : { type: "page", delta: -1 });
+  // b, never p: p opens the potion list on run screens, even when their
+  // shop or event list has several pages.
+  if (ch === "b") return ui(forChoice ? { type: "choicePage", delta: -1 } : { type: "page", delta: -1 });
   return null;
 }
 
@@ -265,7 +267,7 @@ function dispatch(key: Key, view: View): KeyAction | null {
       if (key.kind === "esc") return ui({ type: "closeOverlay" });
       if (key.kind !== "char") return null;
       if (key.ch === "i") return inspectKey(view);
-      if (o.id === "compendiumList" && (key.ch === "n" || key.ch === "p")) {
+      if (o.id === "compendiumList" && (key.ch === "n" || key.ch === "b")) {
         // Paging moves the cursor to the first row of the neighbouring page.
         // A plain page bump would be ignored while the cursor is set, because
         // makeList keeps the focused row on screen.

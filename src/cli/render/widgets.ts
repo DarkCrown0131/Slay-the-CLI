@@ -147,7 +147,7 @@ export function listLines(
     }
   }
   const pageLine =
-    list.pages > 1 ? [theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [p] 上一页`)] : [];
+    list.pages > 1 ? [theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [b] 上一页`)] : [];
   const chosen = withSubs.length + pageLine.length <= maxLines ? withSubs : noSubs;
   const lines = [...chosen, ...pageLine];
   return lines.slice(0, maxLines).map((l) => padClip(l, width));

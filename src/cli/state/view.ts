@@ -2908,7 +2908,7 @@ function hintFor(
     case "choice": {
       const o = view.overlay;
       if (o?.kind !== "choice") return "";
-      const paging = o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = o.list.pages > 1 ? "  [n/b] 翻页" : "";
       if (o.single) return `[1-9] 选择${paging}${insp}${o.canCancel ? "  [Esc] 取消" : ""}`;
       return `[1-0] 切换  [Enter] 确认${paging}${insp}${o.canCancel ? "  [Esc] 取消" : ""}`;
     }
@@ -2930,7 +2930,7 @@ function hintFor(
       if (o.kind === "log") return "[Esc] 关闭";
       if (o.kind === "map") return "[上/下] 滚动  [Esc/m] 关闭";
       if (o.kind === "list" && o.id === "settings") return "[1/Enter] 切换  [Esc] 关闭";
-      const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = o.kind === "list" && o.list.pages > 1 ? "  [n/b] 翻页" : "";
       if (o.kind === "list" && o.id === "compendium") return "[1-0/Enter] 选择分类  [Esc] 关闭";
       if (o.kind === "list" && o.id === "compendiumList") {
         return `[1-0/Enter] 查看详情${paging}  [Esc] 返回`;
@@ -2954,14 +2954,14 @@ function hintFor(
       return "[1-9] 取走  [i] 查看  [Enter] 继续  [d/r/p] 牌组  [m] 地图  [q] 退出";
     case "shop": {
       const s = view.screen as ShopView;
-      const paging = s.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = s.list.pages > 1 ? "  [n/b] 翻页" : "";
       return `[1-0] 购买${paging}${insp}  [Enter] 离开  [d/r/p] 牌组/遗物/药水  [m] 地图  [q] 退出`;
     }
     case "rest":
     case "treasure":
     case "event": {
       const s = view.screen as SimpleListScreen;
-      const paging = s.list.pages > 1 ? "  [n/p] 翻页" : "";
+      const paging = s.list.pages > 1 ? "  [n/b] 翻页" : "";
       return `[1-9] 选择${paging}  [d/r/p] 牌组/遗物/药水  [m] 地图  [q] 退出`;
     }
     case "gameOver":

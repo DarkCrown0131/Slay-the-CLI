@@ -45,7 +45,7 @@ function plainListBody(
       out.push(theme.dim(`        ${line}`));
     }
   }
-  if (list.pages > 1) out.push(theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [p] 上一页`));
+  if (list.pages > 1) out.push(theme.dim(`第 ${list.page + 1}/${list.pages} 页 - [n] 下一页 [b] 上一页`));
   return out.slice(0, maxLines);
 }
 
@@ -61,7 +61,7 @@ function choiceBody(o: Extract<OverlayView, { kind: "choice" }>, theme: Theme, m
     if (o.selected.includes(item.i)) out.push(theme.bold(theme.fg(C.gold, line)));
     else out.push(focused ? theme.bold(theme.fg(accent, line)) : line);
   }
-  if (o.list.pages > 1) out.push(theme.dim(`第 ${o.list.page + 1}/${o.list.pages} 页 - [n] 下一页 [p] 上一页`));
+  if (o.list.pages > 1) out.push(theme.dim(`第 ${o.list.page + 1}/${o.list.pages} 页 - [n] 下一页 [b] 上一页`));
   if (!o.single) {
     out.push("");
     out.push(theme.dim(`已选 ${o.selected.length} 张 - [Enter] 确认`));

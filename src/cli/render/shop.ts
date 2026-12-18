@@ -135,7 +135,7 @@ export function renderShop(
   const leave = `${leaveFocused ? "> " : "  "}[Enter] 离开商店`;
   out.push(leaveFocused ? theme.bold(theme.fg(accent, leave)) : `  ${theme.bold("[Enter]")} 离开商店`);
   if (screen.list.pages > 1) {
-    out.push(theme.dim(`  第 ${screen.list.page + 1}/${screen.list.pages} 页 - [n] 下一页 [p] 上一页 - 快捷键作用于本页`));
+    out.push(theme.dim(`  第 ${screen.list.page + 1}/${screen.list.pages} 页 - [n] 下一页 [b] 上一页 - 快捷键作用于本页`));
   }
 
   return out.slice(0, height).map((l) => padClip(l, width));

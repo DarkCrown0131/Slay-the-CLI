@@ -256,8 +256,13 @@ describe("list screens", () => {
     const v2 = buildView(f.game, ui2, bundle);
     const a2 = mapKey(ch("1"), v2); // item 10 = first potion slot (7 cards + 3 relics before it)
     expect(a2).toEqual({ kind: "cmd", cmd: { cmd: "shopBuy", kind: "potion", idx: 0 } });
-    // p pages back
-    expect(mapKey(ch("p"), v2)).toEqual({ kind: "ui", act: { type: "page", delta: -1 } });
+    // p opens the potion list on every page; b pages back instead
+    const potions: KeyAction = { kind: "ui", act: { type: "openOverlay", overlay: { kind: "potions" } } };
+    expect(mapKey(ch("p"), v)).toEqual(potions);
+    expect(mapKey(ch("p"), v2)).toEqual(potions);
+    expect(mapKey(ch("b"), v2)).toEqual({ kind: "ui", act: { type: "page", delta: -1 } });
+    expect(v2.hint).toContain("[n/b] 翻页");
+    expect(v2.hint).toContain("[d/r/p] 牌组/遗物/药水");
   });
   test("rest: smith opens the deck-smith overlay", () => {
     const v = viewOf(fxRest());
